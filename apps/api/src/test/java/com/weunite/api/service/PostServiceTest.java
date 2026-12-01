@@ -9,7 +9,6 @@ import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.storage.service.CloudinaryService;
 import com.weunite.api.posts.domain.Post;
 import com.weunite.api.posts.domain.PostMediaType;
-import com.weunite.api.posts.domain.Repost;
 import com.weunite.api.posts.dto.FeedPostSummaryDTO;
 import com.weunite.api.posts.dto.PostDTO;
 import com.weunite.api.posts.dto.PostRequestDTO;
@@ -456,37 +455,6 @@ public class PostServiceTest {
 
     Instant repostedAt = Instant.parse("2026-03-24T12:00:00Z");
 
-    PostDTO originalPostDTO =
-        new PostDTO(
-            "1",
-            "Original post",
-            null,
-            null,
-            new ArrayList<>(),
-            new ArrayList<>(),
-            new ArrayList<>(),
-            post.getCreatedAt(),
-            null,
-            null,
-            null,
-            null);
-
-    PostDTO repostedPostDTO =
-        new PostDTO(
-            "1",
-            "Original post",
-            null,
-            null,
-            new ArrayList<>(),
-            new ArrayList<>(),
-            new ArrayList<>(),
-            post.getCreatedAt(),
-            null,
-            null,
-            null,
-            repost.getCreatedAt());
-
-    when(postRepository.findFeedEntries(any()))
     when(postRepository.findFeedSummaries(eq(99L), any()))
         .thenReturn(
             new PageImpl<>(

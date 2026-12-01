@@ -5,7 +5,6 @@ import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.storage.service.CloudinaryService;
 import com.weunite.api.posts.domain.Post;
 import com.weunite.api.posts.domain.PostMediaType;
-import com.weunite.api.posts.domain.Repost;
 import com.weunite.api.posts.dto.FeedPostSummaryDTO;
 import com.weunite.api.posts.dto.PostDTO;
 import com.weunite.api.posts.dto.PostRequestDTO;
