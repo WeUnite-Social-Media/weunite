@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentProps, MouseEvent as ReactMouseEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -71,6 +71,10 @@ export function LeftSidebar() {
   const navigate = useNavigate();
   const { isMobile, isSmallDesktop } = useBreakpoints();
   const previousDesktop = useRef(isSmallDesktop);
+  const activeOnboardingSurface = useOnboardingStore(
+    (state) => state.activeSurface,
+  );
+  const isOnboardingTourOpen = useOnboardingStore((state) => state.isTourOpen);
   const startOnboardingTour = useOnboardingStore((state) => state.startTour);
 
   const { data: unreadCountResponse } = useGetUnreadCount(
@@ -92,13 +96,13 @@ export function LeftSidebar() {
     setIsSearchOpen(true);
   };
 
-  const handleNotificationsOpen = () => {
+  const handleNotificationsOpen = useCallback(() => {
     if (state === "expanded") {
       setOpen(false);
     }
     setIsSearchOpen(false);
     setIsNotificationsOpen(true);
-  };
+  }, [setOpen, state]);
 
   const handleCreatePostOpen = () => {
     setIsCreatePostOpen(true);
@@ -116,6 +120,7 @@ export function LeftSidebar() {
     { title: "Chat", url: "/chat", icon: MessageCircleMore },
     { title: "Pesquisar", url: "#", icon: SearchIcon },
     { title: "Criar Publicação", url: "#", icon: DiamondPlus },
+    { title: "Tour da plataforma", url: "#", icon: Sparkles },
     { title: "Modo de cor", url: "#", icon: themeIcon },
   ];
 
@@ -127,6 +132,19 @@ export function LeftSidebar() {
       setOpen(false);
     }
   }, [isSearchOpen, isNotificationsOpen, setOpen, state]);
+
+  useEffect(() => {
+    if (!isOnboardingTourOpen) {
+      return;
+    }
+
+    if (activeOnboardingSurface === "notifications") {
+      handleNotificationsOpen();
+      return;
+    }
+
+    setIsNotificationsOpen(false);
+  }, [activeOnboardingSurface, handleNotificationsOpen, isOnboardingTourOpen]);
 
   useEffect(() => {
     if (isSmallDesktop && !previousDesktop.current) {
@@ -237,6 +255,11 @@ export function LeftSidebar() {
 
                         if (item.title === "Criar Publicação") {
                           handleCreatePostOpen();
+                          return;
+                        }
+
+                        if (item.title === "Tour da plataforma") {
+                          startOnboardingTour();
                           return;
                         }
 
