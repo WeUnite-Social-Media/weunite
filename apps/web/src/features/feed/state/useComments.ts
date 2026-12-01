@@ -61,6 +61,9 @@ export const useCreateComment = () => {
         queryClient.invalidateQueries({
           queryKey: postKeys.lists(),
         });
+        queryClient.invalidateQueries({
+          queryKey: postKeys.details(),
+        });
       } else {
         toast.error(result.message || "Erro ao criar comentário.");
       }
@@ -95,6 +98,14 @@ export const useUpdateComments = () => {
 
         queryClient.invalidateQueries({
           queryKey: commentKeys.listByUser(userId),
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: postKeys.lists(),
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: postKeys.details(),
         });
       } else {
         toast.error(result.message || "Erro ao atualizar comentário");
@@ -180,6 +191,14 @@ export const useDeleteComment = () => {
 
         queryClient.invalidateQueries({
           queryKey: commentKeys.listByUser(userId),
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: postKeys.lists(),
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: postKeys.details(),
         });
       } else {
         toast.error(result.message || "Erro ao deletar comentário");

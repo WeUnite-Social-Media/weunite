@@ -27,6 +27,7 @@ export const useToggleLike = () => {
         toast.success(result.message || "Like atualizado com sucesso!");
 
         queryClient.invalidateQueries({ queryKey: postKeys.lists() });
+        queryClient.invalidateQueries({ queryKey: postKeys.details() });
 
         queryClient.invalidateQueries({ queryKey: likeKeys.lists() });
       } else {

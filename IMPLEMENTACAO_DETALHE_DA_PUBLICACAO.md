@@ -668,3 +668,37 @@ Após o ajuste:
 - o conteúdo retornado pela API apareceu no navegador;
 - o TypeScript passou com `tsc -b --noEmit`;
 - o Docker permaneceu ativo na porta `3000` para web, `8080` para API e `5432` para PostgreSQL.
+
+---
+
+## 17. Atualização de curtidas e exibição dos comentários no detalhe
+
+Foi relatado que, depois de curtir ou comentar uma publicação, a aba de detalhes continuava mostrando os contadores antigos e não exibia os comentários.
+
+Havia dois motivos independentes:
+
+1. A mutação de curtida atualizava o cache das listas do feed, mas não invalidava o cache do detalhe da publicação.
+2. A página de detalhe mostrava apenas o cartão do post; embora o projeto já tivesse uma consulta paginada de comentários, essa lista não era montada nessa página.
+
+### O que mudou
+
+- Curtidas agora invalidam também as consultas de detalhes de publicação. Assim, a consulta ativa do detalhe busca o estado atualizado no servidor.
+- Criar ou excluir comentário invalida o detalhe do post e as listas que podem exibir sua contagem.
+- A página de detalhe agora consulta e exibe a lista paginada de comentários, reutilizando `useGetComments` e o componente `Comment` já existentes.
+- A lista mostra carregamento, estado sem comentários e erro com opção para tentar novamente.
+- Quando existem mais comentários, há um botão para carregar a próxima página.
+- Editar comentário também atualiza as consultas relacionadas.
+
+Arquivos envolvidos nesta correção:
+
+- `apps/web/src/features/feed/pages/PostDetailPage.tsx`
+- `apps/web/src/features/feed/state/useLikes.ts`
+- `apps/web/src/features/feed/state/useComments.ts`
+
+Nenhum endpoint foi criado ou modificado. A lista usa o endpoint paginado de comentários já utilizado pelo modal existente.
+
+### Validação desta correção
+
+- `corepack pnpm --filter @weunite/web exec tsc -b --noEmit`: passou.
+- `git diff --check`: passou.
+- O lint direcionado não pôde iniciar porque o ambiente não conseguiu resolver o pacote `globals`, importado pela configuração ESLint existente. Nenhuma dependência foi instalada ou alterada.
