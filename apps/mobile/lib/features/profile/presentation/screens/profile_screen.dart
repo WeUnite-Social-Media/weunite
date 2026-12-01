@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/session/current_user_provider.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../../opportunities/presentation/widgets/company_opportunities_list.dart';
 import '../../../opportunities/presentation/widgets/saved_opportunities_list.dart';
@@ -88,13 +89,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: BlocBuilder<ProfileCubit, ProfileState>(
         builder: (context, state) {
           final isCompany = state.profile?.isCompany == true;
+          final isAthlete = context.read<CurrentUserProvider>().isAthlete;
           // A company publishes opportunities; an athlete saves them. Same
           // split the web makes between CompanyOpportunities and the saved
           // opportunities page.
           final labels = [
             'Posts',
             'Sobre',
-            if (isCompany) 'Oportunidades' else 'Salvos',
+            if (isCompany) 'Oportunidades' else if (isAthlete) 'Salvos',
           ];
           final tabIndex = _tabIndex < labels.length ? _tabIndex : _postsTab;
 
@@ -140,12 +142,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     1 => state.profile == null
                         ? const SizedBox.shrink()
                         : AboutProfile(profile: state.profile!),
-                    _ => isCompany
-                        ? CompanyOpportunitiesList(
-                            companyId: state.profile!.id,
-                            refreshTick: _refreshTick,
-                          )
-                        : SavedOpportunitiesList(refreshTick: _refreshTick),
+                    _ when isCompany => CompanyOpportunitiesList(
+                        companyId: state.profile!.id,
+                        refreshTick: _refreshTick,
+                      ),
+                    _ => SavedOpportunitiesList(refreshTick: _refreshTick),
                   },
                 ],
               ),

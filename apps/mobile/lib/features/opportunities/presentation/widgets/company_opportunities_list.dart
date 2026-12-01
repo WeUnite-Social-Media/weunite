@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../../core/session/current_user_provider.dart';
 import '../../domain/repositories/opportunity_repository.dart';
 import '../cubit/company_opportunities_cubit.dart';
 import 'opportunity_card.dart';
@@ -82,8 +82,7 @@ class _CompanyOpportunitiesView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<CompanyOpportunitiesCubit, CompanyOpportunitiesState>(
       builder: (context, state) {
-        final isAthlete =
-            context.read<AuthCubit>().state.user?.isCompany == false;
+        final isAthlete = context.read<CurrentUserProvider>().isAthlete;
         if (state.isLoading && !state.hasLoaded) {
           return const Padding(
             padding: EdgeInsets.all(32),

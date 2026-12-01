@@ -274,8 +274,20 @@ String? _redirect(AuthCubit authCubit, GoRouterState state) {
   if (atAuthRoute || atSplash) {
     return '/feed';
   }
+  // "My applications" and "saved" only exist for athletes (their endpoints are
+  // athlete-only), so any other role is sent back to the opportunities tab
+  // before those screens build and load anything.
+  if (_athleteOnlyRoutes.contains(location) &&
+      authCubit.state.user?.isAthlete != true) {
+    return '/opportunities';
+  }
   return null;
 }
+
+const _athleteOnlyRoutes = {
+  '/opportunities/applications',
+  '/opportunities/saved',
+};
 
 class _SplashScreen extends StatelessWidget {
   const _SplashScreen();

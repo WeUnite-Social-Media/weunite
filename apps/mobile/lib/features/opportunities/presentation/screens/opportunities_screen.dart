@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/session/current_user_provider.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../domain/opportunity_filter.dart';
@@ -62,10 +63,11 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
               onRefresh: context.read<OpportunitiesCubit>().loadOpportunities,
               child: Builder(
                 builder: (context) {
-                  // Saving and applying are athlete-only on the API, so a
-                  // company account sees the listing without those actions.
+                  // Saving and applying are athlete-only on the API, so any
+                  // other role (company, admin) sees the listing without
+                  // those actions.
                   final isAthlete =
-                      context.read<AuthCubit>().state.user?.isCompany == false;
+                      context.read<CurrentUserProvider>().isAthlete;
                   final isSearching = _searchTerm.trim().isNotEmpty;
                   final visibleOpportunities = filterOpportunities(
                     state.opportunities,
