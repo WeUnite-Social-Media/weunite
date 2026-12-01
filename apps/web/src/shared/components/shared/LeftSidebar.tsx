@@ -125,10 +125,13 @@ export function LeftSidebar() {
   ];
 
   useEffect(() => {
-    if (isSearchOpen && state === "expanded") {
+    if (
+      (isSearchOpen && state === "expanded") ||
+      (isNotificationsOpen && state === "expanded")
+    ) {
       setOpen(false);
     }
-  }, [isSearchOpen, setOpen, state]);
+  }, [isSearchOpen, isNotificationsOpen, setOpen, state]);
 
   useEffect(() => {
     if (!isOnboardingTourOpen) {
