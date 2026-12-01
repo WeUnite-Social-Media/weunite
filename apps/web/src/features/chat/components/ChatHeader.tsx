@@ -1,4 +1,4 @@
-import { Phone, Video, Info, ArrowLeft } from "lucide-react";
+import { Info, ArrowLeft } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { useState } from "react";
 import {
