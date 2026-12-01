@@ -19,6 +19,7 @@ import 'package:weunite_mobile/features/notifications/domain/repositories/notifi
 import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity.dart';
 import 'package:weunite_mobile/features/opportunities/domain/repositories/opportunity_repository.dart';
 import 'package:weunite_mobile/features/profile/domain/entities/mutual_followers.dart';
+import 'package:weunite_mobile/features/profile/domain/entities/follow_list_kind.dart';
 import 'package:weunite_mobile/features/profile/domain/entities/profile.dart';
 import 'package:weunite_mobile/features/profile/domain/repositories/profile_repository.dart';
 import 'package:weunite_mobile/features/reporting/domain/entities/report_entity_type.dart';
@@ -229,6 +230,14 @@ class _EmptyProfileRepository implements ProfileRepository {
   @override
   Future<MutualFollowers> getMutualFollowers(int userId) async =>
       const MutualFollowers();
+
+  @override
+  Future<List<Profile>> getFollowList(
+    int userId, {
+    required FollowListKind kind,
+    required int page,
+  }) async =>
+      const [];
 
   @override
   Future<Profile> getProfileByUsername(String username) async {

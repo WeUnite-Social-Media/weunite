@@ -7,6 +7,7 @@ import '../../../core/contracts/user_dto.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/image_media_type.dart';
 import '../../../core/network/json_body.dart';
+import '../domain/entities/follow_list_kind.dart';
 import '../domain/entities/mutual_followers.dart';
 import 'profile_models.dart';
 import 'update_profile_models.dart';
@@ -97,6 +98,33 @@ class ProfileRemoteDataSource {
           ? body['data']! as Map<String, Object?>
           : body;
       return follow['status'] == 'ACCEPTED';
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  /// `GET /follow/followers/{id}` or `/follow/following/{id}` (paginated,
+  /// accepted follows only). Each item is a FollowDTO; the listed user is the
+  /// `follower` for a followers list and the `followed` for a following list.
+  Future<List<UserDto>> getFollowList(
+    int userId, {
+    required FollowListKind kind,
+    required int page,
+    int size = kFollowPageSize,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(
+        '/follow/${kind.path}/$userId',
+        queryParameters: {'page': page, 'size': size},
+      );
+      final key = kind == FollowListKind.followers ? 'follower' : 'followed';
+      return decodeResponseData<List<UserDto>>(
+        response.data,
+        (data) => (data! as List<Object?>)
+            .map((item) => asJsonObject(item)[key])
+            .map((user) => UserDto.fromJson(asJsonObject(user)))
+            .toList(),
+      );
     } catch (error, stackTrace) {
       throw mapDioError(error, stackTrace);
     }

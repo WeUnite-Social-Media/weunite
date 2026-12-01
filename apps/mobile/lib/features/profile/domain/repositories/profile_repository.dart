@@ -1,3 +1,4 @@
+import '../entities/follow_list_kind.dart';
 import '../entities/mutual_followers.dart';
 import '../entities/profile.dart';
 
@@ -12,6 +13,14 @@ abstract class ProfileRepository {
 
   /// Followers of [userId] that the signed-in user also follows.
   Future<MutualFollowers> getMutualFollowers(int userId);
+
+  /// One page (0-based, [kFollowPageSize] items) of the users who follow
+  /// [userId] or whom [userId] follows. Follower counters are not fetched.
+  Future<List<Profile>> getFollowList(
+    int userId, {
+    required FollowListKind kind,
+    required int page,
+  });
 
   /// Follows or unfollows [followedId] and returns the resulting state.
   Future<bool> toggleFollow({required int followedId});

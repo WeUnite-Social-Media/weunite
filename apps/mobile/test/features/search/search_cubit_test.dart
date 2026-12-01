@@ -6,6 +6,7 @@ import 'package:weunite_mobile/features/feed/domain/repositories/feed_repository
 import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity.dart';
 import 'package:weunite_mobile/features/opportunities/domain/repositories/opportunity_repository.dart';
 import 'package:weunite_mobile/features/profile/domain/entities/mutual_followers.dart';
+import 'package:weunite_mobile/features/profile/domain/entities/follow_list_kind.dart';
 import 'package:weunite_mobile/features/profile/domain/entities/profile.dart';
 import 'package:weunite_mobile/features/profile/domain/repositories/profile_repository.dart';
 import 'package:weunite_mobile/features/search/presentation/cubit/search_cubit.dart';
@@ -40,6 +41,14 @@ class _FakeProfileRepository implements ProfileRepository {
   @override
   Future<MutualFollowers> getMutualFollowers(int userId) async =>
       const MutualFollowers();
+
+  @override
+  Future<List<Profile>> getFollowList(
+    int userId, {
+    required FollowListKind kind,
+    required int page,
+  }) async =>
+      const [];
 
   List<Profile> users = const [
     Profile(id: 2, name: 'Ana Teste QA', username: 'anateste', role: 'ATHLETE'),
