@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/core/network/image_media_type.dart';
 import 'package:weunite_mobile/features/feed/data/feed_remote_data_source.dart';
+import 'package:weunite_mobile/features/feed/feed_constants.dart';
 
 import '../../fixtures/api_payloads.dart';
 
@@ -60,6 +61,29 @@ void main() {
     final request = adapter.requests.single;
     expect(request.path, '/api/posts/get/user/7');
     expect(request.query, containsPair('page', '1'));
+  });
+
+  test('pages the timeline and user posts by kFeedPageSize', () async {
+    final adapter = _CapturingAdapter(response: [feedPostSummaryJson]);
+    final dataSource = FeedRemoteDataSource(_dio(adapter));
+
+    await dataSource.getTimeline(page: 0);
+    await dataSource.getUserPosts(userId: 7, page: 0);
+
+    for (final request in adapter.requests) {
+      expect(request.query, containsPair('size', '$kFeedPageSize'));
+    }
+  });
+
+  test('searchPosts asks for a full kSearchPageSize page', () async {
+    final adapter = _CapturingAdapter(response: [feedPostSummaryJson]);
+    final dataSource = FeedRemoteDataSource(_dio(adapter));
+
+    await dataSource.searchPosts(query: 'gol', page: 0);
+
+    final request = adapter.requests.single;
+    expect(request.path, '/api/posts/search');
+    expect(request.query, containsPair('size', '$kSearchPageSize'));
   });
 
   test('imageMediaTypeFor maps common extensions and defaults to jpeg', () {

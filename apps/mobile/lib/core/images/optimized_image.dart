@@ -28,11 +28,18 @@ String optimizedImageUrl(String url, {required num width}) {
 
 /// Network image decoded no larger than [logicalWidth] x device pixel ratio,
 /// served through [optimizedImageUrl].
+///
+/// A width that isn't a positive finite number (an unbounded or collapsed
+/// layout) falls back to the original image: `ResizeImage` asserts on a
+/// non-positive width and `double.infinity.ceil()` throws.
 ImageProvider resizedNetworkImage(
   BuildContext context,
   String url, {
   required double logicalWidth,
 }) {
+  if (!logicalWidth.isFinite || logicalWidth <= 0) {
+    return NetworkImage(url);
+  }
   final pixels = (logicalWidth * MediaQuery.devicePixelRatioOf(context)).ceil();
   return ResizeImage(
     NetworkImage(optimizedImageUrl(url, width: pixels)),

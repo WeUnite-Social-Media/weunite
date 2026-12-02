@@ -48,20 +48,39 @@ class _FeedScreenState extends State<FeedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<FeedCubit, FeedState>(
-      listenWhen: (previous, current) =>
-          previous.actionErrorMessage != current.actionErrorMessage &&
-          current.actionErrorMessage != null,
-      listener: (context, state) {
-        final message = state.actionErrorMessage;
-        if (message == null) {
-          return;
-        }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
-        context.read<FeedCubit>().dismissActionError();
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<FeedCubit, FeedState>(
+          listenWhen: (previous, current) =>
+              previous.actionErrorMessage != current.actionErrorMessage &&
+              current.actionErrorMessage != null,
+          listener: (context, state) {
+            final message = state.actionErrorMessage;
+            if (message == null) {
+              return;
+            }
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(message)),
+            );
+            context.read<FeedCubit>().dismissActionError();
+          },
+        ),
+        // A page that doesn't fill the viewport can't be scrolled, so
+        // `_onScroll` would never ask for the next one: once the new posts
+        // are laid out, check again (extentAfter is 0 when nothing scrolls).
+        // Stops by itself when `hasMore` turns false or a load fails.
+        BlocListener<FeedCubit, FeedState>(
+          listenWhen: (previous, current) =>
+              previous.posts.length != current.posts.length,
+          listener: (context, state) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                _onScroll();
+              }
+            });
+          },
+        ),
+      ],
       child: Scaffold(
         body: Column(
           children: [

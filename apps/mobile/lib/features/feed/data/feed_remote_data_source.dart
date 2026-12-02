@@ -34,7 +34,11 @@ class FeedRemoteDataSource {
     try {
       final response = await _dio.get<Object?>(
         '/posts/search',
-        queryParameters: {'query': query, 'page': page, 'size': kFeedPageSize},
+        queryParameters: {
+          'query': query,
+          'page': page,
+          'size': kSearchPageSize,
+        },
       );
       return decodeJsonList(response.data, FeedPostSummaryDto.fromJson);
     } catch (error, stackTrace) {
