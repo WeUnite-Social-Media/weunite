@@ -1,3 +1,4 @@
+import '../../../core/error/app_exception.dart';
 import '../../../core/session/current_user_provider.dart';
 import '../domain/entities/opportunity.dart';
 import '../domain/repositories/opportunity_repository.dart';
@@ -39,6 +40,10 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
 
   @override
   Future<List<Opportunity>> getSavedOpportunities() async {
+    // Athlete-only on the API: never fire the request for anyone else.
+    if (!_currentUserProvider.isAthlete) {
+      return const [];
+    }
     final athleteId = _currentUserProvider.requireUserId();
     final saved = await _remoteDataSource.getSavedOpportunities(
       athleteId: athleteId,
@@ -66,6 +71,9 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
 
   @override
   Future<List<Opportunity>> getMySubscriptions() async {
+    if (!_currentUserProvider.isAthlete) {
+      return const [];
+    }
     final athleteId = _currentUserProvider.requireUserId();
     final subscriptions = await _remoteDataSource.getSubscriptions(
       athleteId: athleteId,
@@ -95,14 +103,14 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
     List<Opportunity> entities,
   ) async {
     final athleteId = _currentUserProvider.currentUserId;
-    if (athleteId == null) {
+    if (athleteId == null || !_currentUserProvider.isAthlete) {
       return entities;
     }
 
     // The listing endpoint knows nothing about the viewer, so the saved and
     // applied sets are fetched once and merged in here. Both are athlete-only
-    // on the API: for a company account they fail, which is not a listing
-    // error — the flags just stay false.
+    // on the API, so they are only requested for an athlete; the flags stay
+    // false for everyone else.
     final savedIds = await _idsOrEmpty(
       () async => (await _remoteDataSource.getSavedOpportunities(
         athleteId: athleteId,
@@ -136,8 +144,15 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
     }
   }
 
+  void _requireAthlete() {
+    if (!_currentUserProvider.isAthlete) {
+      throw const AppException('Apenas atletas podem realizar esta ação.');
+    }
+  }
+
   @override
   Future<bool> toggleSaved({required int opportunityId}) async {
+    _requireAthlete();
     final athleteId = _currentUserProvider.requireUserId();
     await _remoteDataSource.toggleSaved(
       athleteId: athleteId,
@@ -151,6 +166,7 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
 
   @override
   Future<bool> toggleSubscription({required int opportunityId}) async {
+    _requireAthlete();
     final athleteId = _currentUserProvider.requireUserId();
     await _remoteDataSource.toggleSubscription(
       athleteId: athleteId,

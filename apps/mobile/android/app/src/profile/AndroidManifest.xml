@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Profile builds enforce Android's cleartext policy (debug does not), so
+         allow plain HTTP here to reach a local API. Release stays HTTPS-only. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

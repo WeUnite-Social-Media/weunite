@@ -2,7 +2,78 @@
 
 Flutter mobile client for WeUnite.
 
-## Run
+## Run on your own Android phone
+
+This guide assumes you have never used Flutter. The app talks to the WeUnite API, so you run the API on your computer and the app on your phone.
+
+### 1. Install the tools (once)
+
+1. Install Flutter by following https://docs.flutter.dev/get-started/install and pick Android as the target.
+2. Run `flutter doctor` in a terminal. Fix everything it marks with a red cross under "Flutter" and "Android toolchain". Android Studio is the easiest way to get the Android toolchain.
+3. Install the repo dependencies from the repository root: `pnpm install`.
+
+### 2. Prepare your phone (once)
+
+1. Open Settings > About phone and tap "Build number" 7 times to unlock Developer options.
+2. Open Settings > Developer options and turn on "USB debugging".
+3. Connect the phone to the computer with a USB cable and accept the "Allow USB debugging?" prompt on the phone.
+4. Run `flutter devices` and check that your phone is listed. Note its id (first column).
+
+### 3. Start the API on your computer
+
+From the repository root:
+
+```sh
+pnpm dev:local:api
+```
+
+The API listens on port 8080. It needs PostgreSQL, see the root docs (`pnpm dev:local:check-db` validates it).
+
+### 4. Run the app
+
+Inside `apps/mobile`:
+
+```sh
+flutter pub get
+```
+
+On the phone, `localhost` means the phone itself, not your computer, so the app needs to be told where the API is. Pick one option.
+
+**Option A: USB (simplest, no IP needed).** This forwards the phone's port 8080 to your computer:
+
+```sh
+adb reverse tcp:8080 tcp:8080
+flutter run -d <device-id>   --dart-define=WEUNITE_API_URL=http://localhost:8080/api   --dart-define=WEUNITE_WS_URL=http://localhost:8080/ws
+```
+
+Run `adb reverse` again every time you reconnect the cable. `adb` ships with Android Studio's platform-tools.
+
+**Option B: Wi-Fi.** The phone and the computer must be on the same network, and the firewall must allow port 8080. Find your computer's IP with `ipconfig` (Windows) or `ifconfig` (macOS/Linux), for example `192.168.0.20`:
+
+```sh
+flutter run -d <device-id>   --dart-define=WEUNITE_API_URL=http://192.168.0.20:8080/api   --dart-define=WEUNITE_WS_URL=http://192.168.0.20:8080/ws
+```
+
+Both URLs are needed: `WEUNITE_API_URL` is used for REST calls and `WEUNITE_WS_URL` for chat and notifications. If you leave them out, the app uses `http://10.0.2.2:8080` on Android, which only works on the Android emulator.
+
+The first build takes a few minutes. When it finishes the app opens on the phone. While `flutter run` is active, press `r` for hot reload and `q` to quit.
+
+### Install a standalone APK (optional)
+
+```sh
+flutter build apk --release   --dart-define=WEUNITE_API_URL=https://<your-api-host>/api   --dart-define=WEUNITE_WS_URL=https://<your-api-host>/ws
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`; copy it to the phone and open it (allow "install unknown apps"). Release builds block plain `http://` traffic, so the API must be served over HTTPS and reachable from the phone. For a local `http://` API, use `flutter run` as above.
+
+### Troubleshooting
+
+- Phone not listed by `flutter devices`: check the cable (some are charge-only), USB debugging, and the prompt on the phone.
+- Login or feed shows a network error: the API is not running, the IP is wrong, or the firewall blocks port 8080.
+- Chat does not update live: `WEUNITE_WS_URL` is missing or wrong.
+- Posting an image fails locally: the API's `CLOUDINARY_URL` needs real credentials.
+
+## Run (emulator or desktop shortcut)
 
 ```sh
 flutter pub get
@@ -64,14 +135,14 @@ Known gaps: there is no realtime read-receipt (the API only broadcasts `/topic/c
 
 `lib/app/router.dart` builds the app's single `GoRouter`, used by `MaterialApp.router` in `lib/app/app.dart`. Route map:
 
-| Route | Notes |
-| --- | --- |
-| `/splash` | Shown while `AuthCubit` is restoring the session (`status == checking`). |
-| `/login`, `/signup` | Unauthenticated screens. |
-| `/feed`, `/opportunities`, `/chat`, `/profile` | The four bottom-nav tabs, as branches of a `StatefulShellRoute.indexedStack`. Each branch keeps its own `Navigator` and screen state when switching tabs, same as the previous manual `IndexedStack`. |
-| `/chat/:conversationId` | Pushed full-screen. Resolves the id to a `Conversation` (`ChatRepository.getConversation`) before rendering `ConversationScreen`, so it also works as a cold-start deep link. |
-| `/profile/:userId` | Pushed full-screen. A read-only view of a third party's profile (`UserProfileCubit` + `UserProfileScreen`), separate from the session-scoped `ProfileCubit` used by the `/profile` tab, which only ever holds the signed-in user's own profile. |
-| `/posts/:postId` | Placeholder (`PostDetailScreen`). `GET /posts/get/{postId}` exists on the API but returns a different DTO shape (`ResponseDTO<PostDTO>`, with `likes`/`comments` lists) than the feed list; a real detail view is still pending. |
+| Route                                          | Notes                                                                                                                                                                                                                                           |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/splash`                                      | Shown while `AuthCubit` is restoring the session (`status == checking`).                                                                                                                                                                        |
+| `/login`, `/signup`                            | Unauthenticated screens.                                                                                                                                                                                                                        |
+| `/feed`, `/opportunities`, `/chat`, `/profile` | The four bottom-nav tabs, as branches of a `StatefulShellRoute.indexedStack`. Each branch keeps its own `Navigator` and screen state when switching tabs, same as the previous manual `IndexedStack`.                                           |
+| `/chat/:conversationId`                        | Pushed full-screen. Resolves the id to a `Conversation` (`ChatRepository.getConversation`) before rendering `ConversationScreen`, so it also works as a cold-start deep link.                                                                   |
+| `/profile/:userId`                             | Pushed full-screen. A read-only view of a third party's profile (`UserProfileCubit` + `UserProfileScreen`), separate from the session-scoped `ProfileCubit` used by the `/profile` tab, which only ever holds the signed-in user's own profile. |
+| `/posts/:postId`                               | Placeholder (`PostDetailScreen`). `GET /posts/get/{postId}` exists on the API but returns a different DTO shape (`ResponseDTO<PostDTO>`, with `likes`/`comments` lists) than the feed list; a real detail view is still pending.                |
 
 A top-level `redirect` reads `AuthCubit.state.status` and re-runs on every auth change via a `GoRouterRefreshStream` (adapts `AuthCubit.stream` into a `Listenable`): unauthenticated goes to `/login`, authenticated while on `/login`/`/signup`/`/splash` goes to `/feed`, and `checking` goes to `/splash`. The session-scoped `MultiBlocProvider` (`FeedCubit`, `OpportunitiesCubit`, `ChatCubit`, `ProfileCubit`, keyed by `ValueKey(user.id)`) is built inside the shell route's `builder`, so it exists only while authenticated, matching the scoping described above.
 

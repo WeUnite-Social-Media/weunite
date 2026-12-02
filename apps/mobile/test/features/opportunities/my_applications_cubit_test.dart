@@ -86,8 +86,8 @@ void main() {
     blocTest<MyApplicationsCubit, MyApplicationsState>(
       'loads the applications, sorted by deadline (expired last)',
       build: () {
-        // Relative to today: the cubit sorts against DateTime.now(), so a
-        // fixed "future" date eventually expires and flips the order.
+        // Relative to the real clock: the cubit sorts with DateTime.now(), so
+        // a fixed future date eventually turns into "expired" and flips order.
         final soon = _opportunity(
           id: 1,
           dateEnd: DateTime.now().add(const Duration(days: 30)),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:weunite_mobile/core/session/session_events.dart';
 import 'package:weunite_mobile/features/auth/domain/entities/app_user.dart';
 import 'package:weunite_mobile/features/auth/domain/repositories/auth_repository.dart';
@@ -294,6 +295,55 @@ void main() {
       await tester.pump();
 
       expect(find.byType(VoiceRecorderButton), findsOneWidget);
+    });
+  });
+
+  group('ConversationScreen header', () {
+    testWidgets('shows peer name and opens their profile on tap',
+        (tester) async {
+      final authRepository = _FakeAuthRepository()..currentUser = _viewer;
+      final authCubit = AuthCubit(authRepository, SessionEvents())
+        ..restoreSession();
+      addTearDown(authCubit.close);
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => MultiRepositoryProvider(
+              providers: [
+                RepositoryProvider<ChatRepository>.value(
+                  value: _FakeChatRepository(messages: const []),
+                ),
+              ],
+              child: BlocProvider.value(
+                value: authCubit,
+                child: const ConversationScreen(
+                  conversation: Conversation(
+                    id: 30,
+                    peerUserId: 2,
+                    peerName: 'Maria Silva',
+                  ),
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/profile/:userId',
+            builder: (context, state) =>
+                Text('profile ${state.pathParameters['userId']}'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CircleAvatar), findsOneWidget);
+      await tester.tap(find.text('Maria Silva'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('profile 2'), findsOneWidget);
     });
   });
 }

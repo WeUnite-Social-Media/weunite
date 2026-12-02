@@ -15,7 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getUserById } from "@/features/profile/api/userService";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useNavigate } from "react-router-dom";
@@ -42,16 +42,29 @@ export const ChatHeader = ({
 }: ChatHeaderProps) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const fetchUserProfile = async () => {
+    if (!conversation?.otherUserId) return null;
+    const result = await getUserById(conversation.otherUserId);
+    return result.success ? result.data : null;
+  };
 
   const { data: userProfile, isLoading } = useQuery({
     queryKey: ["user-profile", conversation?.otherUserId],
-    queryFn: async () => {
-      if (!conversation?.otherUserId) return null;
-      const result = await getUserById(conversation.otherUserId);
-      return result.success ? result.data : null;
-    },
+    queryFn: fetchUserProfile,
     enabled: !!conversation?.otherUserId && isProfileOpen,
   });
+
+  const openPeerProfile = async () => {
+    if (!conversation?.otherUserId) return;
+    const profile = await queryClient.fetchQuery({
+      queryKey: ["user-profile", conversation.otherUserId],
+      queryFn: fetchUserProfile,
+      staleTime: 60_000,
+    });
+    if (profile?.username) navigate(`/profile/${profile.username}`);
+  };
 
   if (!conversation) return null;
 
@@ -146,13 +159,19 @@ export const ChatHeader = ({
 
   return (
     <div className="h-16 border-b border-border px-4 md:px-6 flex items-center justify-between bg-card">
-      <div className="flex items-center">
+      <div className="flex items-center min-w-0">
         {isMobile && onBack && (
           <Button variant="ghost" size="icon" onClick={onBack} className="mr-2">
             <ArrowLeft size={20} />
           </Button>
         )}
-        <div className="relative">
+        <button
+          type="button"
+          onClick={openPeerProfile}
+          disabled={!conversation.otherUserId}
+          aria-label={`Abrir perfil de ${conversation.name}`}
+          className="relative cursor-pointer disabled:cursor-default"
+        >
           {conversation.avatar.startsWith("http") ? (
             <img
               src={conversation.avatar}
@@ -170,9 +189,14 @@ export const ChatHeader = ({
           {conversation.online && (
             <div className="absolute bottom-0 right-2 w-3 h-3 bg-green-500 rounded-full border-2 border-card"></div>
           )}
-        </div>
-        <div>
-          <h2 className="font-medium">{conversation.name}</h2>
+        </button>
+        <div className="min-w-0">
+          <h2
+            className={`font-medium truncate ${conversation.otherUserId ? "cursor-pointer hover:underline" : ""}`}
+            onClick={openPeerProfile}
+          >
+            {conversation.name}
+          </h2>
           <p className="text-xs text-muted-foreground">
             {conversation.online ? (
               <span className="text-green-600 dark:text-green-400 font-medium">

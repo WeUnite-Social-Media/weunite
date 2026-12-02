@@ -23,6 +23,11 @@ class AppUser extends Equatable {
 
   bool get isCompany => role.toUpperCase().contains('COMPANY');
 
+  /// Strictly an athlete, like the web's `user.role === "athlete"`. Not the
+  /// same as `!isCompany`: an admin is neither, and the athlete-only opportunity
+  /// endpoints reject it.
+  bool get isAthlete => role.toLowerCase() == 'athlete';
+
   @override
   List<Object?> get props => [
         id,
