@@ -169,7 +169,8 @@ public class FollowService {
   }
 
   @Transactional(readOnly = true)
-  public ResponseDTO<MutualFollowersDTO> getMutualFollowers(Long viewerId, Long targetId, int sample) {
+  public ResponseDTO<MutualFollowersDTO> getMutualFollowers(
+      Long viewerId, Long targetId, int sample) {
     String message = "Seguidores em comum consultados com sucesso!";
 
     if (!userRepository.existsById(targetId)) {
