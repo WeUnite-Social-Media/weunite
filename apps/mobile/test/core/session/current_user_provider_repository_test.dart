@@ -157,6 +157,9 @@ class _FakeCurrentUserProvider implements CurrentUserProvider {
   final int? currentUserId;
 
   @override
+  bool get isAthlete => true;
+
+  @override
   int requireUserId() => currentUserId!;
 }
 

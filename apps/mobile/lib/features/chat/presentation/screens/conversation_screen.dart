@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -52,9 +53,7 @@ class _ConversationViewState extends State<_ConversationView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.conversation.peerName ?? 'Conversa'),
-      ),
+      appBar: AppBar(title: _PeerHeader(conversation: widget.conversation)),
       body: MultiBlocListener(
         listeners: [
           BlocListener<ConversationCubit, ConversationState>(
@@ -107,6 +106,44 @@ class _ConversationViewState extends State<_ConversationView> {
 
 /// Same limit the API enforces for chat uploads (10 MB).
 const kMaxChatImageBytes = 10 * 1024 * 1024;
+
+/// App bar title: the peer's avatar and name. Tapping either opens the peer's
+/// profile (`/profile/:userId`) when the peer id is known.
+class _PeerHeader extends StatelessWidget {
+  const _PeerHeader({required this.conversation});
+
+  final Conversation conversation;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = conversation.peerName ?? 'Conversa';
+    final avatar = conversation.peerAvatar;
+    final peerUserId = conversation.peerUserId;
+    return InkWell(
+      borderRadius: BorderRadius.circular(24),
+      onTap: peerUserId == null
+          ? null
+          : () => context.push('/profile/$peerUserId'),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 18,
+            backgroundImage: avatar == null ? null : NetworkImage(avatar),
+            child: avatar == null ? Text(_initialOf(name)) : null,
+          ),
+          const SizedBox(width: 10),
+          Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
+        ],
+      ),
+    );
+  }
+
+  static String _initialOf(String name) {
+    final trimmed = name.trim();
+    return trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
+  }
+}
 
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({required this.message});

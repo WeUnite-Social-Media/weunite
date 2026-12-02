@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:weunite_mobile/core/session/current_user_provider.dart';
 import 'package:weunite_mobile/core/session/session_events.dart';
 import 'package:weunite_mobile/features/auth/domain/entities/app_user.dart';
 import 'package:weunite_mobile/features/auth/domain/repositories/auth_repository.dart';
@@ -139,6 +140,14 @@ const _company = AppUser(
   role: 'COMPANY',
 );
 
+const _admin = AppUser(
+  id: 3,
+  name: 'Admin',
+  username: 'admin',
+  email: 'admin@weunite.com',
+  role: 'ADMIN',
+);
+
 Opportunity _opportunity({
   required int id,
   required String title,
@@ -177,6 +186,9 @@ Future<_PumpedOpportunities> _pump(
     MaterialApp(
       home: MultiRepositoryProvider(
         providers: [
+          RepositoryProvider<CurrentUserProvider>.value(
+            value: AuthCurrentUserProvider(authRepository),
+          ),
           RepositoryProvider<ReportRepository>.value(
             value: _FakeReportRepository(),
           ),
@@ -267,6 +279,32 @@ void main() {
 
     expect(find.text('Minhas candidaturas'), findsOneWidget);
     expect(find.text('Oportunidades salvas'), findsOneWidget);
+  });
+
+  testWidgets('hides the athlete-only entries for an admin account',
+      (tester) async {
+    await _pump(
+      tester,
+      opportunities: [_opportunity(id: 1, title: 'Peneira sub-20')],
+      user: _admin,
+    );
+
+    expect(find.text('Minhas candidaturas'), findsNothing);
+    expect(find.text('Oportunidades salvas'), findsNothing);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byIcon(Icons.bookmark_outline), findsNothing);
+  });
+
+  testWidgets('hides the athlete-only entries for a company account',
+      (tester) async {
+    await _pump(
+      tester,
+      opportunities: [_opportunity(id: 1, title: 'Peneira sub-20')],
+      user: _company,
+    );
+
+    expect(find.text('Minhas candidaturas'), findsNothing);
+    expect(find.text('Oportunidades salvas'), findsNothing);
   });
 
   testWidgets('shows the create-opportunity FAB for a company account',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/profile.dart';
@@ -70,9 +71,17 @@ class ProfileHeader extends StatelessWidget {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Text('${profile.followersCount} seguidores'),
+                  _CountLink(
+                    label: '${profile.followersCount} seguidores',
+                    onTap: () =>
+                        context.push('/profile/${profile.id}/followers'),
+                  ),
                   const SizedBox(width: 16),
-                  Text('${profile.followingCount} seguindo'),
+                  _CountLink(
+                    label: '${profile.followingCount} seguindo',
+                    onTap: () =>
+                        context.push('/profile/${profile.id}/following'),
+                  ),
                 ],
               ),
               if (profile.bio != null) ...[
@@ -92,5 +101,28 @@ class ProfileHeader extends StatelessWidget {
 
   String _initial(String value) {
     return value.trim().isEmpty ? '?' : value.trim()[0].toUpperCase();
+  }
+}
+
+/// Tappable counter ("12 seguidores") that opens the matching follow list.
+class _CountLink extends StatelessWidget {
+  const _CountLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Text(
+          label,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
   }
 }

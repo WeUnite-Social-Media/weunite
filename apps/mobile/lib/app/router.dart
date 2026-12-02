@@ -34,6 +34,8 @@ import '../features/profile/domain/repositories/profile_repository.dart';
 import '../features/profile/presentation/cubit/profile_cubit.dart';
 import '../features/profile/presentation/cubit/profile_posts_cubit.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
+import '../features/profile/domain/entities/follow_list_kind.dart';
+import '../features/profile/presentation/screens/follow_list_screen.dart';
 import '../features/profile/presentation/screens/user_profile_screen.dart';
 import '../features/search/presentation/screens/search_screen.dart';
 
@@ -45,6 +47,7 @@ import '../features/search/presentation/screens/search_screen.dart';
 /// - `/chat/:conversationId`: pushed full-screen, resolves the id to a
 ///   `Conversation` before rendering `ConversationScreen`.
 /// - `/profile/:userId`: pushed full-screen, a third party's profile.
+/// - `/profile/:userId/followers` and `/following`: paginated follow lists.
 /// - `/posts/:postId`: placeholder (see `PostDetailScreen`).
 /// - `/opportunities/applications`, `/opportunities/saved`: pushed
 ///   full-screen, athlete-only "Minhas candidaturas" / "Oportunidades
@@ -117,6 +120,20 @@ GoRouter buildRouter({
         path: '/profile/:userId',
         builder: (context, state) => UserProfileScreen(
           userId: int.parse(state.pathParameters['userId']!),
+        ),
+      ),
+      GoRoute(
+        path: '/profile/:userId/followers',
+        builder: (context, state) => FollowListScreen(
+          userId: int.parse(state.pathParameters['userId']!),
+          kind: FollowListKind.followers,
+        ),
+      ),
+      GoRoute(
+        path: '/profile/:userId/following',
+        builder: (context, state) => FollowListScreen(
+          userId: int.parse(state.pathParameters['userId']!),
+          kind: FollowListKind.following,
         ),
       ),
       GoRoute(
@@ -274,8 +291,20 @@ String? _redirect(AuthCubit authCubit, GoRouterState state) {
   if (atAuthRoute || atSplash) {
     return '/feed';
   }
+  // "My applications" and "saved" only exist for athletes (their endpoints are
+  // athlete-only), so any other role is sent back to the opportunities tab
+  // before those screens build and load anything.
+  if (_athleteOnlyRoutes.contains(location) &&
+      authCubit.state.user?.isAthlete != true) {
+    return '/opportunities';
+  }
   return null;
 }
+
+const _athleteOnlyRoutes = {
+  '/opportunities/applications',
+  '/opportunities/saved',
+};
 
 class _SplashScreen extends StatelessWidget {
   const _SplashScreen();

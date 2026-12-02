@@ -86,7 +86,12 @@ void main() {
     blocTest<MyApplicationsCubit, MyApplicationsState>(
       'loads the applications, sorted by deadline (expired last)',
       build: () {
-        final soon = _opportunity(id: 1, dateEnd: DateTime(2026, 12, 1));
+        // Relative to the real clock: the cubit sorts with DateTime.now(), so
+        // a fixed future date eventually turns into "expired" and flips order.
+        final soon = _opportunity(
+          id: 1,
+          dateEnd: DateTime.now().add(const Duration(days: 30)),
+        );
         final expired = _opportunity(id: 2, dateEnd: DateTime(2020, 1, 1));
         final repository = _FakeOpportunityRepository()
           ..subscriptions = [expired, soon];
