@@ -49,3 +49,5 @@ app.*.map.json
 
 # Local configuration overrides
 config/*.local.json
+# Per-machine LAN IP for physical devices; copy from config/lan.example.json
+config/lan.json

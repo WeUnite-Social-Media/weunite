@@ -60,10 +60,11 @@ O app **não usa `.env`**: as URLs entram por `--dart-define-from-file`, apontan
 | Arquivo           | Para quê                   | Conteúdo                                                    |
 | ----------------- | -------------------------- | ----------------------------------------------------------- |
 | `config/dev.json` | emulador Android           | `http://10.0.2.2:8080` (o host visto de dentro do emulador) |
-| `config/lan.json` | celular real na mesma rede | `http://<IP-DA-MÁQUINA>:8080`                               |
+| `config/lan.json` | celular real na mesma rede | `http://<IP-DA-MÁQUINA>:8080` (local, fora do Git)          |
 
-As duas variáveis são `WEUNITE_API_URL` e `WEUNITE_WS_URL`. **Ajuste o IP de `config/lan.json`
-para o IP da sua máquina** (`ipconfig` no Windows, `ip addr` no Linux) antes de rodar no celular.
+As duas variáveis são `WEUNITE_API_URL` e `WEUNITE_WS_URL`. O `config/lan.json` não é versionado (o IP
+muda por máquina): **copie `config/lan.example.json` para `config/lan.json` e troque o IP pelo da
+sua máquina** (`ipconfig` no Windows, `ip addr` no Linux) antes de rodar no celular.
 
 O backend, esse sim, usa um `.env` na raiz do repositório. Ele **não está versionado** e contém
 credenciais reais. Peça ao time o arquivo ou os valores; as chaves esperadas são:
@@ -148,7 +149,7 @@ adb devices -l
 ### 5.3 Apontar o app para a API
 
 O celular **não** enxerga `localhost` da sua máquina. Descubra o IP do computador na rede e coloque
-em `apps/mobile/config/lan.json`:
+em `apps/mobile/config/lan.json` (copie de `config/lan.example.json`; o arquivo fica fora do Git):
 
 ```json
 {
@@ -173,6 +174,11 @@ flutter run -d <serial-do-aparelho> --dart-define-from-file=config/lan.json
 ```
 
 O `<serial>` é o que aparece em `adb devices`. Isso compila, instala e dá acesso a _hot reload_.
+
+Para medir desempenho, use o modo profile (só roda em aparelho físico) com o mesmo config:
+`pnpm --filter @weunite/mobile dev:profile`. Rodar `flutter run --profile` sem
+`--dart-define-from-file` faz o app tentar `10.0.2.2` e dar timeout. O manifest de profile libera HTTP
+sem TLS (`usesCleartextTraffic`), que o Flutter só permite sozinho no modo debug.
 
 **Se a instalação falhar com `INSTALL_FAILED_USER_RESTRICTED`** (acontece em Xiaomi/POCO mesmo com
 "Instalar via USB" ligado), instale por baixo do bloqueio:

@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "scripts": {
     "dev": "flutter run --dart-define-from-file=config/dev.json",
+    "dev:profile": "flutter run --profile --dart-define-from-file=config/lan.json",
     "lint": "flutter analyze",
     "typecheck": "flutter analyze",
     "test": "flutter test",

@@ -31,6 +31,7 @@ This package owns the Flutter mobile client in `apps/mobile`.
 - Keep the app frontend-only; backend domain behavior must stay in `apps/api`.
 - Read API contracts from `apps/api` and mirror existing web client requests before adding mobile endpoints.
 - Configure API hosts with `--dart-define=WEUNITE_API_URL=...`; do not assume Vite proxy behavior.
+- Profile mode only runs on physical devices, where the `10.0.2.2` default is unreachable: use `pnpm --filter @weunite/mobile dev:profile` (`config/lan.json`, git-ignored and copied from `config/lan.example.json`, set to the host's LAN IP). Flutter allows cleartext HTTP only in debug, so `android/app/src/profile/AndroidManifest.xml` sets `usesCleartextTraffic`; the main (release) manifest must not.
 - Keep secure session state in `flutter_secure_storage`, not plain preferences.
 - Collection reads for posts, comments, opportunities, conversations, and messages return top-level JSON arrays; login (`AuthDTO`), user/profile reads, and follow counts use `ResponseDTO.data`.
 - Debug HTTP diagnostics live in `core/network/api_diagnostics.dart`. Log metadata and error types only, never credentials, headers, query values, or message bodies.
