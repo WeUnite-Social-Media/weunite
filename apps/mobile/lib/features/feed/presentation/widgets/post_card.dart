@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/images/optimized_image.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/weunite_card.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
@@ -14,6 +15,11 @@ import '../../domain/entities/post.dart';
 /// preview before it's truncated with "...", matching apps/web's
 /// `Post.tsx` (`postText.substring(0, 50) + "..."`).
 const _kReportTitleMaxLength = 50;
+
+const _kMediaMaxHeight = 420.0;
+const _kAvatarSize = 40.0;
+
+final _dateFormat = DateFormat('dd/MM');
 
 class PostCard extends StatelessWidget {
   const PostCard({
@@ -40,7 +46,7 @@ class PostCard extends StatelessWidget {
     // never forwarded to a repository/API call from here. Acting on behalf
     // of the signed-in user still goes through `CurrentUserProvider`
     // (`ReportRepositoryImpl` resolves it for the actual report request).
-    final currentUserId = context.watch<AuthCubit>().state.user?.id;
+    final currentUserId = context.select((AuthCubit c) => c.state.user?.id);
     final isOwner = post.authorId != null && post.authorId == currentUserId;
     return WeUniteCard(
       child: Column(
@@ -54,7 +60,11 @@ class PostCard extends StatelessWidget {
             leading: CircleAvatar(
               backgroundImage: post.authorAvatar == null
                   ? null
-                  : NetworkImage(post.authorAvatar!),
+                  : resizedNetworkImage(
+                      context,
+                      post.authorAvatar!,
+                      logicalWidth: _kAvatarSize,
+                    ),
               child: post.authorAvatar == null
                   ? Text(_initials(post.authorName))
                   : null,
@@ -64,7 +74,7 @@ class PostCard extends StatelessWidget {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(DateFormat('dd/MM').format(post.createdAt)),
+                Text(_dateFormat.format(post.createdAt)),
                 // The web's three-dot menu shows "Editar"/"Excluir"/
                 // "Compartilhar" to the post's owner and "Denunciar" to
                 // everyone else. Mobile has no edit/delete-post flow yet, and
@@ -105,31 +115,38 @@ class PostCard extends StatelessWidget {
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 420),
-                child: Image.network(
-                  post.mediaUrl!,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  loadingBuilder: (context, child, progress) {
-                    if (progress == null) {
-                      return child;
-                    }
-                    return const SizedBox(
-                      height: 220,
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  },
-                  errorBuilder: (context, error, stackTrace) => SizedBox(
-                    height: 120,
-                    child: Center(
-                      child: Icon(
-                        Icons.broken_image_outlined,
-                        color: Theme.of(context).disabledColor,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  // Fixed height (square, capped) so the card never changes
+                  // size between placeholder, error and loaded image.
+                  final height =
+                      width < _kMediaMaxHeight ? width : _kMediaMaxHeight;
+                  return SizedBox(
+                    width: width,
+                    height: height,
+                    child: Image(
+                      image: resizedNetworkImage(
+                        context,
+                        post.mediaUrl!,
+                        logicalWidth: width,
+                      ),
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, progress) {
+                        if (progress == null) {
+                          return child;
+                        }
+                        return const Center(child: CircularProgressIndicator());
+                      },
+                      errorBuilder: (context, error, stackTrace) => Center(
+                        child: Icon(
+                          Icons.broken_image_outlined,
+                          color: Theme.of(context).disabledColor,
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ],
