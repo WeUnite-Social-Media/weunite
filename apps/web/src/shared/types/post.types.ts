@@ -49,6 +49,7 @@ export interface FeedPostSummary {
   id: string;
   text: string | null;
   imageUrl: string | null;
+  mediaType?: "IMAGE" | "VIDEO" | null;
   likesCount: number;
   commentsCount: number;
   likedByViewer: boolean;
