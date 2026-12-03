@@ -21,6 +21,23 @@ public class CloudinaryService {
 
   public String uploadPost(MultipartFile file, Long userId) {
     try {
+      if (isVideo(file)) {
+        Map<?, ?> uploadResult =
+            cloudinary
+                .uploader()
+                .upload(
+                    file.getBytes(),
+                    Map.of(
+                        "folder",
+                        "posts/" + userId,
+                        "tags",
+                        "post, user_content, video",
+                        "resource_type",
+                        "video"));
+
+        return (String) uploadResult.get("secure_url");
+      }
+
       // Primeiro, fazemos upload temporário para analisar dimensões
       Map<?, ?> tempUpload =
           cloudinary.uploader().upload(file.getBytes(), Map.of("resource_type", "auto"));
@@ -43,17 +60,17 @@ public class CloudinaryService {
                 .width(imageProperties.getPost().getWidth()) // 1280px
                 .height(imageProperties.getPost().getHeight()) // 720px
                 .crop("limit") // Mantém proporção
-                .quality("auto")
+                .quality("auto:best")
                 .fetchFormat("auto");
         tags = "post, user_content, horizontal";
       } else {
         // IMAGEM VERTICAL - usa limites reduzidos
         transformation =
             new Transformation()
-                .width(imageProperties.getPost().getVerticalMaxWidth()) // 375px
-                .height(imageProperties.getPost().getVerticalMaxHeight()) // 500px
+                .width(imageProperties.getPost().getVerticalMaxWidth()) // 720px
+                .height(imageProperties.getPost().getVerticalMaxHeight()) // 960px
                 .crop("limit") // Mantém proporção
-                .quality("auto")
+                .quality("auto:best")
                 .fetchFormat("auto");
         tags = "post, user_content, vertical";
       }
@@ -173,5 +190,10 @@ public class CloudinaryService {
   /** Get the configured height values for different image types */
   public CloudinaryImageProperties getImageProperties() {
     return imageProperties;
+  }
+
+  private boolean isVideo(MultipartFile file) {
+    String contentType = file.getContentType();
+    return contentType != null && contentType.startsWith("video/");
   }
 }
