@@ -2,11 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/images/optimized_image.dart';
 import '../../../profile/presentation/navigation/open_user_profile.dart';
 import '../../domain/entities/comment.dart';
 import '../../domain/post_events.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../cubit/comments_cubit.dart';
+
+/// How close to the end of the list (in logical pixels) the next page of
+/// comments is requested, same threshold as the feed.
+const _kLoadMoreExtent = 320.0;
+
+const _kCommentAvatarRadius = 18.0;
+
+final _commentDateFormat = DateFormat('dd/MM HH:mm');
 
 /// Opens [CommentsSheet] for [postId] from any screen inside the session
 /// (feed, profile). New comments are announced through [PostEvents], so every
@@ -120,21 +129,46 @@ class _CommentsSheetState extends State<CommentsSheet> {
                   Expanded(
                     child: state.loadErrorMessage != null
                         ? Center(child: Text(state.loadErrorMessage!))
-                        : comments.isEmpty
-                            ? const Center(
-                                child: Text('Ainda sem comentarios.'),
-                              )
-                            : ListView.separated(
-                                controller: scrollController,
-                                itemCount: comments.length,
-                                separatorBuilder: (_, __) =>
-                                    const Divider(height: 24),
-                                itemBuilder: (context, index) {
-                                  return _CommentTile(
-                                    comment: comments[index],
-                                  );
-                                },
-                              ),
+                        : state.isLoading && comments.isEmpty
+                            ? const Center(child: CircularProgressIndicator())
+                            : comments.isEmpty
+                                ? const Center(
+                                    child: Text('Ainda sem comentarios.'),
+                                  )
+                                : NotificationListener<ScrollNotification>(
+                                    onNotification: (notification) {
+                                      if (notification.metrics.extentAfter <
+                                          _kLoadMoreExtent) {
+                                        context
+                                            .read<CommentsCubit>()
+                                            .loadNextPage();
+                                      }
+                                      return false;
+                                    },
+                                    child: ListView.separated(
+                                      controller: scrollController,
+                                      itemCount: comments.length +
+                                          (state.isLoadingMore ? 1 : 0),
+                                      separatorBuilder: (_, __) =>
+                                          const Divider(height: 24),
+                                      itemBuilder: (context, index) {
+                                        if (index >= comments.length) {
+                                          return const Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              vertical: 8,
+                                            ),
+                                            child: Center(
+                                              child:
+                                                  CircularProgressIndicator(),
+                                            ),
+                                          );
+                                        }
+                                        return _CommentTile(
+                                          comment: comments[index],
+                                        );
+                                      },
+                                    ),
+                                  ),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -194,10 +228,14 @@ class _CommentTile extends StatelessWidget {
         GestureDetector(
           onTap: canOpenAuthor ? () => _openAuthor(context) : null,
           child: CircleAvatar(
-            radius: 18,
+            radius: _kCommentAvatarRadius,
             backgroundImage: comment.authorAvatar == null
                 ? null
-                : NetworkImage(comment.authorAvatar!),
+                : resizedNetworkImage(
+                    context,
+                    comment.authorAvatar!,
+                    logicalWidth: _kCommentAvatarRadius * 2,
+                  ),
             child: comment.authorAvatar == null
                 ? Text(_initials(comment.authorName))
                 : null,
@@ -220,7 +258,7 @@ class _CommentTile extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    DateFormat('dd/MM HH:mm').format(comment.createdAt),
+                    _commentDateFormat.format(comment.createdAt),
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
                 ],
