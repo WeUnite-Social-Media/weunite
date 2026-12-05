@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/images/optimized_image.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/profile.dart';
+import 'profile_image_viewer.dart';
+
+const _kAvatarRadius = 44.0;
 
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({required this.profile, this.actions, super.key});
@@ -24,31 +28,65 @@ class ProfileHeader extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Container(
-                height: 120,
-                width: double.infinity,
-                color: AppColors.primary,
-                child: profile.bannerImg == null
+              GestureDetector(
+                onTap: profile.bannerImg == null
                     ? null
-                    : Image.network(profile.bannerImg!, fit: BoxFit.cover),
+                    : () => _openImage(
+                          context,
+                          profile.bannerImg!,
+                          title: 'Foto de capa',
+                        ),
+                child: Container(
+                  height: 120,
+                  width: double.infinity,
+                  color: AppColors.primary,
+                  child: profile.bannerImg == null
+                      ? null
+                      : Image(
+                          image: resizedNetworkImage(
+                            context,
+                            profile.bannerImg!,
+                            logicalWidth: MediaQuery.sizeOf(context).width,
+                          ),
+                          fit: BoxFit.cover,
+                          semanticLabel: 'Foto de capa',
+                          // A broken banner falls back to the brand color.
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                ),
               ),
               Positioned(
                 left: 20,
                 bottom: 0,
-                child: CircleAvatar(
-                  radius: 48,
-                  backgroundColor: AppColors.background,
+                child: GestureDetector(
+                  onTap: profile.profileImg == null
+                      ? null
+                      : () => _openImage(
+                            context,
+                            profile.profileImg!,
+                            title: 'Foto de perfil',
+                          ),
                   child: CircleAvatar(
-                    radius: 44,
-                    backgroundImage: profile.profileImg == null
-                        ? null
-                        : NetworkImage(profile.profileImg!),
-                    child: profile.profileImg == null
-                        ? Text(
-                            _initial(profile.name),
-                            style: const TextStyle(fontSize: 28),
-                          )
-                        : null,
+                    radius: 48,
+                    backgroundColor: AppColors.background,
+                    child: CircleAvatar(
+                      radius: _kAvatarRadius,
+                      onBackgroundImageError:
+                          profile.profileImg == null ? null : (_, __) {},
+                      backgroundImage: profile.profileImg == null
+                          ? null
+                          : resizedNetworkImage(
+                              context,
+                              profile.profileImg!,
+                              logicalWidth: _kAvatarRadius * 2,
+                            ),
+                      child: profile.profileImg == null
+                          ? Text(
+                              _initial(profile.name),
+                              style: const TextStyle(fontSize: 28),
+                            )
+                          : null,
+                    ),
                   ),
                 ),
               ),
@@ -96,6 +134,16 @@ class ProfileHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  void _openImage(BuildContext context, String url, {required String title}) {
+    showProfileImageViewer(
+      context,
+      imageUrl: url,
+      title: title,
+      name: profile.name,
+      username: profile.username,
     );
   }
 
