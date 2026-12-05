@@ -27,7 +27,7 @@ void main() {
       await dataSource.createPost(
         userId: 7,
         content: 'Com foto',
-        imagePath: image.path,
+        mediaPath: image.path,
       );
 
       final request = adapter.requests.single;
@@ -37,6 +37,24 @@ void main() {
       expect(request.body, contains('{"text":"Com foto"}'));
       expect(request.body, contains('name="image"; filename="foto.png"'));
       expect(request.body, contains('content-type: image/png'));
+    });
+
+    test('sends a picked video as a video/* part so the API stores a VIDEO',
+        () async {
+      final video = File('${tempDir.path}/clipe.mp4')
+        ..writeAsBytesSync([0, 0, 0, 24]);
+      final adapter = _CapturingAdapter();
+      final dataSource = FeedRemoteDataSource(_dio(adapter));
+
+      await dataSource.createPost(
+        userId: 7,
+        content: 'Com video',
+        mediaPath: video.path,
+      );
+
+      final body = adapter.requests.single.body;
+      expect(body, contains('name="image"; filename="clipe.mp4"'));
+      expect(body, contains('content-type: video/mp4'));
     });
 
     test('omits the image part when no image was picked', () async {
@@ -84,6 +102,15 @@ void main() {
     final request = adapter.requests.single;
     expect(request.path, '/api/posts/search');
     expect(request.query, containsPair('size', '$kSearchPageSize'));
+  });
+
+  test('postMediaTypeFor types videos as video/* and images as image/*', () {
+    expect(postMediaTypeFor('a.MP4').toString(), 'video/mp4');
+    expect(postMediaTypeFor('a.mov').toString(), 'video/quicktime');
+    expect(postMediaTypeFor('a.webm').toString(), 'video/webm');
+    expect(postMediaTypeFor('a.3gp').toString(), 'video/3gpp');
+    expect(postMediaTypeFor('a.png').toString(), 'image/png');
+    expect(postMediaTypeFor('a.jpg').toString(), 'image/jpeg');
   });
 
   test('imageMediaTypeFor maps common extensions and defaults to jpeg', () {

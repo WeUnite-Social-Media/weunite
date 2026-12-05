@@ -62,11 +62,12 @@ class FeedRemoteDataSource {
   }
 
   /// `POST /posts/create/{userId}` is multipart: a JSON `post` part and an
-  /// optional `image` file part, which the API uploads to Cloudinary.
+  /// optional `image` file part (an image or a video, despite the name), which
+  /// the API uploads to Cloudinary.
   Future<void> createPost({
     required int userId,
     required String content,
-    String? imagePath,
+    String? mediaPath,
   }) async {
     try {
       final parts = <String, Object>{
@@ -75,12 +76,12 @@ class FeedRemoteDataSource {
           contentType: DioMediaType('application', 'json'),
         ),
       };
-      if (imagePath != null) {
-        final filename = imagePath.split(RegExp(r'[\\/]')).last;
+      if (mediaPath != null) {
+        final filename = mediaPath.split(RegExp(r'[\\/]')).last;
         parts['image'] = await MultipartFile.fromFile(
-          imagePath,
+          mediaPath,
           filename: filename,
-          contentType: imageMediaTypeFor(filename),
+          contentType: postMediaTypeFor(filename),
         );
       }
       await _dio.post<void>(

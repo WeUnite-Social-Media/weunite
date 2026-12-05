@@ -33,3 +33,19 @@ DioMediaType audioMediaTypeFor(String filename) {
     _ => DioMediaType('audio', 'mp4'),
   };
 }
+
+/// Media type for a post's media part: a video type for video extensions
+/// (the API stores the post as `VIDEO` and uploads it to Cloudinary as a
+/// video only when the part says `video/*`), [imageMediaTypeFor] otherwise.
+DioMediaType postMediaTypeFor(String filename) {
+  final extension =
+      filename.contains('.') ? filename.split('.').last.toLowerCase() : '';
+  return switch (extension) {
+    'mp4' || 'm4v' => DioMediaType('video', 'mp4'),
+    'mov' => DioMediaType('video', 'quicktime'),
+    'webm' => DioMediaType('video', 'webm'),
+    '3gp' => DioMediaType('video', '3gpp'),
+    'mkv' => DioMediaType('video', 'x-matroska'),
+    _ => imageMediaTypeFor(filename),
+  };
+}

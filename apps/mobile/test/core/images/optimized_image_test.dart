@@ -27,6 +27,29 @@ void main() {
     expect(bucketWidth(801), 900);
     expect(bucketWidth(5000), 2048);
   });
+  group('videoPosterUrl', () {
+    const video = 'https://res.cloudinary.com/demo/video/upload';
+
+    test('asks Cloudinary for a sized JPEG of the first frame', () {
+      expect(
+        videoPosterUrl('$video/v123/posts/7/clipe.mp4', width: 750),
+        '$video/so_0,w_800,c_limit,q_auto/v123/posts/7/clipe.jpg',
+      );
+    });
+
+    test('drops the query string and handles a missing extension', () {
+      expect(
+        videoPosterUrl('$video/v1/clipe?_a=x', width: 100),
+        '$video/so_0,w_100,c_limit,q_auto/v1/clipe.jpg',
+      );
+    });
+
+    test('has no poster for images or videos hosted elsewhere', () {
+      expect(videoPosterUrl('$base/v1/a.jpg', width: 100), isNull);
+      expect(videoPosterUrl('https://example.com/a.mp4', width: 100), isNull);
+    });
+  });
+
   group('resizedNetworkImage', () {
     Future<ImageProvider> resolve(WidgetTester tester, double width) async {
       late ImageProvider provider;

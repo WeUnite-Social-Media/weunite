@@ -10,7 +10,7 @@ class _FakeFeedRepository implements FeedRepository {
   _FakeFeedRepository({this.createPostThrows = false});
 
   final bool createPostThrows;
-  final createPostCalls = <({String content, String? imagePath})>[];
+  final createPostCalls = <({String content, String? mediaPath})>[];
 
   @override
   Future<List<Post>> getTimeline({int page = 0}) async => const [];
@@ -27,8 +27,8 @@ class _FakeFeedRepository implements FeedRepository {
       const [];
 
   @override
-  Future<void> createPost({required String content, String? imagePath}) async {
-    createPostCalls.add((content: content, imagePath: imagePath));
+  Future<void> createPost({required String content, String? mediaPath}) async {
+    createPostCalls.add((content: content, mediaPath: mediaPath));
     if (createPostThrows) {
       throw const AppException('Nao foi possivel publicar.');
     }
@@ -78,36 +78,44 @@ void main() {
       'sends the selected image path with the post',
       build: () => CreatePostCubit(withImage),
       act: (cubit) async {
-        cubit.selectImage('/tmp/foto.jpg');
+        cubit.selectMedia('/tmp/foto.jpg');
         await cubit.submit(content: 'Com foto');
       },
       expect: () => const [
-        CreatePostState(imagePath: '/tmp/foto.jpg'),
-        CreatePostState(isSubmitting: true, imagePath: '/tmp/foto.jpg'),
-        CreatePostState(isSuccess: true, imagePath: '/tmp/foto.jpg'),
+        CreatePostState(mediaPath: '/tmp/foto.jpg'),
+        CreatePostState(isSubmitting: true, mediaPath: '/tmp/foto.jpg'),
+        CreatePostState(isSuccess: true, mediaPath: '/tmp/foto.jpg'),
       ],
       verify: (_) {
         expect(withImage.createPostCalls, [
-          (content: 'Com foto', imagePath: '/tmp/foto.jpg'),
+          (content: 'Com foto', mediaPath: '/tmp/foto.jpg'),
         ]);
       },
     );
+
+    test('flags a picked video file', () {
+      const video = CreatePostState(mediaPath: '/tmp/clipe.mp4');
+      const image = CreatePostState(mediaPath: '/tmp/foto.jpg');
+      expect(video.hasVideo, isTrue);
+      expect(image.hasVideo, isFalse);
+      expect(const CreatePostState().hasVideo, isFalse);
+    });
 
     final imageOnly = _FakeFeedRepository();
     blocTest<CreatePostCubit, CreatePostState>(
       'allows publishing an image without text',
       build: () => CreatePostCubit(imageOnly),
       act: (cubit) async {
-        cubit.selectImage('/tmp/foto.png');
+        cubit.selectMedia('/tmp/foto.png');
         await cubit.submit(content: '');
       },
       skip: 1,
       expect: () => const [
-        CreatePostState(isSubmitting: true, imagePath: '/tmp/foto.png'),
-        CreatePostState(isSuccess: true, imagePath: '/tmp/foto.png'),
+        CreatePostState(isSubmitting: true, mediaPath: '/tmp/foto.png'),
+        CreatePostState(isSuccess: true, mediaPath: '/tmp/foto.png'),
       ],
       verify: (_) {
-        expect(imageOnly.createPostCalls.single.imagePath, '/tmp/foto.png');
+        expect(imageOnly.createPostCalls.single.mediaPath, '/tmp/foto.png');
       },
     );
 
@@ -126,12 +134,12 @@ void main() {
       build: () => CreatePostCubit(removed),
       act: (cubit) async {
         cubit
-          ..selectImage('/tmp/foto.jpg')
-          ..removeImage();
+          ..selectMedia('/tmp/foto.jpg')
+          ..removeMedia();
         await cubit.submit(content: 'Sem foto');
       },
       verify: (_) {
-        expect(removed.createPostCalls.single.imagePath, isNull);
+        expect(removed.createPostCalls.single.mediaPath, isNull);
       },
     );
   });

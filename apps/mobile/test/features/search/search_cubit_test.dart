@@ -123,7 +123,7 @@ class _FakeFeedRepository implements FeedRepository {
       const [];
 
   @override
-  Future<void> createPost({required String content, String? imagePath}) async {}
+  Future<void> createPost({required String content, String? mediaPath}) async {}
 
   @override
   Future<void> toggleLike({required int postId}) async {}

@@ -6,12 +6,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../domain/post_events.dart';
+import '../../domain/post_media.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../cubit/create_post_cubit.dart';
 
 /// The API rejects multipart requests above 10 MB
-/// (`spring.servlet.multipart.max-file-size`).
-const kMaxPostImageBytes = 10 * 1024 * 1024;
+/// (`spring.servlet.multipart.max-file-size`), images and videos alike.
+const kMaxPostMediaBytes = 10 * 1024 * 1024;
+
+/// Longest video the gallery picker offers to return. Only a hint: Android's
+/// photo picker ignores it, so [kMaxPostMediaBytes] is the real limit.
+const kMaxPostVideoDuration = Duration(minutes: 1);
 
 /// Opens [CreatePostSheet], re-providing what the modal route needs (modal
 /// routes are not descendants of the session-scoped providers).
@@ -89,30 +94,44 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  if (state.imagePath != null) ...[
-                    _ImagePreview(
-                      path: state.imagePath!,
+                  if (state.mediaPath != null)
+                    _MediaPreview(
+                      path: state.mediaPath!,
+                      isVideo: state.hasVideo,
                       onRemove: state.isSubmitting
                           ? null
-                          : context.read<CreatePostCubit>().removeImage,
+                          : context.read<CreatePostCubit>().removeMedia,
                     ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: state.isSubmitting
-                            ? null
-                            : () => _pickImage(context),
-                        icon: const Icon(Icons.swap_horiz),
-                        label: const Text('Trocar imagem'),
+                  if (state.mediaPath != null) const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: state.isSubmitting
+                              ? null
+                              : () => _pickImage(context),
+                          icon: const Icon(Icons.image_outlined),
+                          label: Text(
+                            state.mediaPath != null && !state.hasVideo
+                                ? 'Trocar imagem'
+                                : 'Imagem',
+                          ),
+                        ),
                       ),
-                    ),
-                  ] else
-                    OutlinedButton.icon(
-                      onPressed:
-                          state.isSubmitting ? null : () => _pickImage(context),
-                      icon: const Icon(Icons.image_outlined),
-                      label: const Text('Adicionar imagem'),
-                    ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: state.isSubmitting
+                              ? null
+                              : () => _pickVideo(context),
+                          icon: const Icon(Icons.videocam_outlined),
+                          label: Text(
+                            state.hasVideo ? 'Trocar video' : 'Video',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   if (state.errorMessage != null) ...[
                     const SizedBox(height: 8),
                     Text(
@@ -159,28 +178,61 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
     if (file == null) {
       return;
     }
-    if (await file.length() > kMaxPostImageBytes) {
+    if (await file.length() > kMaxPostMediaBytes) {
       cubit.reportError('A imagem deve ter no maximo 10 MB.');
       return;
     }
-    cubit.selectImage(file.path);
+    cubit.selectMedia(file.path);
+  }
+
+  Future<void> _pickVideo(BuildContext context) async {
+    final cubit = context.read<CreatePostCubit>();
+    final XFile? file;
+    try {
+      file = await _picker.pickVideo(
+        source: ImageSource.gallery,
+        maxDuration: kMaxPostVideoDuration,
+      );
+    } on PlatformException {
+      cubit.reportError('Nao foi possivel abrir a galeria.');
+      return;
+    }
+    if (file == null) {
+      return;
+    }
+    if (!isVideoFile(file.path)) {
+      cubit.reportError('Formato de video nao suportado.');
+      return;
+    }
+    if (await file.length() > kMaxPostMediaBytes) {
+      cubit.reportError(
+        'O video deve ter no maximo 10 MB. Tente um video mais curto.',
+      );
+      return;
+    }
+    cubit.selectMedia(file.path);
   }
 
   void _submit(BuildContext context) {
     final cubit = context.read<CreatePostCubit>();
     final content = _controller.text.trim();
-    if (content.isEmpty && cubit.state.imagePath == null) {
-      cubit.reportError('Escreva algo ou adicione uma imagem.');
+    if (content.isEmpty && cubit.state.mediaPath == null) {
+      cubit.reportError('Escreva algo ou adicione uma imagem ou video.');
       return;
     }
     cubit.submit(content: content);
   }
 }
 
-class _ImagePreview extends StatelessWidget {
-  const _ImagePreview({required this.path, required this.onRemove});
+class _MediaPreview extends StatelessWidget {
+  const _MediaPreview({
+    required this.path,
+    required this.isVideo,
+    required this.onRemove,
+  });
 
   final String path;
+  final bool isVideo;
   final VoidCallback? onRemove;
 
   @override
@@ -191,23 +243,57 @@ class _ImagePreview extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 240),
-            child: Image.file(
-              File(path),
-              width: double.infinity,
-              fit: BoxFit.cover,
-            ),
+            child: isVideo
+                ? _VideoFileTile(path: path)
+                : Image.file(
+                    File(path),
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
           ),
         ),
         Positioned(
           top: 8,
           right: 8,
           child: IconButton.filledTonal(
-            tooltip: 'Remover imagem',
+            tooltip: isVideo ? 'Remover video' : 'Remover imagem',
             onPressed: onRemove,
             icon: const Icon(Icons.close),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Placeholder for a picked video: no thumbnail is decoded on the device
+/// (that would need a native plugin), just the file name.
+class _VideoFileTile extends StatelessWidget {
+  const _VideoFileTile({required this.path});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = path.split(RegExp(r'[\\/]')).last;
+    return Container(
+      width: double.infinity,
+      height: 140,
+      color: Colors.black87,
+      padding: const EdgeInsets.symmetric(horizontal: 56),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.movie_outlined, color: Colors.white, size: 40),
+          const SizedBox(height: 8),
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white),
+          ),
+        ],
+      ),
     );
   }
 }

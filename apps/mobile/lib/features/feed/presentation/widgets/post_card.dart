@@ -10,6 +10,7 @@ import '../../../profile/presentation/navigation/open_user_profile.dart';
 import '../../../reporting/domain/entities/report_entity_type.dart';
 import '../../../reporting/presentation/widgets/report_sheet.dart';
 import '../../domain/entities/post.dart';
+import 'post_video.dart';
 
 /// Longest a post's text shows in the report sheet's "Denunciando: ..."
 /// preview before it's truncated with "...", matching apps/web's
@@ -27,6 +28,7 @@ class PostCard extends StatelessWidget {
     this.onLike,
     this.onComments,
     this.enableAuthorNavigation = true,
+    this.videoControllerFactory,
     super.key,
   });
 
@@ -37,6 +39,9 @@ class PostCard extends StatelessWidget {
   /// Tapping the author's avatar or name opens their profile. Disable it
   /// where the list already belongs to that author's profile.
   final bool enableAuthorNavigation;
+
+  /// Player factory for video posts; tests inject a fake.
+  final VideoControllerFactory? videoControllerFactory;
 
   @override
   Widget build(BuildContext context) {
@@ -122,6 +127,14 @@ class PostCard extends StatelessWidget {
                   // size between placeholder, error and loaded image.
                   final height =
                       width < _kMediaMaxHeight ? width : _kMediaMaxHeight;
+                  if (post.hasVideo) {
+                    return PostVideo(
+                      url: post.mediaUrl!,
+                      width: width,
+                      height: height,
+                      controllerFactory: videoControllerFactory,
+                    );
+                  }
                   return SizedBox(
                     width: width,
                     height: height,

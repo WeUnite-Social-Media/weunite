@@ -116,7 +116,7 @@ class _EmptyFeedRepository implements FeedRepository {
   @override
   Future<void> createPost({
     required String content,
-    String? imagePath,
+    String? mediaPath,
   }) async {}
 
   @override

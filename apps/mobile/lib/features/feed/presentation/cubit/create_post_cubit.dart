@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_exception.dart';
+import '../../domain/post_media.dart';
 import '../../domain/repositories/feed_repository.dart';
 
 part 'create_post_state.dart';
@@ -12,12 +13,12 @@ class CreatePostCubit extends Cubit<CreatePostState> {
 
   final FeedRepository _repository;
 
-  void selectImage(String path) {
-    emit(state.copyWith(imagePath: () => path, errorMessage: () => null));
+  void selectMedia(String path) {
+    emit(state.copyWith(mediaPath: () => path, errorMessage: () => null));
   }
 
-  void removeImage() {
-    emit(state.copyWith(imagePath: () => null));
+  void removeMedia() {
+    emit(state.copyWith(mediaPath: () => null));
   }
 
   /// Shows a validation message that did not come from the API (e.g. the
@@ -30,14 +31,14 @@ class CreatePostCubit extends Cubit<CreatePostState> {
     if (state.isSubmitting) {
       return;
     }
-    if (content.isEmpty && state.imagePath == null) {
+    if (content.isEmpty && state.mediaPath == null) {
       return;
     }
     emit(state.copyWith(isSubmitting: true, errorMessage: () => null));
     try {
       await _repository.createPost(
         content: content,
-        imagePath: state.imagePath,
+        mediaPath: state.mediaPath,
       );
       emit(state.copyWith(isSubmitting: false, isSuccess: true));
     } on AppException catch (error) {

@@ -5,30 +5,33 @@ class CreatePostState extends Equatable {
     this.isSubmitting = false,
     this.errorMessage,
     this.isSuccess = false,
-    this.imagePath,
+    this.mediaPath,
   });
 
   final bool isSubmitting;
   final String? errorMessage;
   final bool isSuccess;
 
-  /// Local path of the image picked to go with the post, if any.
-  final String? imagePath;
+  /// Local path of the image or video picked to go with the post, if any.
+  final String? mediaPath;
+
+  /// Whether [mediaPath] is a video (by extension, see [isVideoFile]).
+  bool get hasVideo => mediaPath != null && isVideoFile(mediaPath!);
 
   CreatePostState copyWith({
     bool? isSubmitting,
     ValueGetter<String?>? errorMessage,
     bool? isSuccess,
-    ValueGetter<String?>? imagePath,
+    ValueGetter<String?>? mediaPath,
   }) {
     return CreatePostState(
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
       isSuccess: isSuccess ?? this.isSuccess,
-      imagePath: imagePath != null ? imagePath() : this.imagePath,
+      mediaPath: mediaPath != null ? mediaPath() : this.mediaPath,
     );
   }
 
   @override
-  List<Object?> get props => [isSubmitting, errorMessage, isSuccess, imagePath];
+  List<Object?> get props => [isSubmitting, errorMessage, isSuccess, mediaPath];
 }

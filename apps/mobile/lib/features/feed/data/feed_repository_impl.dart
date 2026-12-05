@@ -45,11 +45,11 @@ class FeedRepositoryImpl implements FeedRepository {
   }
 
   @override
-  Future<void> createPost({required String content, String? imagePath}) {
+  Future<void> createPost({required String content, String? mediaPath}) {
     return _remoteDataSource.createPost(
       userId: _currentUserProvider.requireUserId(),
       content: content,
-      imagePath: imagePath,
+      mediaPath: mediaPath,
     );
   }
 

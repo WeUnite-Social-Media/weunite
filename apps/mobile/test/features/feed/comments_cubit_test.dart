@@ -38,7 +38,7 @@ class _FakeFeedRepository implements FeedRepository {
   @override
   Future<void> createPost({
     required String content,
-    String? imagePath,
+    String? mediaPath,
   }) async {}
 
   @override

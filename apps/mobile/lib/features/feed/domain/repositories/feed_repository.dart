@@ -13,9 +13,9 @@ abstract class FeedRepository {
   /// Posts whose text matches [query].
   Future<List<Post>> searchPosts({required String query, int page = 0});
 
-  /// [imagePath] is a local file path (e.g. from the gallery picker); when
-  /// present the image is uploaded together with the post.
-  Future<void> createPost({required String content, String? imagePath});
+  /// [mediaPath] is a local image or video path (from the gallery picker); when
+  /// present the file is uploaded together with the post.
+  Future<void> createPost({required String content, String? mediaPath});
   Future<void> toggleLike({required int postId});
   Future<List<Comment>> getComments({required int postId, int page = 0});
   Future<void> createComment({

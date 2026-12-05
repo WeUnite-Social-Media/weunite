@@ -26,6 +26,25 @@ String optimizedImageUrl(String url, {required num width}) {
   return '${match.group(1)}w_${bucketWidth(width)},c_limit,q_auto,f_auto/$rest';
 }
 
+final _cloudinaryVideoUpload =
+    RegExp(r'^(https?://res\.cloudinary\.com/[^/]+/video/upload/)(.*)$');
+
+/// Still frame of a Cloudinary video to show before it plays: the first
+/// second (`so_0`) as a JPEG, sized like [optimizedImageUrl]. `null` for
+/// videos hosted elsewhere, which have no poster.
+String? videoPosterUrl(String url, {required num width}) {
+  final match = _cloudinaryVideoUpload.firstMatch(url);
+  if (match == null) {
+    return null;
+  }
+  final rest = match.group(2)!.split('?').first;
+  final dot = rest.lastIndexOf('.');
+  final slash = rest.lastIndexOf('/');
+  final withoutExtension = dot > slash ? rest.substring(0, dot) : rest;
+  return '${match.group(1)}so_0,w_${bucketWidth(width)},c_limit,q_auto/'
+      '$withoutExtension.jpg';
+}
+
 /// Network image decoded no larger than [logicalWidth] x device pixel ratio,
 /// served through [optimizedImageUrl].
 ///
