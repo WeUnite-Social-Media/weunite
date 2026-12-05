@@ -103,29 +103,44 @@ void main() {
 
     final imageOnly = _FakeFeedRepository();
     blocTest<CreatePostCubit, CreatePostState>(
-      'allows publishing an image without text',
+      'asks for a caption instead of sending an image without text',
       build: () => CreatePostCubit(imageOnly),
       act: (cubit) async {
         cubit.selectMedia('/tmp/foto.png');
-        await cubit.submit(content: '');
+        await cubit.submit(content: '   ');
       },
       skip: 1,
       expect: () => const [
-        CreatePostState(isSubmitting: true, mediaPath: '/tmp/foto.png'),
-        CreatePostState(isSuccess: true, mediaPath: '/tmp/foto.png'),
+        CreatePostState(
+          mediaPath: '/tmp/foto.png',
+          errorMessage: 'Escreva uma legenda para publicar.',
+        ),
       ],
-      verify: (_) {
-        expect(imageOnly.createPostCalls.single.mediaPath, '/tmp/foto.png');
-      },
+      verify: (_) => expect(imageOnly.createPostCalls, isEmpty),
     );
 
     final empty = _FakeFeedRepository();
     blocTest<CreatePostCubit, CreatePostState>(
-      'ignores a submit with neither text nor image',
+      'asks for a caption when there is neither text nor media',
       build: () => CreatePostCubit(empty),
       act: (cubit) => cubit.submit(content: ''),
-      expect: () => const <CreatePostState>[],
+      expect: () => const [
+        CreatePostState(errorMessage: 'Escreva uma legenda para publicar.'),
+      ],
       verify: (_) => expect(empty.createPostCalls, isEmpty),
+    );
+
+    final tooLong = _FakeFeedRepository();
+    blocTest<CreatePostCubit, CreatePostState>(
+      'rejects a caption longer than kMaxPostTextLength',
+      build: () => CreatePostCubit(tooLong),
+      act: (cubit) => cubit.submit(content: 'a' * (kMaxPostTextLength + 1)),
+      expect: () => const [
+        CreatePostState(
+          errorMessage: 'A legenda deve ter no maximo 500 caracteres.',
+        ),
+      ],
+      verify: (_) => expect(tooLong.createPostCalls, isEmpty),
     );
 
     final removed = _FakeFeedRepository();

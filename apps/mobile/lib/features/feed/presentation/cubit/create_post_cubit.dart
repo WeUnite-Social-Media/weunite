@@ -8,6 +8,25 @@ import '../../domain/repositories/feed_repository.dart';
 
 part 'create_post_state.dart';
 
+/// Longest post text the API and apps/web accept (`createPost.schema.ts`).
+const kMaxPostTextLength = 500;
+
+/// Text rule for a new post, checked before uploading anything. The API's
+/// `@ValidPost` requires text even when an image or video is attached (and
+/// answers a text-less post with a generic server error), and apps/web's
+/// `createPostSchema` requires 1-500 characters, so the mobile asks for a
+/// caption up front instead of letting the upload fail.
+String? validatePostText(String content) {
+  final text = content.trim();
+  if (text.isEmpty) {
+    return 'Escreva uma legenda para publicar.';
+  }
+  if (text.length > kMaxPostTextLength) {
+    return 'A legenda deve ter no maximo $kMaxPostTextLength caracteres.';
+  }
+  return null;
+}
+
 class CreatePostCubit extends Cubit<CreatePostState> {
   CreatePostCubit(this._repository) : super(const CreatePostState());
 
@@ -31,7 +50,9 @@ class CreatePostCubit extends Cubit<CreatePostState> {
     if (state.isSubmitting) {
       return;
     }
-    if (content.isEmpty && state.mediaPath == null) {
+    final validationError = validatePostText(content);
+    if (validationError != null) {
+      reportError(validationError);
       return;
     }
     emit(state.copyWith(isSubmitting: true, errorMessage: () => null));

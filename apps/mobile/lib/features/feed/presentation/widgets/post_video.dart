@@ -1,4 +1,6 @@
+import 'package:chewie/chewie.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../../core/images/optimized_image.dart';
@@ -15,10 +17,14 @@ VideoPlayerController _networkController(Uri url) =>
 ///
 /// Nothing is downloaded until the user taps play: the box shows the
 /// Cloudinary poster frame (see [videoPosterUrl]) until then, so a feed full
-/// of videos costs as much as a feed of images. The player is created on the
-/// first tap and disposed with the widget (when the card scrolls away), and
-/// it pauses when the tab is hidden (`TickerMode` off in the shell's
-/// `IndexedStack`).
+/// of videos costs as much as a feed of images. The first tap creates the
+/// player (`chewie` on top of `video_player`, the mobile counterpart of the
+/// web's native `<video controls>`): a centered play/pause button, a seek
+/// bar, mute, playback speed and full screen. Tapping the video shows or
+/// hides those controls instead of pausing it. The player is disposed with
+/// the widget (when the card scrolls away) and pauses when the tab is hidden
+/// (`TickerMode` off in the shell's `IndexedStack`), but not while it is
+/// itself in full screen, which also hides the feed below it.
 class PostVideo extends StatefulWidget {
   const PostVideo({
     required this.url,
@@ -37,39 +43,34 @@ class PostVideo extends StatefulWidget {
   State<PostVideo> createState() => _PostVideoState();
 }
 
+/// Speeds offered in the player's options menu.
+const kVideoPlaybackSpeeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+
 class _PostVideoState extends State<PostVideo> {
   VideoPlayerController? _controller;
+  ChewieController? _chewie;
   bool _isStarting = false;
   bool _failed = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!TickerMode.valuesOf(context).enabled) {
-      _controller?.pause();
+    final chewie = _chewie;
+    if (!TickerMode.valuesOf(context).enabled &&
+        chewie != null &&
+        !chewie.isFullScreen) {
+      chewie.pause();
     }
   }
 
   @override
   void dispose() {
+    _chewie?.dispose();
     _controller?.dispose();
     super.dispose();
   }
 
-  Future<void> _onTap() async {
-    final controller = _controller;
-    if (controller != null) {
-      final value = controller.value;
-      if (value.isPlaying) {
-        await controller.pause();
-      } else {
-        if (value.position >= value.duration) {
-          await controller.seekTo(Duration.zero);
-        }
-        await controller.play();
-      }
-      return;
-    }
+  Future<void> _start() async {
     if (_isStarting) {
       return;
     }
@@ -96,31 +97,61 @@ class _PostVideoState extends State<PostVideo> {
     }
     setState(() {
       _controller = created;
+      _chewie = _buildChewie(created);
       _isStarting = false;
     });
-    await created.play();
+  }
+
+  ChewieController _buildChewie(VideoPlayerController controller) {
+    final colors = Theme.of(context).colorScheme;
+    return ChewieController(
+      videoPlayerController: controller,
+      autoPlay: true,
+      aspectRatio: controller.value.aspectRatio,
+      allowFullScreen: true,
+      allowMuting: true,
+      allowPlaybackSpeedChanging: true,
+      playbackSpeeds: kVideoPlaybackSpeeds,
+      // Back to the app's portrait layout after leaving full screen.
+      deviceOrientationsAfterFullScreen: const [DeviceOrientation.portraitUp],
+      optionsTranslation: OptionsTranslation(
+        playbackSpeedButtonText: 'Velocidade',
+        subtitlesButtonText: 'Legendas',
+        cancelButtonText: 'Cancelar',
+      ),
+      materialProgressColors: ChewieProgressColors(
+        playedColor: colors.primary,
+        handleColor: colors.primary,
+        bufferedColor: Colors.white38,
+        backgroundColor: Colors.white24,
+      ),
+      errorBuilder: (context, _) => const _Message(
+        icon: Icons.error_outline,
+        text: 'Nao foi possivel reproduzir o video.',
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final controller = _controller;
+    final chewie = _chewie;
     return SizedBox(
       width: widget.width,
       height: widget.height,
       child: ColoredBox(
         color: Colors.black,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _onTap,
-          child: controller == null
-              ? _Poster(
+        child: chewie == null
+            ? GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _start,
+                child: _Poster(
                   url: widget.url,
                   width: widget.width,
                   isStarting: _isStarting,
                   failed: _failed,
-                )
-              : _Player(controller: controller),
-        ),
+                ),
+              )
+            : Chewie(controller: chewie),
       ),
     );
   }
@@ -164,41 +195,6 @@ class _Poster extends StatelessWidget {
                   : const _PlayButton(),
         ),
       ],
-    );
-  }
-}
-
-class _Player extends StatelessWidget {
-  const _Player({required this.controller});
-
-  final VideoPlayerController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<VideoPlayerValue>(
-      valueListenable: controller,
-      builder: (context, value, _) {
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            Center(
-              child: AspectRatio(
-                aspectRatio: value.aspectRatio,
-                child: VideoPlayer(controller),
-              ),
-            ),
-            if (!value.isPlaying) const Center(child: _PlayButton()),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: VideoProgressIndicator(
-                controller,
-                allowScrubbing: true,
-                padding: const EdgeInsets.only(top: 8),
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }

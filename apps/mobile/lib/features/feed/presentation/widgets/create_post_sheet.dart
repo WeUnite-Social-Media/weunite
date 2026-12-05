@@ -88,9 +88,10 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                     controller: _controller,
                     minLines: 4,
                     maxLines: 8,
+                    maxLength: kMaxPostTextLength,
                     enabled: !state.isSubmitting,
                     decoration: const InputDecoration(
-                      hintText: 'Compartilhe uma atualizacao...',
+                      hintText: 'Escreva uma legenda...',
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -215,12 +216,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
 
   void _submit(BuildContext context) {
     final cubit = context.read<CreatePostCubit>();
-    final content = _controller.text.trim();
-    if (content.isEmpty && cubit.state.mediaPath == null) {
-      cubit.reportError('Escreva algo ou adicione uma imagem ou video.');
-      return;
-    }
-    cubit.submit(content: content);
+    cubit.submit(content: _controller.text.trim());
   }
 }
 
