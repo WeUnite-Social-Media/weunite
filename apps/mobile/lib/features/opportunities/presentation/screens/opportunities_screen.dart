@@ -52,8 +52,8 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
         }
       },
       builder: (context, state) {
-        final isCompany =
-            context.read<AuthCubit>().state.user?.isCompany == true;
+        final currentUser = context.read<AuthCubit>().state.user;
+        final isCompany = currentUser?.isCompany == true;
         return Scaffold(
           body: AsyncStateView(
             isLoading: state.isLoading,
@@ -124,6 +124,10 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
                         position -= 1;
                       }
                       final opportunity = visibleOpportunities[position];
+                      final isOwner = isCompany &&
+                          opportunity.companyId != null &&
+                          opportunity.companyId == currentUser?.id;
+                      final cubit = context.read<OpportunitiesCubit>();
                       return OpportunityCard(
                         opportunity: opportunity,
                         isPending: state.pendingIds.contains(opportunity.id),
@@ -133,16 +137,52 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
                           canAct: isAthlete,
                         ),
                         onToggleSaved: isAthlete
-                            ? () => context
-                                .read<OpportunitiesCubit>()
-                                .toggleSaved(opportunityId: opportunity.id)
-                            : null,
-                        onToggleSubscription: isAthlete
-                            ? () => context
-                                .read<OpportunitiesCubit>()
-                                .toggleSubscription(
+                            ? () => cubit.toggleSaved(
                                   opportunityId: opportunity.id,
                                 )
+                            : null,
+                        onToggleSubscription: isAthlete
+                            ? () => cubit.toggleSubscription(
+                                  opportunityId: opportunity.id,
+                                )
+                            : null,
+                        onViewCandidates: isOwner
+                            ? () => context.push(
+                                  '/opportunities/${opportunity.id}/candidates',
+                                )
+                            : null,
+                        onEdit: isOwner
+                            ? () => showEditOpportunitySheet(
+                                  context,
+                                  opportunity: opportunity,
+                                  onSubmit: ({
+                                    required title,
+                                    required description,
+                                    required location,
+                                    required dateEnd,
+                                    required skills,
+                                  }) =>
+                                      cubit.updateOpportunity(
+                                    opportunityId: opportunity.id,
+                                    title: title,
+                                    description: description,
+                                    location: location,
+                                    dateEnd: dateEnd,
+                                    skills: skills,
+                                  ),
+                                )
+                            : null,
+                        onDelete: isOwner
+                            ? () async {
+                                final confirmed =
+                                    await confirmDeleteOpportunity(context);
+                                if (!confirmed) {
+                                  return;
+                                }
+                                await cubit.deleteOpportunity(
+                                  opportunityId: opportunity.id,
+                                );
+                              }
                             : null,
                       );
                     },
