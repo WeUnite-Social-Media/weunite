@@ -70,6 +70,56 @@ void main() {
     });
   });
 
+  group('FeedRemoteDataSource update/delete', () {
+    test('updatePost PUTs the same multipart body and reads the post back',
+        () async {
+      final adapter = _CapturingAdapter(
+        response: {
+          'message': 'ok',
+          'data': {
+            'id': '5',
+            'text': 'Novo texto',
+            'imageUrl': null,
+            'likes': [
+              {
+                'user': {'id': '3', 'name': 'Ana', 'username': 'ana'},
+              },
+            ],
+            'comments': [],
+            'createdAt': '2026-09-26T10:00:00Z',
+            'user': {'id': '7', 'name': 'Autor', 'username': 'autor'},
+          },
+        },
+      );
+      final dataSource = FeedRemoteDataSource(_dio(adapter));
+
+      final post = await dataSource.updatePost(
+        userId: 7,
+        postId: 5,
+        content: 'Novo texto',
+      );
+
+      final request = adapter.requests.single;
+      expect(request.method, 'PUT');
+      expect(request.path, '/api/posts/update/7/5');
+      expect(request.body, contains('{"text":"Novo texto"}'));
+      expect(request.body, isNot(contains('name="image"')));
+      expect(post.toEntity(viewerId: 3).likedByViewer, isTrue);
+      expect(post.text, 'Novo texto');
+    });
+
+    test('deletePost sends DELETE to the owner route', () async {
+      final adapter = _CapturingAdapter();
+      final dataSource = FeedRemoteDataSource(_dio(adapter));
+
+      await dataSource.deletePost(userId: 7, postId: 5);
+
+      final request = adapter.requests.single;
+      expect(request.method, 'DELETE');
+      expect(request.path, '/api/posts/delete/7/5');
+    });
+  });
+
   test('getUserPosts reads the author posts list', () async {
     final adapter = _CapturingAdapter(response: [feedPostSummaryJson]);
     final dataSource = FeedRemoteDataSource(_dio(adapter));

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../cubit/comments_cubit.dart';
 import '../cubit/post_detail_cubit.dart';
@@ -79,6 +80,23 @@ class _PostDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<PostDetailCubit, PostDetailState>(
+      // Deleted (from this screen's menu or elsewhere): nothing left to show.
+      listenWhen: (previous, current) =>
+          !previous.isDeleted && current.isDeleted,
+      listener: (context, state) {
+        final router = GoRouter.of(context);
+        if (router.canPop()) {
+          router.pop();
+        } else {
+          router.go('/feed');
+        }
+      },
+      child: _content(),
+    );
+  }
+
+  Widget _content() {
     return BlocConsumer<PostDetailCubit, PostDetailState>(
       listenWhen: (previous, current) =>
           current.actionErrorMessage != null &&

@@ -1,4 +1,5 @@
 import '../entities/comment.dart';
+import '../entities/comment_liker.dart';
 import '../entities/post.dart';
 
 abstract class FeedRepository {
@@ -20,6 +21,18 @@ abstract class FeedRepository {
   /// [mediaPath] is a local image or video path (from the gallery picker); when
   /// present the file is uploaded together with the post.
   Future<void> createPost({required String content, String? mediaPath});
+
+  /// Changes the signed-in user's post [postId]: new text and, when
+  /// [mediaPath] is given, a new image or video replacing the current one
+  /// (without it the current media stays). Returns the post as saved.
+  Future<Post> updatePost({
+    required int postId,
+    required String content,
+    String? mediaPath,
+  });
+
+  /// Deletes the signed-in user's post [postId].
+  Future<void> deletePost({required int postId});
   Future<void> toggleLike({required int postId});
   Future<List<Comment>> getComments({required int postId, int page = 0});
 
@@ -27,6 +40,26 @@ abstract class FeedRepository {
   /// Throws an `AppException` with `statusCode: 404` when the comment or post
   /// no longer exists.
   Future<int> getCommentPostId({required int commentId});
+
+  /// Comments written by the signed-in user, newest first.
+  Future<List<Comment>> getMyComments({int page = 0});
+
+  /// Comments written by another user ([userId]), newest first.
+  Future<List<Comment>> getUserComments({required int userId, int page = 0});
+
+  Future<void> toggleCommentLike({required int commentId});
+
+  /// Users who liked the comment.
+  Future<List<CommentLiker>> getCommentLikes({required int commentId});
+
+  /// Author-only; the API rejects anyone else.
+  Future<void> updateComment({
+    required int commentId,
+    required String content,
+  });
+
+  /// Author-only soft delete.
+  Future<void> deleteComment({required int commentId});
 
   Future<void> createComment({
     required int postId,

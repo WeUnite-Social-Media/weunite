@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/core/error/app_exception.dart';
 import 'package:weunite_mobile/features/feed/domain/entities/comment.dart';
+import 'package:weunite_mobile/features/feed/domain/entities/comment_liker.dart';
 import 'package:weunite_mobile/features/feed/domain/entities/post.dart';
 import 'package:weunite_mobile/features/feed/domain/repositories/feed_repository.dart';
 import 'package:weunite_mobile/features/feed/presentation/cubit/create_post_cubit.dart';
@@ -11,12 +12,65 @@ class _FakeFeedRepository implements FeedRepository {
 
   final bool createPostThrows;
   final createPostCalls = <({String content, String? mediaPath})>[];
+  final updatePostCalls = <({int postId, String content, String? mediaPath})>[];
 
   @override
   Future<List<Post>> getTimeline({int page = 0}) async => const [];
 
   @override
+  Future<List<Comment>> getMyComments({int page = 0}) async => const [];
+
+  @override
+  Future<List<Comment>> getUserComments({
+    required int userId,
+    int page = 0,
+  }) async =>
+      const [];
+
+  @override
+  Future<void> toggleCommentLike({required int commentId}) async {}
+
+  @override
+  Future<List<CommentLiker>> getCommentLikes({required int commentId}) async =>
+      const [];
+
+  @override
+  Future<void> updateComment({
+    required int commentId,
+    required String content,
+  }) async {}
+
+  @override
+  Future<void> deleteComment({required int commentId}) async {}
+
+  @override
   Future<Post> getPost({required int postId}) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<Post> updatePost({
+    required int postId,
+    required String content,
+    String? mediaPath,
+  }) async {
+    updatePostCalls
+        .add((postId: postId, content: content, mediaPath: mediaPath));
+    if (createPostThrows) {
+      throw const AppException('Nao foi possivel salvar.');
+    }
+    // The update answer recounts likes from its own lists (here: none).
+    return Post(
+      id: postId,
+      content: content,
+      authorName: 'Autor',
+      authorUsername: 'autor',
+      createdAt: DateTime(2026),
+      mediaUrl: mediaPath == null ? _editing.mediaUrl : 'https://cdn/nova.jpg',
+    );
+  }
+
+  @override
+  Future<void> deletePost({required int postId}) async =>
       throw UnimplementedError();
 
   @override
@@ -58,7 +112,76 @@ class _FakeFeedRepository implements FeedRepository {
   }) async {}
 }
 
+final _editing = Post(
+  id: 7,
+  content: 'Texto antigo',
+  authorName: 'Autor',
+  authorUsername: 'autor',
+  createdAt: DateTime(2026),
+  mediaUrl: 'https://cdn/antiga.jpg',
+  likesCount: 5,
+  commentsCount: 2,
+  likedByViewer: true,
+);
+
 void main() {
+  group('CreatePostCubit editing', () {
+    test('updates the post and keeps counters and like state', () async {
+      final repository = _FakeFeedRepository();
+      final cubit = CreatePostCubit(repository, editing: _editing);
+
+      await cubit.submit(content: 'Texto novo');
+
+      expect(repository.updatePostCalls, [
+        (postId: 7, content: 'Texto novo', mediaPath: null),
+      ]);
+      expect(repository.createPostCalls, isEmpty);
+      expect(cubit.state.isSuccess, isTrue);
+      expect(
+        cubit.state.savedPost,
+        _editing.copyWith(content: 'Texto novo'),
+      );
+      await cubit.close();
+    });
+
+    test('sends a newly picked file to replace the media', () async {
+      final repository = _FakeFeedRepository();
+      final cubit = CreatePostCubit(repository, editing: _editing)
+        ..selectMedia('/tmp/nova.jpg');
+
+      await cubit.submit(content: 'Texto novo');
+
+      expect(repository.updatePostCalls.single.mediaPath, '/tmp/nova.jpg');
+      expect(cubit.state.savedPost?.mediaUrl, 'https://cdn/nova.jpg');
+      expect(cubit.state.savedPost?.likesCount, 5);
+      await cubit.close();
+    });
+
+    test('still requires a caption', () async {
+      final repository = _FakeFeedRepository();
+      final cubit = CreatePostCubit(repository, editing: _editing);
+
+      await cubit.submit(content: '   ');
+
+      expect(repository.updatePostCalls, isEmpty);
+      expect(cubit.state.errorMessage, 'Escreva uma legenda para publicar.');
+      await cubit.close();
+    });
+
+    test('shows the API error and stays open on failure', () async {
+      final repository = _FakeFeedRepository(createPostThrows: true);
+      final cubit = CreatePostCubit(repository, editing: _editing);
+
+      await cubit.submit(content: 'Texto novo');
+
+      expect(cubit.state.isSuccess, isFalse);
+      expect(cubit.state.isSubmitting, isFalse);
+      expect(cubit.state.errorMessage, 'Nao foi possivel salvar.');
+      expect(cubit.state.savedPost, isNull);
+      await cubit.close();
+    });
+  });
+
   group('CreatePostCubit.submit', () {
     blocTest<CreatePostCubit, CreatePostState>(
       'emits isSuccess when the repository call succeeds',

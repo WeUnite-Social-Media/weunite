@@ -56,6 +56,8 @@ const Map<String, Object?> commentJson = {
   'user': userJson,
   'text': 'Boa!',
   'createdAt': '2026-09-15T12:20:00Z',
+  'likesCount': 2,
+  'likedByViewer': true,
 };
 
 /// `MessageDTO` (openapi: components.schemas.MessageDTO).

@@ -114,6 +114,104 @@ class CommentsCubit extends Cubit<CommentsState> {
     }
   }
 
+  /// Optimistic like/unlike; reverted when the request fails.
+  Future<void> toggleLike(int commentId) async {
+    if (state.pendingLikes.contains(commentId)) {
+      return;
+    }
+    final previous = state.comments;
+    if (!previous.any((comment) => comment.id == commentId)) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        comments: [
+          for (final comment in previous)
+            if (comment.id == commentId)
+              comment.copyWith(
+                likedByViewer: !comment.likedByViewer,
+                likesCount: comment.likedByViewer
+                    ? (comment.likesCount > 0 ? comment.likesCount - 1 : 0)
+                    : comment.likesCount + 1,
+              )
+            else
+              comment,
+        ],
+        pendingLikes: {...state.pendingLikes, commentId},
+        actionErrorMessage: () => null,
+      ),
+    );
+    try {
+      await _repository.toggleCommentLike(commentId: commentId);
+      final pendingLikes = {...state.pendingLikes}..remove(commentId);
+      emit(state.copyWith(pendingLikes: pendingLikes));
+    } on AppException catch (error) {
+      emit(
+        state.copyWith(
+          comments: [
+            for (final comment in state.comments)
+              if (comment.id == commentId)
+                previous.firstWhere((c) => c.id == commentId)
+              else
+                comment,
+          ],
+          pendingLikes: {...state.pendingLikes}..remove(commentId),
+          actionErrorMessage: () => error.message,
+        ),
+      );
+    }
+  }
+
+  /// Author-only edit. Returns whether it succeeded, so the dialog can stay
+  /// open on failure.
+  Future<bool> editComment(int commentId, String content) async {
+    emit(state.copyWith(isSubmitting: true, actionErrorMessage: () => null));
+    try {
+      await _repository.updateComment(commentId: commentId, content: content);
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          comments: [
+            for (final comment in state.comments)
+              if (comment.id == commentId)
+                comment.copyWith(content: content)
+              else
+                comment,
+          ],
+        ),
+      );
+      return true;
+    } on AppException catch (error) {
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          actionErrorMessage: () => error.message,
+        ),
+      );
+      return false;
+    }
+  }
+
+  /// Author-only delete. Bumps [CommentsState.commentDeletedTick] so the post
+  /// counters elsewhere are decremented through `PostEvents`.
+  Future<void> deleteComment(int commentId) async {
+    emit(state.copyWith(actionErrorMessage: () => null));
+    try {
+      await _repository.deleteComment(commentId: commentId);
+      emit(
+        state.copyWith(
+          comments: [
+            for (final comment in state.comments)
+              if (comment.id != commentId) comment,
+          ],
+          commentDeletedTick: state.commentDeletedTick + 1,
+        ),
+      );
+    } on AppException catch (error) {
+      emit(state.copyWith(actionErrorMessage: () => error.message));
+    }
+  }
+
   void dismissActionError() {
     if (state.actionErrorMessage == null) {
       return;

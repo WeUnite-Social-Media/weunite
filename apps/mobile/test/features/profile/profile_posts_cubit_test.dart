@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/core/error/app_exception.dart';
 import 'package:weunite_mobile/features/feed/domain/entities/comment.dart';
+import 'package:weunite_mobile/features/feed/domain/entities/comment_liker.dart';
 import 'package:weunite_mobile/features/feed/domain/entities/post.dart';
 import 'package:weunite_mobile/features/feed/domain/post_events.dart';
 import 'package:weunite_mobile/features/feed/domain/repositories/feed_repository.dart';
@@ -33,7 +34,45 @@ class _FakeFeedRepository implements FeedRepository {
       page == 0 ? timeline : const [];
 
   @override
+  Future<List<Comment>> getMyComments({int page = 0}) async => const [];
+
+  @override
+  Future<List<Comment>> getUserComments({
+    required int userId,
+    int page = 0,
+  }) async =>
+      const [];
+
+  @override
+  Future<void> toggleCommentLike({required int commentId}) async {}
+
+  @override
+  Future<List<CommentLiker>> getCommentLikes({required int commentId}) async =>
+      const [];
+
+  @override
+  Future<void> updateComment({
+    required int commentId,
+    required String content,
+  }) async {}
+
+  @override
+  Future<void> deleteComment({required int commentId}) async {}
+
+  @override
   Future<Post> getPost({required int postId}) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<Post> updatePost({
+    required int postId,
+    required String content,
+    String? mediaPath,
+  }) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deletePost({required int postId}) async =>
       throw UnimplementedError();
 
   @override

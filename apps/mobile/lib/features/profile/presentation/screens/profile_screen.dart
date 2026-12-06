@@ -9,6 +9,7 @@ import '../../domain/entities/profile.dart';
 import '../cubit/profile_cubit.dart';
 import '../cubit/profile_posts_cubit.dart';
 import '../widgets/about_profile.dart';
+import '../widgets/profile_comments_list.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_posts_list.dart';
 import '../widgets/profile_tabs.dart';
@@ -23,6 +24,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   static const _postsTab = 0;
+  static const _commentsTab = 2;
 
   final _scrollController = ScrollController();
   int _tabIndex = _postsTab;
@@ -96,6 +98,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final labels = [
             'Posts',
             'Sobre',
+            'Comentarios',
             if (isCompany) 'Oportunidades' else if (isAthlete) 'Salvos',
           ];
           final tabIndex = _tabIndex < labels.length ? _tabIndex : _postsTab;
@@ -142,6 +145,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     1 => state.profile == null
                         ? const SizedBox.shrink()
                         : AboutProfile(profile: state.profile!),
+                    _commentsTab => ProfileCommentsList(
+                        emptyMessage: 'Voce ainda nao comentou nada.',
+                        refreshTick: _refreshTick,
+                      ),
                     _ when isCompany => CompanyOpportunitiesList(
                         companyId: state.profile!.id,
                         refreshTick: _refreshTick,

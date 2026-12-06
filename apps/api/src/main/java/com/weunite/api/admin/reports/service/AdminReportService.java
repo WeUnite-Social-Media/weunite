@@ -408,7 +408,9 @@ public class AdminReportService {
                         null,
                         List.of(),
                         placeholderTimestamp,
-                        placeholderTimestamp);
+                        placeholderTimestamp,
+                        null,
+                        null);
               }
 
               List<ReportDTO> reportDTOs = reportMapper.toReportDTOList(allReports);

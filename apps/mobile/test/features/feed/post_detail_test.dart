@@ -356,7 +356,8 @@ void main() {
     testWidgets('liking updates the card', (tester) async {
       await pump(tester);
 
-      await tester.tap(find.byIcon(Icons.favorite_border));
+      // The first heart is the post's; the comments have their own below.
+      await tester.tap(find.byIcon(Icons.favorite_border).first);
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.favorite), findsOneWidget);

@@ -12,6 +12,8 @@ class CommentsState extends Equatable {
     this.loadErrorMessage,
     this.actionErrorMessage,
     this.commentCreatedTick = 0,
+    this.commentDeletedTick = 0,
+    this.pendingLikes = const {},
   });
 
   final List<Comment> comments;
@@ -28,6 +30,12 @@ class CommentsState extends Equatable {
   /// react once per creation without depending on list contents.
   final int commentCreatedTick;
 
+  /// Same as [commentCreatedTick], for deletions.
+  final int commentDeletedTick;
+
+  /// Comment ids with a like request in flight.
+  final Set<int> pendingLikes;
+
   CommentsState copyWith({
     List<Comment>? comments,
     bool? isLoading,
@@ -39,6 +47,8 @@ class CommentsState extends Equatable {
     ValueGetter<String?>? loadErrorMessage,
     ValueGetter<String?>? actionErrorMessage,
     int? commentCreatedTick,
+    int? commentDeletedTick,
+    Set<int>? pendingLikes,
   }) {
     return CommentsState(
       comments: comments ?? this.comments,
@@ -54,6 +64,8 @@ class CommentsState extends Equatable {
           ? actionErrorMessage()
           : this.actionErrorMessage,
       commentCreatedTick: commentCreatedTick ?? this.commentCreatedTick,
+      commentDeletedTick: commentDeletedTick ?? this.commentDeletedTick,
+      pendingLikes: pendingLikes ?? this.pendingLikes,
     );
   }
 
@@ -69,5 +81,7 @@ class CommentsState extends Equatable {
         loadErrorMessage,
         actionErrorMessage,
         commentCreatedTick,
+        commentDeletedTick,
+        pendingLikes,
       ];
 }

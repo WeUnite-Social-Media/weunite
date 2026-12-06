@@ -134,11 +134,16 @@ void main() {
     expect(find.byIcon(Icons.more_vert), findsOneWidget);
   });
 
-  testWidgets('hides the three-dot menu for the post author (the viewer)',
+  testWidgets('the post author gets Editar/Excluir instead of Denunciar',
       (tester) async {
     await _pump(tester, authorId: _viewer.id);
 
-    expect(find.byIcon(Icons.more_vert), findsNothing);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Editar'), findsOneWidget);
+    expect(find.text('Excluir'), findsOneWidget);
+    expect(find.text('Denunciar'), findsNothing);
   });
 
   testWidgets('tapping Denunciar opens the report sheet', (tester) async {

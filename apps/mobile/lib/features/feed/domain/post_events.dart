@@ -26,6 +26,20 @@ final class PostCommentAdded extends PostEvent {
   final int postId;
 }
 
+/// A comment on [postId] was deleted; lists holding it drop its counter.
+final class PostCommentRemoved extends PostEvent {
+  const PostCommentRemoved(this.postId);
+
+  final int postId;
+}
+
+/// The signed-in user deleted [postId]; lists holding it drop it.
+final class PostDeleted extends PostEvent {
+  const PostDeleted(this.postId);
+
+  final int postId;
+}
+
 /// Session-scoped bus that keeps every post list (feed, own profile) in sync
 /// without each screen having to know about the others.
 class PostEvents {
@@ -38,6 +52,10 @@ class PostEvents {
   void postUpdated(Post post) => _add(PostUpdated(post));
 
   void commentAdded(int postId) => _add(PostCommentAdded(postId));
+
+  void commentRemoved(int postId) => _add(PostCommentRemoved(postId));
+
+  void postDeleted(int postId) => _add(PostDeleted(postId));
 
   void _add(PostEvent event) {
     if (!_controller.isClosed) {

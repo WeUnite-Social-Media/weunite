@@ -11,6 +11,7 @@ import '../cubit/profile_posts_cubit.dart';
 import '../cubit/user_profile_cubit.dart';
 import '../widgets/about_profile.dart';
 import '../widgets/mutual_followers_row.dart';
+import '../widgets/profile_comments_list.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_posts_list.dart';
 import '../widgets/profile_tabs.dart';
@@ -42,13 +43,15 @@ class UserProfileScreen extends StatelessWidget {
           )..loadPosts(),
         ),
       ],
-      child: const _UserProfileView(),
+      child: _UserProfileView(userId: userId),
     );
   }
 }
 
 class _UserProfileView extends StatefulWidget {
-  const _UserProfileView();
+  const _UserProfileView({required this.userId});
+
+  final int userId;
 
   @override
   State<_UserProfileView> createState() => _UserProfileViewState();
@@ -56,6 +59,7 @@ class _UserProfileView extends StatefulWidget {
 
 class _UserProfileViewState extends State<_UserProfileView> {
   static const _postsTab = 0;
+  static const _commentsTab = 2;
 
   /// Bumped on pull-to-refresh so the company opportunities list reloads too.
   int _refreshTick = 0;
@@ -94,6 +98,7 @@ class _UserProfileViewState extends State<_UserProfileView> {
             final labels = [
               'Posts',
               'Sobre',
+              'Comentarios',
               if (state.profile?.isCompany == true) 'Oportunidades',
             ];
             final tabIndex = _tabIndex < labels.length ? _tabIndex : _postsTab;
@@ -146,6 +151,11 @@ class _UserProfileViewState extends State<_UserProfileView> {
                                   emptyMessage: 'Nenhuma publicacao ainda.',
                                 ),
                               1 => AboutProfile(profile: state.profile!),
+                              _commentsTab => ProfileCommentsList(
+                                  userId: widget.userId,
+                                  emptyMessage: 'Nenhum comentario ainda.',
+                                  refreshTick: _refreshTick,
+                                ),
                               _ => CompanyOpportunitiesList(
                                   companyId: state.profile!.id,
                                   refreshTick: _refreshTick,

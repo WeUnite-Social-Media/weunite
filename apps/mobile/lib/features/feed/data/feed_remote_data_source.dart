@@ -85,27 +85,68 @@ class FeedRemoteDataSource {
     String? mediaPath,
   }) async {
     try {
-      final parts = <String, Object>{
-        'post': MultipartFile.fromString(
-          jsonEncode(PostRequestDto(text: content).toJson()),
-          contentType: DioMediaType('application', 'json'),
-        ),
-      };
-      if (mediaPath != null) {
-        final filename = mediaPath.split(RegExp(r'[\\/]')).last;
-        parts['image'] = await MultipartFile.fromFile(
-          mediaPath,
-          filename: filename,
-          contentType: postMediaTypeFor(filename),
-        );
-      }
       await _dio.post<void>(
         '/posts/create/$userId',
-        data: FormData.fromMap(parts),
+        data: await _postFormData(content: content, mediaPath: mediaPath),
       );
     } catch (error, stackTrace) {
       throw mapDioError(error, stackTrace);
     }
+  }
+
+  /// `PUT /posts/update/{userId}/{postId}` — same multipart shape as
+  /// [createPost]. Without [mediaPath] the API keeps the current image or
+  /// video (it has no way to remove it); with one, it replaces it.
+  Future<PostDetailDto> updatePost({
+    required int userId,
+    required int postId,
+    required String content,
+    String? mediaPath,
+  }) async {
+    try {
+      final response = await _dio.put<Object?>(
+        '/posts/update/$userId/$postId',
+        data: await _postFormData(content: content, mediaPath: mediaPath),
+      );
+      return decodeResponseData<PostDetailDto>(
+        response.data,
+        (data) => PostDetailDto.fromJson(asJsonObject(data)),
+      );
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  /// `DELETE /posts/delete/{userId}/{postId}` — soft-deletes the post.
+  Future<void> deletePost({required int userId, required int postId}) async {
+    try {
+      await _dio.delete<void>('/posts/delete/$userId/$postId');
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  /// Multipart body of create/update: the `post` JSON part plus, optionally,
+  /// the picked file as the `image` part (images and videos alike).
+  Future<FormData> _postFormData({
+    required String content,
+    String? mediaPath,
+  }) async {
+    final parts = <String, Object>{
+      'post': MultipartFile.fromString(
+        jsonEncode(PostRequestDto(text: content).toJson()),
+        contentType: DioMediaType('application', 'json'),
+      ),
+    };
+    if (mediaPath != null) {
+      final filename = mediaPath.split(RegExp(r'[\\/]')).last;
+      parts['image'] = await MultipartFile.fromFile(
+        mediaPath,
+        filename: filename,
+        contentType: postMediaTypeFor(filename),
+      );
+    }
+    return FormData.fromMap(parts);
   }
 
   Future<void> toggleLike({required int userId, required int postId}) async {
@@ -142,6 +183,80 @@ class FeedRemoteDataSource {
         response.data,
         (data) => CommentDetailDto.fromJson(asJsonObject(data)),
       );
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  /// `GET /comment/get/user/{userId}` — comments written by a user, newest
+  /// first, each carrying the `post` it belongs to.
+  Future<List<CommentDto>> getUserComments({
+    required int userId,
+    int page = 0,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(
+        '/comment/get/user/$userId',
+        queryParameters: {'page': page, 'size': kFeedPageSize},
+      );
+      return decodeJsonList(response.data, CommentDto.fromJson);
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  Future<void> toggleCommentLike({
+    required int userId,
+    required int commentId,
+  }) async {
+    try {
+      await _dio.post<void>('/likes/toggleLikeComment/$userId/$commentId');
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  /// `GET /likes/comments/{commentId}` — `ResponseDTO<List<LikeDTO>>`.
+  Future<List<PostLikeDto>> getCommentLikes({required int commentId}) async {
+    try {
+      final response = await _dio.get<Object?>('/likes/comments/$commentId');
+      return decodeResponseData<List<PostLikeDto>>(
+        response.data,
+        (data) => decodeJsonList(data, PostLikeDto.fromJson),
+      );
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  /// `PUT /comment/update/{userId}/{commentId}` is multipart: a JSON
+  /// `comment` part (and an optional `image`, not sent by the app).
+  Future<void> updateComment({
+    required int userId,
+    required int commentId,
+    required String content,
+  }) async {
+    try {
+      await _dio.put<void>(
+        '/comment/update/$userId/$commentId',
+        data: FormData.fromMap({
+          'comment': MultipartFile.fromString(
+            jsonEncode(CommentRequestDto(text: content).toJson()),
+            contentType: DioMediaType('application', 'json'),
+          ),
+        }),
+      );
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  Future<void> deleteComment({
+    required int userId,
+    required int commentId,
+  }) async {
+    try {
+      await _dio.delete<void>('/comment/delete/$userId/$commentId');
     } catch (error, stackTrace) {
       throw mapDioError(error, stackTrace);
     }
