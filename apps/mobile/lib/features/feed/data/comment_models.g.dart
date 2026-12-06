@@ -19,8 +19,8 @@ CommentDto _$CommentDtoFromJson(Map<String, dynamic> json) => CommentDto(
           : CommentPostRefDto.fromJson(json['post'] as Map<String, dynamic>),
       text: json['text'] as String?,
       createdAt: DateTime.parse(json['createdAt'] as String),
-      likesCount: (json['likesCount'] as num).toInt(),
-      likedByViewer: json['likedByViewer'] as bool,
+      likesCount: (json['likesCount'] as num?)?.toInt() ?? 0,
+      likedByViewer: json['likedByViewer'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$CommentRequestDtoToJson(CommentRequestDto instance) =>

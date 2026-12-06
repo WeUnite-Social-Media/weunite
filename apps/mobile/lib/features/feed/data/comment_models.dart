@@ -22,7 +22,9 @@ class CommentPostRefDto {
 /// Subset of `CommentDTO` (openapi: components.schemas.CommentDTO),
 /// returned by `GET /comment/get/{postId}` and `/comment/get/user/{userId}`.
 /// `likesCount`/`likedByViewer` are filled by those listings (in batch, so
-/// there is no request per comment); `post` is only used by the latter.
+/// there is no request per comment); other endpoints, and APIs older than
+/// that change, omit them, hence the 0/false defaults. `post` is only used
+/// by the user listing.
 @JsonSerializable()
 class CommentDto {
   const CommentDto({
@@ -31,8 +33,8 @@ class CommentDto {
     this.post,
     this.text,
     required this.createdAt,
-    required this.likesCount,
-    required this.likedByViewer,
+    this.likesCount = 0,
+    this.likedByViewer = false,
   });
 
   factory CommentDto.fromJson(Map<String, dynamic> json) =>
