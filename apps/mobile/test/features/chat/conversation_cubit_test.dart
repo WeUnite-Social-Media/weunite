@@ -7,8 +7,25 @@ import 'package:weunite_mobile/features/chat/domain/entities/chat_realtime_event
 import 'package:weunite_mobile/features/chat/domain/entities/conversation.dart';
 import 'package:weunite_mobile/features/chat/domain/repositories/chat_repository.dart';
 import 'package:weunite_mobile/features/chat/presentation/cubit/conversation_cubit.dart';
+import 'package:weunite_mobile/features/chat/domain/entities/user_presence.dart';
 
 class _FakeChatRepository implements ChatRepository {
+  @override
+  Future<void> sendFile({
+    required int conversationId,
+    required String filePath,
+  }) async {}
+
+  @override
+  Future<List<ChatMessage>> searchMessages(String query) async => const [];
+
+  @override
+  Future<UserPresence> getUserPresence(int userId) async =>
+      UserPresence(userId: userId, isOnline: false);
+
+  @override
+  Stream<UserPresence> watchUserPresence(int userId) => const Stream.empty();
+
   _FakeChatRepository({
     List<ChatMessage> history = const [],
     this.getMessagesDelay = Duration.zero,

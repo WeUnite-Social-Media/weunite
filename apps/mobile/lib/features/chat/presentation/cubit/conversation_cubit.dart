@@ -55,49 +55,36 @@ class ConversationCubit extends Cubit<ConversationState> {
   }
 
   /// Uploads [imagePath] and sends it as an image message.
-  Future<void> sendImage(String imagePath) async {
-    if (state.isSending) {
-      return;
-    }
-    emit(state.copyWith(isSending: true, actionErrorMessage: () => null));
-    try {
-      await _repository.sendImage(
-        conversationId: conversationId,
-        imagePath: imagePath,
-      );
-      if (isClosed) {
-        return;
-      }
-      emit(
-        state.copyWith(
-          isSending: false,
-          messageSentTick: state.messageSentTick + 1,
+  Future<void> sendImage(String imagePath) => _sendAttachment(
+        () => _repository.sendImage(
+          conversationId: conversationId,
+          imagePath: imagePath,
         ),
       );
-    } on AppException catch (error) {
-      if (isClosed) {
-        return;
-      }
-      emit(
-        state.copyWith(
-          isSending: false,
-          actionErrorMessage: () => error.message,
-        ),
-      );
-    }
-  }
 
   /// Uploads [audioPath] (a recorded voice message) and sends it.
-  Future<void> sendAudio(String audioPath) async {
+  Future<void> sendAudio(String audioPath) => _sendAttachment(
+        () => _repository.sendAudio(
+          conversationId: conversationId,
+          audioPath: audioPath,
+        ),
+      );
+
+  /// Uploads [filePath] (PDF, DOC/DOCX or TXT) and sends it as a file.
+  Future<void> sendFile(String filePath) => _sendAttachment(
+        () => _repository.sendFile(
+          conversationId: conversationId,
+          filePath: filePath,
+        ),
+      );
+
+  Future<void> _sendAttachment(Future<void> Function() send) async {
     if (state.isSending) {
       return;
     }
     emit(state.copyWith(isSending: true, actionErrorMessage: () => null));
     try {
-      await _repository.sendAudio(
-        conversationId: conversationId,
-        audioPath: audioPath,
-      );
+      await send();
       if (isClosed) {
         return;
       }

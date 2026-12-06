@@ -25,6 +25,7 @@ import 'package:weunite_mobile/features/profile/domain/entities/profile.dart';
 import 'package:weunite_mobile/features/profile/domain/repositories/profile_repository.dart';
 import 'package:weunite_mobile/features/reporting/domain/entities/report_entity_type.dart';
 import 'package:weunite_mobile/features/reporting/domain/repositories/report_repository.dart';
+import 'package:weunite_mobile/features/chat/domain/entities/user_presence.dart';
 
 const _alice = AppUser(
   id: 1,
@@ -277,6 +278,22 @@ class _FakeOpportunityRepository implements OpportunityRepository {
 }
 
 class _FakeChatRepository implements ChatRepository {
+  @override
+  Future<void> sendFile({
+    required int conversationId,
+    required String filePath,
+  }) async {}
+
+  @override
+  Future<List<ChatMessage>> searchMessages(String query) async => const [];
+
+  @override
+  Future<UserPresence> getUserPresence(int userId) async =>
+      UserPresence(userId: userId, isOnline: false);
+
+  @override
+  Stream<UserPresence> watchUserPresence(int userId) => const Stream.empty();
+
   int disconnectCalls = 0;
 
   @override

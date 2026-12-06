@@ -157,6 +157,10 @@ class _FakeCurrentUserProvider implements CurrentUserProvider {
 
 class _NoopChatRealtimeClient implements ChatRealtimeClient {
   @override
+  Stream<UserStatusEvent> subscribeUserStatus(int userId) =>
+      const Stream.empty();
+
+  @override
   bool get isConnected => false;
 
   @override
