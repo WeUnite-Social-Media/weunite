@@ -1,3 +1,4 @@
+import '../../../core/error/app_exception.dart';
 import '../../../core/session/current_user_provider.dart';
 import '../domain/entities/comment.dart';
 import '../domain/entities/post.dart';
@@ -74,6 +75,21 @@ class FeedRepositoryImpl implements FeedRepository {
       page: page,
     );
     return comments.map((comment) => comment.toEntity()).toList();
+  }
+
+  @override
+  Future<int> getCommentPostId({required int commentId}) async {
+    final detail = await _remoteDataSource.getCommentDetail(
+      commentId: commentId,
+    );
+    final postId = detail.post?.id;
+    if (postId == null) {
+      throw const AppException(
+        'Esta publicacao nao esta mais disponivel.',
+        statusCode: 404,
+      );
+    }
+    return postId;
   }
 
   @override

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:weunite_mobile/core/error/app_exception.dart';
 import 'package:weunite_mobile/core/network/image_media_type.dart';
 import 'package:weunite_mobile/features/feed/data/feed_remote_data_source.dart';
 import 'package:weunite_mobile/features/feed/feed_constants.dart';
@@ -119,6 +120,39 @@ void main() {
     expect(imageMediaTypeFor('a.jpg').toString(), 'image/jpeg');
     expect(imageMediaTypeFor('sem_extensao').toString(), 'image/jpeg');
   });
+
+  group('FeedRemoteDataSource.getCommentDetail', () {
+    test('GETs /comment/get/detail/{commentId} and parses post.id', () async {
+      final adapter = _CapturingAdapter(
+        response: responseDto({
+          ...commentJson,
+          'id': '44',
+          'post': {'id': '99'},
+        }),
+      );
+      final dataSource = FeedRemoteDataSource(_dio(adapter));
+
+      final detail = await dataSource.getCommentDetail(commentId: 44);
+
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.path, '/api/comment/get/detail/44');
+      expect(detail.id, 44);
+      expect(detail.post?.id, 99);
+    });
+
+    test('surfaces 404 as AppException with statusCode 404', () async {
+      final adapter = _CapturingAdapter(statusCode: 404);
+      final dataSource = FeedRemoteDataSource(_dio(adapter));
+
+      await expectLater(
+        dataSource.getCommentDetail(commentId: 44),
+        throwsA(
+          isA<AppException>().having((e) => e.statusCode, 'statusCode', 404),
+        ),
+      );
+    });
+  });
 }
 
 Dio _dio(HttpClientAdapter adapter) {
@@ -136,9 +170,10 @@ class _CapturedRequest {
 }
 
 class _CapturingAdapter implements HttpClientAdapter {
-  _CapturingAdapter({this.response});
+  _CapturingAdapter({this.response, this.statusCode = 200});
 
   final Object? response;
+  final int statusCode;
   final requests = <_CapturedRequest>[];
 
   @override
@@ -163,7 +198,7 @@ class _CapturingAdapter implements HttpClientAdapter {
     );
     return ResponseBody.fromString(
       jsonEncode(response ?? {'message': 'ok'}),
-      200,
+      statusCode,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
       },

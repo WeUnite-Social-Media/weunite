@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/error/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/async_state_view.dart';
-import '../../../feed/presentation/widgets/comments_sheet.dart';
+import '../../../feed/domain/repositories/feed_repository.dart';
+import '../../../feed/presentation/navigation/open_post_detail.dart';
 import '../../../profile/presentation/navigation/open_user_profile.dart';
 import '../../domain/entities/app_notification.dart';
 import '../../domain/entities/notification_filter.dart';
@@ -26,6 +27,7 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   final _searchController = TextEditingController();
+  int? _resolvingNotificationId;
 
   @override
   void initState() {
@@ -148,6 +150,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             _PeriodSection(
               period: period,
               notifications: grouped[period]!,
+              resolvingNotificationId: _resolvingNotificationId,
               onTap: (notification) => _onTap(context, notification),
               onDelete: (notification) =>
                   context.read<NotificationsCubit>().delete(notification.id),
@@ -157,6 +160,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _onTap(BuildContext context, AppNotification notification) {
+    if (_resolvingNotificationId != null) {
+      return;
+    }
+
     final cubit = context.read<NotificationsCubit>();
     if (!notification.isRead) {
       cubit.markAsRead(notification.id);
@@ -166,41 +173,55 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case NotificationType.newFollower:
         openUserProfile(context, notification.actorId);
       case NotificationType.newMessage:
-        context.go('/chat');
+        context.push('/chat/${notification.relatedEntityId}');
       case NotificationType.opportunitySubscription:
-        context.go('/opportunities');
+        context.push(
+          '/opportunities/${notification.relatedEntityId}/candidates',
+        );
       case NotificationType.postLike:
+      case NotificationType.postRepost:
+        openPostDetail(context, notification.relatedEntityId);
       case NotificationType.postComment:
       case NotificationType.commentLike:
       case NotificationType.commentReply:
-      case NotificationType.postRepost:
-        _openPostComments(context, notification.relatedEntityId);
+        _openCommentNotification(context, notification);
       case NotificationType.unknown:
         context.go('/feed');
     }
   }
 
-  /// The mobile app has no post-detail route yet (`/posts/:postId` is a
-  /// placeholder, see `lib/app/router.dart`), unlike the web app, which opens
-  /// a Comments modal in place. As an adaptation, we navigate to the Home
-  /// tab and reopen the equivalent comments sheet there a frame later (the
-  /// current context, on the pushed `/notifications` route, is about to be
-  /// unmounted by the `go` call). If the sheet can't be shown for any
-  /// reason, staying on `/feed` is still the documented fallback.
-  void _openPostComments(BuildContext context, int postId) {
-    final router = GoRouter.of(context);
-    router.go('/feed');
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      final homeContext = router.routerDelegate.navigatorKey.currentContext;
-      if (homeContext == null) {
+  /// Comment notifications carry the comment id in `relatedEntityId`, not the
+  /// post id. Resolve the parent post via `GET /comment/get/detail/{commentId}`
+  /// before pushing `/posts/:postId?commentId=:commentId`.
+  Future<void> _openCommentNotification(
+    BuildContext context,
+    AppNotification notification,
+  ) async {
+    final commentId = notification.relatedEntityId;
+    setState(() => _resolvingNotificationId = notification.id);
+    try {
+      final postId = await context.read<FeedRepository>().getCommentPostId(
+            commentId: commentId,
+          );
+      if (!mounted) {
         return;
       }
-      try {
-        showCommentsSheet(homeContext, postId: postId);
-      } on Object {
-        // Fallback already satisfied: we're on /feed.
+      openPostDetail(this.context, postId, commentId: commentId);
+    } on AppException catch (error) {
+      if (!mounted) {
+        return;
       }
-    });
+      final message = error.statusCode == 404
+          ? 'Esta publicacao nao esta mais disponivel.'
+          : error.message;
+      ScaffoldMessenger.of(this.context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _resolvingNotificationId = null);
+      }
+    }
   }
 }
 
@@ -208,12 +229,14 @@ class _PeriodSection extends StatelessWidget {
   const _PeriodSection({
     required this.period,
     required this.notifications,
+    required this.resolvingNotificationId,
     required this.onTap,
     required this.onDelete,
   });
 
   final NotificationPeriod period;
   final List<AppNotification> notifications;
+  final int? resolvingNotificationId;
   final ValueChanged<AppNotification> onTap;
   final ValueChanged<AppNotification> onDelete;
 
@@ -236,6 +259,7 @@ class _PeriodSection extends StatelessWidget {
         for (final notification in notifications)
           NotificationTile(
             notification: notification,
+            isResolving: resolvingNotificationId == notification.id,
             onTap: () => onTap(notification),
             onDelete: () => onDelete(notification),
           ),

@@ -18,3 +18,16 @@ Map<String, dynamic> _$CommentRequestDtoToJson(CommentRequestDto instance) =>
       'text': instance.text,
       'image': instance.image,
     };
+
+CommentPostRefDto _$CommentPostRefDtoFromJson(Map<String, dynamic> json) =>
+    CommentPostRefDto(
+      id: const StringIdConverter().fromJson(json['id'] as String),
+    );
+
+CommentDetailDto _$CommentDetailDtoFromJson(Map<String, dynamic> json) =>
+    CommentDetailDto(
+      id: const StringIdConverter().fromJson(json['id'] as String),
+      post: json['post'] == null
+          ? null
+          : CommentPostRefDto.fromJson(json['post'] as Map<String, dynamic>),
+    );

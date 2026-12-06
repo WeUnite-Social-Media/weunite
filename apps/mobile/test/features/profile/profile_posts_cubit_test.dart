@@ -74,6 +74,9 @@ class _FakeFeedRepository implements FeedRepository {
       const [];
 
   @override
+  Future<int> getCommentPostId({required int commentId}) async => 1;
+
+  @override
   Future<void> createComment({
     required int postId,
     required String content,

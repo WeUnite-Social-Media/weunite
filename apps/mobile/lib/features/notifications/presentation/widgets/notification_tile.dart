@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/images/optimized_image.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/app_notification.dart';
 import '../../domain/notification_grouping.dart';
@@ -9,12 +10,14 @@ class NotificationTile extends StatelessWidget {
     required this.notification,
     required this.onTap,
     required this.onDelete,
+    this.isResolving = false,
     super.key,
   });
 
   final AppNotification notification;
   final VoidCallback onTap;
   final VoidCallback onDelete;
+  final bool isResolving;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +28,7 @@ class NotificationTile extends StatelessWidget {
           ? AppColors.accentGreenSurface.withValues(alpha: 0.35)
           : AppColors.card,
       child: InkWell(
-        onTap: onTap,
+        onTap: isResolving ? null : onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
@@ -35,7 +38,11 @@ class NotificationTile extends StatelessWidget {
                 radius: 22,
                 backgroundImage: notification.actorProfileImg == null
                     ? null
-                    : NetworkImage(notification.actorProfileImg!),
+                    : resizedNetworkImage(
+                        context,
+                        notification.actorProfileImg!,
+                        logicalWidth: 44,
+                      ),
                 child: notification.actorProfileImg == null
                     ? Text(_initials(notification.actorName))
                     : null,
@@ -101,23 +108,33 @@ class NotificationTile extends StatelessWidget {
               const SizedBox(width: 4),
               Column(
                 children: [
-                  if (unread)
+                  if (isResolving)
                     const Padding(
-                      padding: EdgeInsets.only(top: 4, bottom: 4),
-                      child: CircleAvatar(
-                        radius: 4,
-                        backgroundColor: AppColors.primary,
+                      padding: EdgeInsets.all(10),
+                      child: SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  else ...[
+                    if (unread)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4, bottom: 4),
+                        child: CircleAvatar(
+                          radius: 4,
+                          backgroundColor: AppColors.primary,
+                        ),
+                      ),
+                    IconButton(
+                      tooltip: 'Remover notificacao',
+                      onPressed: onDelete,
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        size: 20,
+                        color: AppColors.mutedForeground,
                       ),
                     ),
-                  IconButton(
-                    tooltip: 'Remover notificacao',
-                    onPressed: onDelete,
-                    icon: const Icon(
-                      Icons.delete_outline,
-                      size: 20,
-                      color: AppColors.mutedForeground,
-                    ),
-                  ),
+                  ],
                 ],
               ),
             ],

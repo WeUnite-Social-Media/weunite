@@ -51,3 +51,34 @@ class CommentRequestDto {
 
   Map<String, dynamic> toJson() => _$CommentRequestDtoToJson(this);
 }
+
+/// Minimal subset of `PostDTO` needed to read `post.id` inside a `CommentDTO`
+/// returned by `GET /comment/get/detail/{commentId}`.
+@JsonSerializable()
+class CommentPostRefDto {
+  const CommentPostRefDto({required this.id});
+
+  factory CommentPostRefDto.fromJson(Map<String, dynamic> json) =>
+      _$CommentPostRefDtoFromJson(json);
+
+  @StringIdConverter()
+  final int id;
+}
+
+/// Subset of `CommentDTO` returned by `GET /comment/get/detail/{commentId}`,
+/// used to resolve a comment notification's `relatedEntityId` to its parent
+/// post.
+@JsonSerializable()
+class CommentDetailDto {
+  const CommentDetailDto({
+    required this.id,
+    this.post,
+  });
+
+  factory CommentDetailDto.fromJson(Map<String, dynamic> json) =>
+      _$CommentDetailDtoFromJson(json);
+
+  @StringIdConverter()
+  final int id;
+  final CommentPostRefDto? post;
+}

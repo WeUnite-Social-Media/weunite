@@ -131,6 +131,22 @@ class FeedRemoteDataSource {
     }
   }
 
+  /// `GET /comment/get/detail/{commentId}` — a single comment wrapped in a
+  /// `ResponseDTO`, including its parent `post.id`. Returns 404 when the
+  /// comment no longer exists.
+  Future<CommentDetailDto> getCommentDetail({required int commentId}) async {
+    try {
+      final response =
+          await _dio.get<Object?>('/comment/get/detail/$commentId');
+      return decodeResponseData<CommentDetailDto>(
+        response.data,
+        (data) => CommentDetailDto.fromJson(asJsonObject(data)),
+      );
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
   Future<void> createComment({
     required int userId,
     required int postId,

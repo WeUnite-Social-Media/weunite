@@ -22,6 +22,12 @@ abstract class FeedRepository {
   Future<void> createPost({required String content, String? mediaPath});
   Future<void> toggleLike({required int postId});
   Future<List<Comment>> getComments({required int postId, int page = 0});
+
+  /// Resolves the parent post id of [commentId] (`GET /comment/get/detail/{id}`).
+  /// Throws an `AppException` with `statusCode: 404` when the comment or post
+  /// no longer exists.
+  Future<int> getCommentPostId({required int commentId});
+
   Future<void> createComment({
     required int postId,
     required String content,
