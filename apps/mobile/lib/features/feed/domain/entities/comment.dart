@@ -9,6 +9,9 @@ class Comment extends Equatable {
     required this.createdAt,
     this.authorId,
     this.authorAvatar,
+    this.postId,
+    this.likesCount = 0,
+    this.likedByViewer = false,
   });
 
   final int id;
@@ -21,6 +24,30 @@ class Comment extends Equatable {
   final String? authorAvatar;
   final DateTime createdAt;
 
+  /// Post the comment belongs to; only the user-comments listing carries it.
+  final int? postId;
+  final int likesCount;
+  final bool likedByViewer;
+
+  Comment copyWith({
+    String? content,
+    int? likesCount,
+    bool? likedByViewer,
+  }) {
+    return Comment(
+      id: id,
+      content: content ?? this.content,
+      authorName: authorName,
+      authorUsername: authorUsername,
+      createdAt: createdAt,
+      authorId: authorId,
+      authorAvatar: authorAvatar,
+      postId: postId,
+      likesCount: likesCount ?? this.likesCount,
+      likedByViewer: likedByViewer ?? this.likedByViewer,
+    );
+  }
+
   @override
   List<Object?> get props => [
         id,
@@ -30,5 +57,8 @@ class Comment extends Equatable {
         authorId,
         authorAvatar,
         createdAt,
+        postId,
+        likesCount,
+        likedByViewer,
       ];
 }

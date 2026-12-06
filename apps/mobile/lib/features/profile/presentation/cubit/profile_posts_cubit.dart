@@ -166,6 +166,13 @@ class ProfilePostsCubit extends Cubit<ProfilePostsState> {
           postId,
           (post) => post.copyWith(commentsCount: post.commentsCount + 1),
         );
+      case PostCommentRemoved(:final postId):
+        _updatePost(
+          postId,
+          (post) => post.copyWith(
+            commentsCount: post.commentsCount > 0 ? post.commentsCount - 1 : 0,
+          ),
+        );
     }
   }
 

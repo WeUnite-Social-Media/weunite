@@ -31,6 +31,8 @@ class FeedCubit extends Cubit<FeedState> {
         _replacePost(post);
       case PostCommentAdded(:final postId):
         onCommentAdded(postId);
+      case PostCommentRemoved(:final postId):
+        _onCommentRemoved(postId);
     }
   }
 
@@ -181,6 +183,23 @@ class FeedCubit extends Cubit<FeedState> {
       return post.copyWith(commentsCount: post.commentsCount + 1);
     }).toList();
     emit(state.copyWith(posts: posts));
+  }
+
+  void _onCommentRemoved(int postId) {
+    emit(
+      state.copyWith(
+        posts: [
+          for (final post in state.posts)
+            if (post.id == postId)
+              post.copyWith(
+                commentsCount:
+                    post.commentsCount > 0 ? post.commentsCount - 1 : 0,
+              )
+            else
+              post,
+        ],
+      ),
+    );
   }
 
   void onPostCreated() {

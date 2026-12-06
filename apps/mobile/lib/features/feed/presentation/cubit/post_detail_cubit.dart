@@ -45,6 +45,15 @@ class PostDetailCubit extends Cubit<PostDetailState> {
             post: post.copyWith(commentsCount: post.commentsCount + 1),
           ),
         );
+      case PostCommentRemoved(:final postId) when postId == _postId:
+        emit(
+          state.copyWith(
+            post: post.copyWith(
+              commentsCount:
+                  post.commentsCount > 0 ? post.commentsCount - 1 : 0,
+            ),
+          ),
+        );
       default:
     }
   }

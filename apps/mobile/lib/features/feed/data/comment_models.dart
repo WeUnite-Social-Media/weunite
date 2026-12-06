@@ -6,15 +6,33 @@ import '../domain/entities/comment.dart';
 
 part 'comment_models.g.dart';
 
+/// The post a comment belongs to: the only field of the nested `PostDTO`
+/// the user-comments listing needs, to open `/posts/:postId`.
+@JsonSerializable()
+class CommentPostRefDto {
+  const CommentPostRefDto({required this.id});
+
+  factory CommentPostRefDto.fromJson(Map<String, dynamic> json) =>
+      _$CommentPostRefDtoFromJson(json);
+
+  @StringIdConverter()
+  final int id;
+}
+
 /// Subset of `CommentDTO` (openapi: components.schemas.CommentDTO),
-/// returned by `GET /comment/get/{postId}`.
+/// returned by `GET /comment/get/{postId}` and `/comment/get/user/{userId}`.
+/// `likesCount`/`likedByViewer` are filled by those listings (in batch, so
+/// there is no request per comment); `post` is only used by the latter.
 @JsonSerializable()
 class CommentDto {
   const CommentDto({
     required this.id,
     required this.user,
+    this.post,
     this.text,
     required this.createdAt,
+    required this.likesCount,
+    required this.likedByViewer,
   });
 
   factory CommentDto.fromJson(Map<String, dynamic> json) =>
@@ -23,8 +41,11 @@ class CommentDto {
   @StringIdConverter()
   final int id;
   final UserDto user;
+  final CommentPostRefDto? post;
   final String? text;
   final DateTime createdAt;
+  final int likesCount;
+  final bool likedByViewer;
 
   Comment toEntity() {
     return Comment(
@@ -35,6 +56,9 @@ class CommentDto {
       authorUsername: user.username,
       authorAvatar: user.profileImg,
       createdAt: createdAt,
+      postId: post?.id,
+      likesCount: likesCount,
+      likedByViewer: likedByViewer,
     );
   }
 }

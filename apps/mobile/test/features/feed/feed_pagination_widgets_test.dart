@@ -53,18 +53,24 @@ void main() {
       comments: {0: _comments(0, kFeedPageSize), 1: _comments(100, 2)},
     );
 
+    final authCubit = AuthCubit(_FakeAuthRepository(), SessionEvents());
+    addTearDown(authCubit.close);
+
     await tester.pumpWidget(
       MultiRepositoryProvider(
         providers: [
           RepositoryProvider<FeedRepository>.value(value: repository),
           RepositoryProvider.value(value: PostEvents()),
         ],
-        child: MaterialApp(
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                onPressed: () => showCommentsSheet(context, postId: 1),
-                child: const Text('abrir'),
+        child: BlocProvider.value(
+          value: authCubit,
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => showCommentsSheet(context, postId: 1),
+                  child: const Text('abrir'),
+                ),
               ),
             ),
           ),

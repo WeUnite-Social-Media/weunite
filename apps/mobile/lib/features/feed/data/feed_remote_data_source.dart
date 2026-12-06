@@ -131,6 +131,80 @@ class FeedRemoteDataSource {
     }
   }
 
+  /// `GET /comment/get/user/{userId}` — comments written by a user, newest
+  /// first, each carrying the `post` it belongs to.
+  Future<List<CommentDto>> getUserComments({
+    required int userId,
+    int page = 0,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(
+        '/comment/get/user/$userId',
+        queryParameters: {'page': page, 'size': kFeedPageSize},
+      );
+      return decodeJsonList(response.data, CommentDto.fromJson);
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  Future<void> toggleCommentLike({
+    required int userId,
+    required int commentId,
+  }) async {
+    try {
+      await _dio.post<void>('/likes/toggleLikeComment/$userId/$commentId');
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  /// `GET /likes/comments/{commentId}` — `ResponseDTO<List<LikeDTO>>`.
+  Future<List<PostLikeDto>> getCommentLikes({required int commentId}) async {
+    try {
+      final response = await _dio.get<Object?>('/likes/comments/$commentId');
+      return decodeResponseData<List<PostLikeDto>>(
+        response.data,
+        (data) => decodeJsonList(data, PostLikeDto.fromJson),
+      );
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  /// `PUT /comment/update/{userId}/{commentId}` is multipart: a JSON
+  /// `comment` part (and an optional `image`, not sent by the app).
+  Future<void> updateComment({
+    required int userId,
+    required int commentId,
+    required String content,
+  }) async {
+    try {
+      await _dio.put<void>(
+        '/comment/update/$userId/$commentId',
+        data: FormData.fromMap({
+          'comment': MultipartFile.fromString(
+            jsonEncode(CommentRequestDto(text: content).toJson()),
+            contentType: DioMediaType('application', 'json'),
+          ),
+        }),
+      );
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  Future<void> deleteComment({
+    required int userId,
+    required int commentId,
+  }) async {
+    try {
+      await _dio.delete<void>('/comment/delete/$userId/$commentId');
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
   Future<void> createComment({
     required int userId,
     required int postId,

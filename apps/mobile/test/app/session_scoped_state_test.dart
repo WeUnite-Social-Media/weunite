@@ -11,6 +11,7 @@ import 'package:weunite_mobile/features/chat/domain/entities/chat_realtime_event
 import 'package:weunite_mobile/features/chat/domain/entities/conversation.dart';
 import 'package:weunite_mobile/features/chat/domain/repositories/chat_repository.dart';
 import 'package:weunite_mobile/features/feed/domain/entities/comment.dart';
+import 'package:weunite_mobile/features/feed/domain/entities/comment_liker.dart';
 import 'package:weunite_mobile/features/feed/domain/entities/post.dart';
 import 'package:weunite_mobile/features/feed/domain/repositories/feed_repository.dart';
 import 'package:weunite_mobile/features/notifications/domain/entities/app_notification.dart';
@@ -139,6 +140,32 @@ class _FakeFeedRepository implements FeedRepository {
     }
     return const [];
   }
+
+  @override
+  Future<List<Comment>> getMyComments({int page = 0}) async => const [];
+
+  @override
+  Future<List<Comment>> getUserComments({
+    required int userId,
+    int page = 0,
+  }) async =>
+      const [];
+
+  @override
+  Future<void> toggleCommentLike({required int commentId}) async {}
+
+  @override
+  Future<List<CommentLiker>> getCommentLikes({required int commentId}) async =>
+      const [];
+
+  @override
+  Future<void> updateComment({
+    required int commentId,
+    required String content,
+  }) async {}
+
+  @override
+  Future<void> deleteComment({required int commentId}) async {}
 
   @override
   Future<Post> getPost({required int postId}) async =>
