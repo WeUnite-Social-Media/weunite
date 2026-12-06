@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/core/error/app_exception.dart';
 import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity.dart';
+import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity_candidate.dart';
 import 'package:weunite_mobile/features/opportunities/domain/repositories/opportunity_repository.dart';
 import 'package:weunite_mobile/features/opportunities/presentation/cubit/opportunities_cubit.dart';
 import 'package:weunite_mobile/features/opportunities/presentation/widgets/opportunity_card.dart';
@@ -27,17 +28,26 @@ class _FakeOpportunityRepository implements OpportunityRepository {
   _FakeOpportunityRepository({
     this.throwsOnToggle = false,
     this.throwsOnCreate = false,
+    this.throwsOnUpdate = false,
+    this.throwsOnDelete = false,
   });
 
   final bool throwsOnToggle;
   final bool throwsOnCreate;
+  final bool throwsOnUpdate;
+  final bool throwsOnDelete;
   List<Opportunity> opportunities = [_opportunity()];
+  int getOpportunitiesCalls = 0;
   int toggleSavedCalls = 0;
   int toggleSubscriptionCalls = 0;
   int createOpportunityCalls = 0;
+  int updateOpportunityCalls = 0;
+  int deleteOpportunityCalls = 0;
   bool savedResult = true;
   bool subscribedResult = true;
   Map<String, Object?>? lastCreateOpportunity;
+  Map<String, Object?>? lastUpdateOpportunity;
+  int? lastDeletedOpportunityId;
 
   @override
   Future<List<Opportunity>> getSavedOpportunities() async => const [];
@@ -46,8 +56,10 @@ class _FakeOpportunityRepository implements OpportunityRepository {
   Future<List<Opportunity>> getMySubscriptions() async => const [];
 
   @override
-  Future<List<Opportunity>> getOpportunities({int page = 0}) async =>
-      opportunities;
+  Future<List<Opportunity>> getOpportunities({int page = 0}) async {
+    getOpportunitiesCalls++;
+    return opportunities;
+  }
 
   @override
   Future<List<Opportunity>> getCompanyOpportunities({
@@ -94,6 +106,56 @@ class _FakeOpportunityRepository implements OpportunityRepository {
       throw const AppException('Nao foi possivel criar a oportunidade.');
     }
   }
+
+  @override
+  Future<Opportunity> updateOpportunity({
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  }) async {
+    updateOpportunityCalls++;
+    lastUpdateOpportunity = {
+      'opportunityId': opportunityId,
+      'title': title,
+      'description': description,
+      'location': location,
+      'dateEnd': dateEnd,
+      'skills': skills,
+    };
+    if (throwsOnUpdate) {
+      throw const AppException('Nao foi possivel atualizar a oportunidade.');
+    }
+    return Opportunity(
+      id: opportunityId,
+      title: title,
+      description: description,
+      location: location,
+      companyName: 'Marca Teste',
+      dateEnd: dateEnd,
+      skills: skills,
+      subscribersCount: 2,
+    );
+  }
+
+  @override
+  Future<void> deleteOpportunity({required int opportunityId}) async {
+    deleteOpportunityCalls++;
+    lastDeletedOpportunityId = opportunityId;
+    if (throwsOnDelete) {
+      throw const AppException('Nao foi possivel excluir a oportunidade.');
+    }
+  }
+
+  @override
+  Future<List<OpportunityCandidate>> getOpportunitySubscribers({
+    required int opportunityId,
+    int page = 0,
+    int size = 20,
+  }) async =>
+      const [];
 }
 
 void main() {
@@ -254,6 +316,103 @@ void main() {
         'Nao foi possivel criar a oportunidade.',
       );
       expect(cubit.state.hasLoaded, isFalse);
+
+      await cubit.close();
+    });
+  });
+
+  group('OpportunitiesCubit.updateOpportunity', () {
+    test('replaces the updated opportunity in place without reloading',
+        () async {
+      final repository = _FakeOpportunityRepository();
+      final cubit = OpportunitiesCubit(repository);
+      await cubit.loadOpportunities();
+      expect(repository.getOpportunitiesCalls, 1);
+
+      final updated = await cubit.updateOpportunity(
+        opportunityId: 1,
+        title: 'Peneira sub-20 editada',
+        description: 'Nova descricao',
+        location: 'Campinas, SP',
+        dateEnd: DateTime.utc(2026, 12, 20),
+        skills: const ['Passe', 'Finalizacao'],
+      );
+
+      expect(updated, isTrue);
+      expect(repository.updateOpportunityCalls, 1);
+      expect(repository.getOpportunitiesCalls, 1);
+      expect(cubit.state.isSubmitting, isFalse);
+      expect(cubit.state.opportunities.single.title, 'Peneira sub-20 editada');
+      expect(cubit.state.opportunities.single.location, 'Campinas, SP');
+      expect(
+        cubit.state.opportunities.single.skills,
+        ['Passe', 'Finalizacao'],
+      );
+
+      await cubit.close();
+    });
+
+    test('reports error in actionErrorMessage and returns false on failure',
+        () async {
+      final repository = _FakeOpportunityRepository(throwsOnUpdate: true);
+      final cubit = OpportunitiesCubit(repository);
+      await cubit.loadOpportunities();
+
+      final updated = await cubit.updateOpportunity(
+        opportunityId: 1,
+        title: 'Editada',
+        description: 'Nova',
+        location: 'SP',
+        dateEnd: DateTime.utc(2026, 12, 20),
+        skills: const ['Passe'],
+      );
+
+      expect(updated, isFalse);
+      expect(cubit.state.isSubmitting, isFalse);
+      expect(
+        cubit.state.actionErrorMessage,
+        'Nao foi possivel atualizar a oportunidade.',
+      );
+      expect(cubit.state.opportunities.single.title, 'Peneira sub-20');
+
+      await cubit.close();
+    });
+  });
+
+  group('OpportunitiesCubit.deleteOpportunity', () {
+    test('removes the opportunity from the list without reloading', () async {
+      final repository = _FakeOpportunityRepository();
+      final cubit = OpportunitiesCubit(repository);
+      await cubit.loadOpportunities();
+      expect(repository.getOpportunitiesCalls, 1);
+
+      final deleted = await cubit.deleteOpportunity(opportunityId: 1);
+
+      expect(deleted, isTrue);
+      expect(repository.deleteOpportunityCalls, 1);
+      expect(repository.lastDeletedOpportunityId, 1);
+      expect(repository.getOpportunitiesCalls, 1);
+      expect(cubit.state.opportunities, isEmpty);
+      expect(cubit.state.pendingIds, isEmpty);
+
+      await cubit.close();
+    });
+
+    test('keeps the list intact and reports actionErrorMessage on failure',
+        () async {
+      final repository = _FakeOpportunityRepository(throwsOnDelete: true);
+      final cubit = OpportunitiesCubit(repository);
+      await cubit.loadOpportunities();
+
+      final deleted = await cubit.deleteOpportunity(opportunityId: 1);
+
+      expect(deleted, isFalse);
+      expect(cubit.state.opportunities, hasLength(1));
+      expect(cubit.state.pendingIds, isEmpty);
+      expect(
+        cubit.state.actionErrorMessage,
+        'Nao foi possivel excluir a oportunidade.',
+      );
 
       await cubit.close();
     });

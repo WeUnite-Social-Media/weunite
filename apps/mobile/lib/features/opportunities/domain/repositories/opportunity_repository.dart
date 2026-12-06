@@ -1,4 +1,5 @@
 import '../entities/opportunity.dart';
+import '../entities/opportunity_candidate.dart';
 
 abstract class OpportunityRepository {
   /// Opportunities already flagged with whether the signed-in athlete saved
@@ -36,5 +37,26 @@ abstract class OpportunityRepository {
     required String location,
     required DateTime dateEnd,
     required List<String> skills,
+  });
+
+  /// Updates an opportunity owned by the signed-in company and returns the
+  /// updated entity reported by the API.
+  Future<Opportunity> updateOpportunity({
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  });
+
+  /// Deletes an opportunity owned by the signed-in company.
+  Future<void> deleteOpportunity({required int opportunityId});
+
+  /// Athletes subscribed to [opportunityId] (paginated, company owner only).
+  Future<List<OpportunityCandidate>> getOpportunitySubscribers({
+    required int opportunityId,
+    int page = 0,
+    int size = 20,
   });
 }

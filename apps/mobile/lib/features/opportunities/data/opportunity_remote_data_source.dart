@@ -139,16 +139,15 @@ class OpportunityRemoteDataSource {
         '/opportunities/create/$companyId',
         data: FormData.fromMap({
           'opportunity': MultipartFile.fromString(
-            jsonEncode({
-              'title': title,
-              'description': description,
-              'location': location,
-              'dateEnd': _formatDate(dateEnd),
-              'skills': skills
-                  .where((skill) => skill.trim().isNotEmpty)
-                  .map((skill) => {'name': skill.trim()})
-                  .toList(),
-            }),
+            jsonEncode(
+              _opportunityPayload(
+                title: title,
+                description: description,
+                location: location,
+                dateEnd: dateEnd,
+                skills: skills,
+              ),
+            ),
             contentType: DioMediaType('application', 'json'),
           ),
         }),
@@ -156,6 +155,90 @@ class OpportunityRemoteDataSource {
     } catch (error, stackTrace) {
       throw mapDioError(error, stackTrace);
     }
+  }
+
+  /// `PUT /opportunities/update/{companyId}/{opportunityId}` takes a JSON
+  /// `OpportunityRequestDTO` body and returns `ResponseDTO<OpportunityDTO>`.
+  Future<OpportunityDto> updateOpportunity({
+    required int companyId,
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  }) async {
+    try {
+      final response = await _dio.put<Object?>(
+        '/opportunities/update/$companyId/$opportunityId',
+        data: _opportunityPayload(
+          title: title,
+          description: description,
+          location: location,
+          dateEnd: dateEnd,
+          skills: skills,
+        ),
+      );
+      return decodeResponseData<OpportunityDto>(
+        response.data,
+        (data) => OpportunityDto.fromJson(asJsonObject(data)),
+      );
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  /// `DELETE /opportunities/delete/{companyId}/{opportunityId}`.
+  Future<void> deleteOpportunity({
+    required int companyId,
+    required int opportunityId,
+  }) async {
+    try {
+      await _dio
+          .delete<void>('/opportunities/delete/$companyId/$opportunityId');
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  /// `GET /subscriber/subscribers/{opportunityId}` — athletes subscribed to
+  /// an opportunity (company owner only on the API).
+  Future<List<OpportunitySubscriberDto>> getOpportunitySubscribers({
+    required int opportunityId,
+    int page = 0,
+    int size = 20,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(
+        '/subscriber/subscribers/$opportunityId',
+        queryParameters: {'page': page, 'size': size},
+      );
+      return decodeJsonList(
+        response.data,
+        OpportunitySubscriberDto.fromJson,
+      );
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  Map<String, Object?> _opportunityPayload({
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  }) {
+    return {
+      'title': title,
+      'description': description,
+      'location': location,
+      'dateEnd': _formatDate(dateEnd),
+      'skills': skills
+          .where((skill) => skill.trim().isNotEmpty)
+          .map((skill) => {'name': skill.trim()})
+          .toList(),
+    };
   }
 
   /// `yyyy-MM-dd`, matching `formatOpportunityDateForApi` on the web.

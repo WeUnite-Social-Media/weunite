@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/session/current_user_provider.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../domain/repositories/opportunity_repository.dart';
 import '../cubit/company_opportunities_cubit.dart';
+import 'create_opportunity_sheet.dart';
 import 'opportunity_card.dart';
 
 /// Opportunities published by a company, embedded in that company's profile
@@ -117,36 +120,106 @@ class _CompanyOpportunitiesView extends StatelessWidget {
         }
 
         final cubit = context.read<CompanyOpportunitiesCubit>();
+        final currentUser = context.read<AuthCubit>().state.user;
+        final isCompany = currentUser?.isCompany == true;
         return Column(
           children: [
             for (final opportunity in state.opportunities)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: OpportunityCard(
-                  opportunity: opportunity,
-                  isPending: state.pendingIds.contains(opportunity.id),
-                  onToggleSaved: isAthlete
-                      ? () => cubit.toggleSaved(opportunityId: opportunity.id)
-                      : null,
-                  onToggleSubscription: isAthlete
-                      ? () => cubit.toggleSubscription(
-                            opportunityId: opportunity.id,
-                          )
-                      : null,
-                  onOpenDetail: () => showOpportunityDetail(
-                    context,
-                    opportunity: opportunity,
-                    onToggleSaved: isAthlete
-                        ? () => cubit.toggleSaved(opportunityId: opportunity.id)
-                        : null,
-                    onToggleSubscription: isAthlete
-                        ? () => cubit.toggleSubscription(
-                              opportunityId: opportunity.id,
-                            )
-                        : null,
-                    isPending: state.pendingIds.contains(opportunity.id),
-                  ),
-                ),
+              Builder(
+                builder: (context) {
+                  final isOwner = isCompany &&
+                      opportunity.companyId != null &&
+                      opportunity.companyId == currentUser?.id;
+                  void openCandidates() => context.push(
+                        '/opportunities/${opportunity.id}/candidates',
+                      );
+                  void openEdit() => showEditOpportunitySheet(
+                        context,
+                        opportunity: opportunity,
+                        onSubmit: ({
+                          required title,
+                          required description,
+                          required location,
+                          required dateEnd,
+                          required skills,
+                        }) =>
+                            cubit.updateOpportunity(
+                          opportunityId: opportunity.id,
+                          title: title,
+                          description: description,
+                          location: location,
+                          dateEnd: dateEnd,
+                          skills: skills,
+                        ),
+                      );
+                  Future<void> confirmAndDelete() async {
+                    final confirmed = await confirmDeleteOpportunity(context);
+                    if (!confirmed) {
+                      return;
+                    }
+                    await cubit.deleteOpportunity(
+                      opportunityId: opportunity.id,
+                    );
+                  }
+
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: OpportunityCard(
+                      opportunity: opportunity,
+                      isPending: state.pendingIds.contains(opportunity.id),
+                      onToggleSaved: isAthlete
+                          ? () => cubit.toggleSaved(
+                                opportunityId: opportunity.id,
+                              )
+                          : null,
+                      onToggleSubscription: isAthlete
+                          ? () => cubit.toggleSubscription(
+                                opportunityId: opportunity.id,
+                              )
+                          : null,
+                      onViewCandidates: isOwner ? openCandidates : null,
+                      onEdit: isOwner ? openEdit : null,
+                      onDelete: isOwner ? confirmAndDelete : null,
+                      onOpenDetail: () => showOpportunityDetail(
+                        context,
+                        opportunity: opportunity,
+                        onToggleSaved: isAthlete
+                            ? () => cubit.toggleSaved(
+                                  opportunityId: opportunity.id,
+                                )
+                            : null,
+                        onToggleSubscription: isAthlete
+                            ? () => cubit.toggleSubscription(
+                                  opportunityId: opportunity.id,
+                                )
+                            : null,
+                        onViewCandidates: isOwner
+                            ? () {
+                                Navigator.of(context).pop();
+                                openCandidates();
+                              }
+                            : null,
+                        onEdit: isOwner ? openEdit : null,
+                        onDelete: isOwner
+                            ? () async {
+                                final confirmed =
+                                    await confirmDeleteOpportunity(context);
+                                if (!confirmed) {
+                                  return;
+                                }
+                                final deleted = await cubit.deleteOpportunity(
+                                  opportunityId: opportunity.id,
+                                );
+                                if (deleted && context.mounted) {
+                                  Navigator.of(context).pop();
+                                }
+                              }
+                            : null,
+                        isPending: state.pendingIds.contains(opportunity.id),
+                      ),
+                    ),
+                  );
+                },
               ),
           ],
         );

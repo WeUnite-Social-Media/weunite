@@ -7,6 +7,7 @@ import 'package:weunite_mobile/features/auth/domain/entities/app_user.dart';
 import 'package:weunite_mobile/features/auth/domain/repositories/auth_repository.dart';
 import 'package:weunite_mobile/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity.dart';
+import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity_candidate.dart';
 import 'package:weunite_mobile/features/opportunities/domain/repositories/opportunity_repository.dart';
 import 'package:weunite_mobile/features/opportunities/presentation/cubit/opportunities_cubit.dart';
 import 'package:weunite_mobile/features/opportunities/presentation/screens/opportunities_screen.dart';
@@ -86,10 +87,13 @@ class _FakeReportRepository implements ReportRepository {
 
 class _FakeOpportunityRepository implements OpportunityRepository {
   List<Opportunity> opportunities = const [];
+  int getOpportunitiesCalls = 0;
 
   @override
-  Future<List<Opportunity>> getOpportunities({int page = 0}) async =>
-      opportunities;
+  Future<List<Opportunity>> getOpportunities({int page = 0}) async {
+    getOpportunitiesCalls++;
+    return opportunities;
+  }
 
   @override
   Future<List<Opportunity>> getSavedOpportunities() async => const [];
@@ -111,6 +115,8 @@ class _FakeOpportunityRepository implements OpportunityRepository {
   Future<bool> toggleSubscription({required int opportunityId}) async => true;
 
   int createOpportunityCalls = 0;
+  int updateOpportunityCalls = 0;
+  int deleteOpportunityCalls = 0;
 
   @override
   Future<void> createOpportunity({
@@ -122,6 +128,42 @@ class _FakeOpportunityRepository implements OpportunityRepository {
   }) async {
     createOpportunityCalls++;
   }
+
+  @override
+  Future<Opportunity> updateOpportunity({
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  }) async {
+    updateOpportunityCalls++;
+    return Opportunity(
+      id: opportunityId,
+      title: title,
+      description: description,
+      companyId: _company.id,
+      companyName: _company.name,
+      location: location,
+      dateEnd: dateEnd,
+      skills: skills,
+      subscribersCount: 3,
+    );
+  }
+
+  @override
+  Future<void> deleteOpportunity({required int opportunityId}) async {
+    deleteOpportunityCalls++;
+  }
+
+  @override
+  Future<List<OpportunityCandidate>> getOpportunitySubscribers({
+    required int opportunityId,
+    int page = 0,
+    int size = 20,
+  }) async =>
+      const [];
 }
 
 const _athlete = AppUser(
@@ -152,14 +194,18 @@ Opportunity _opportunity({
   required int id,
   required String title,
   String? location = 'Sao Paulo',
+  int? companyId,
+  List<String> skills = const [],
 }) {
   return Opportunity(
     id: id,
     title: title,
     description: 'Descricao $id',
+    companyId: companyId,
     companyName: 'Clube $id',
     location: location,
     dateEnd: DateTime.utc(2026, 10, 17),
+    skills: skills,
     subscribersCount: id,
   );
 }
@@ -365,5 +411,113 @@ void main() {
 
     expect(pumped.repository.createOpportunityCalls, 1);
     expect(find.text('Criar oportunidade'), findsNothing);
+  });
+
+  testWidgets(
+      'owning company sees Ver inscritos, Editar and Excluir and can edit '
+      'the opportunity pre-filled', (tester) async {
+    final pumped = await _pump(
+      tester,
+      opportunities: [
+        _opportunity(
+          id: 3,
+          title: 'Peneira sub-20',
+          companyId: _company.id,
+        ),
+      ],
+      user: _company,
+    );
+
+    expect(find.text('Ver inscritos (3)'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Editar'), findsOneWidget);
+    expect(find.text('Excluir'), findsOneWidget);
+
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Editar oportunidade'), findsOneWidget);
+    expect(find.text('Peneira sub-20'), findsWidgets);
+    expect(find.text('Descricao 3'), findsWidgets);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Titulo'),
+      'Vaga editada',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Habilidades'),
+      'Passe',
+    );
+    await tester.tap(find.text('Salvar alteracoes'));
+    await tester.pumpAndSettle();
+
+    expect(pumped.repository.updateOpportunityCalls, 1);
+    expect(find.text('Editar oportunidade'), findsNothing);
+    expect(find.text('Vaga editada'), findsWidgets);
+  });
+
+  testWidgets(
+      'owning company deletes an opportunity after confirmation without '
+      'reloading the list', (tester) async {
+    final pumped = await _pump(
+      tester,
+      opportunities: [
+        _opportunity(
+          id: 3,
+          title: 'Vaga para excluir',
+          companyId: _company.id,
+        ),
+      ],
+      user: _company,
+    );
+    final initialLoads = pumped.repository.getOpportunitiesCalls;
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Excluir'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tem certeza?'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(pumped.repository.deleteOpportunityCalls, 0);
+    expect(find.text('Vaga para excluir'), findsWidgets);
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Excluir'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(TextButton, 'Excluir'));
+    await tester.pumpAndSettle();
+
+    expect(pumped.repository.deleteOpportunityCalls, 1);
+    expect(pumped.repository.getOpportunitiesCalls, initialLoads);
+    expect(find.text('Vaga para excluir'), findsNothing);
+  });
+
+  testWidgets('athlete never sees owner controls', (tester) async {
+    await _pump(
+      tester,
+      opportunities: [
+        _opportunity(
+          id: 3,
+          title: 'Peneira sub-20',
+          companyId: _company.id,
+        ),
+      ],
+      user: _athlete,
+    );
+
+    expect(find.text('Ver inscritos (3)'), findsNothing);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Denunciar'), findsOneWidget);
+    expect(find.text('Editar'), findsNothing);
+    expect(find.text('Excluir'), findsNothing);
   });
 }
