@@ -417,7 +417,7 @@ class _Composer extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final FilePickerResult? result;
     try {
-      result = await FilePicker.pickFiles(
+      result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: kChatDocumentExtensions,
       );
