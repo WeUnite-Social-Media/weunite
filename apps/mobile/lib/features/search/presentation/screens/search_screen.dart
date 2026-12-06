@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../feed/domain/post_events.dart';
 import '../../../feed/domain/repositories/feed_repository.dart';
 import '../../../feed/presentation/navigation/open_post_detail.dart';
 import '../../../feed/presentation/widgets/comments_sheet.dart';
@@ -23,6 +24,7 @@ class SearchScreen extends StatelessWidget {
         profileRepository: context.read<ProfileRepository>(),
         feedRepository: context.read<FeedRepository>(),
         opportunityRepository: context.read<OpportunityRepository>(),
+        events: context.read<PostEvents>(),
       ),
       child: const _SearchView(),
     );

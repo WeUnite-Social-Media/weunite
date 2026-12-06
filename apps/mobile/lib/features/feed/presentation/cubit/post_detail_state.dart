@@ -6,6 +6,7 @@ class PostDetailState extends Equatable {
     this.isLoading = true,
     this.notFound = false,
     this.isLikePending = false,
+    this.isDeleted = false,
     this.loadErrorMessage,
     this.actionErrorMessage,
   });
@@ -16,6 +17,10 @@ class PostDetailState extends Equatable {
   /// The API answered 404: the post doesn't exist or was removed.
   final bool notFound;
   final bool isLikePending;
+
+  /// The signed-in user deleted this post (from this screen or elsewhere);
+  /// the screen closes itself.
+  final bool isDeleted;
   final String? loadErrorMessage;
   final String? actionErrorMessage;
 
@@ -24,6 +29,7 @@ class PostDetailState extends Equatable {
     bool? isLoading,
     bool? notFound,
     bool? isLikePending,
+    bool? isDeleted,
     ValueGetter<String?>? loadErrorMessage,
     ValueGetter<String?>? actionErrorMessage,
   }) {
@@ -32,6 +38,7 @@ class PostDetailState extends Equatable {
       isLoading: isLoading ?? this.isLoading,
       notFound: notFound ?? this.notFound,
       isLikePending: isLikePending ?? this.isLikePending,
+      isDeleted: isDeleted ?? this.isDeleted,
       loadErrorMessage:
           loadErrorMessage != null ? loadErrorMessage() : this.loadErrorMessage,
       actionErrorMessage: actionErrorMessage != null
@@ -46,6 +53,7 @@ class PostDetailState extends Equatable {
         isLoading,
         notFound,
         isLikePending,
+        isDeleted,
         loadErrorMessage,
         actionErrorMessage,
       ];

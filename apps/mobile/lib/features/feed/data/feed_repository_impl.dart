@@ -60,6 +60,29 @@ class FeedRepositoryImpl implements FeedRepository {
   }
 
   @override
+  Future<Post> updatePost({
+    required int postId,
+    required String content,
+    String? mediaPath,
+  }) async {
+    final post = await _remoteDataSource.updatePost(
+      userId: _currentUserProvider.requireUserId(),
+      postId: postId,
+      content: content,
+      mediaPath: mediaPath,
+    );
+    return post.toEntity(viewerId: _currentUserProvider.currentUserId);
+  }
+
+  @override
+  Future<void> deletePost({required int postId}) {
+    return _remoteDataSource.deletePost(
+      userId: _currentUserProvider.requireUserId(),
+      postId: postId,
+    );
+  }
+
+  @override
   Future<void> toggleLike({required int postId}) {
     return _remoteDataSource.toggleLike(
       userId: _currentUserProvider.requireUserId(),
