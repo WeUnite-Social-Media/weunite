@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_exception.dart';
+import '../../domain/entities/post.dart';
 import '../../domain/post_media.dart';
 import '../../domain/repositories/feed_repository.dart';
 
@@ -27,8 +28,12 @@ String? validatePostText(String content) {
   return null;
 }
 
+/// Creates a post or, given [editing], edits that post of the signed-in
+/// user. Editing keeps the current image or video unless a new file is
+/// picked: the API can replace media on update but not remove it.
 class CreatePostCubit extends Cubit<CreatePostState> {
-  CreatePostCubit(this._repository) : super(const CreatePostState());
+  CreatePostCubit(this._repository, {Post? editing})
+      : super(CreatePostState(editing: editing));
 
   final FeedRepository _repository;
 
@@ -57,11 +62,27 @@ class CreatePostCubit extends Cubit<CreatePostState> {
     }
     emit(state.copyWith(isSubmitting: true, errorMessage: () => null));
     try {
-      await _repository.createPost(
+      final editing = state.editing;
+      if (editing == null) {
+        await _repository.createPost(
+          content: content,
+          mediaPath: state.mediaPath,
+        );
+        emit(state.copyWith(isSubmitting: false, isSuccess: true));
+        return;
+      }
+      final saved = await _repository.updatePost(
+        postId: editing.id,
         content: content,
         mediaPath: state.mediaPath,
       );
-      emit(state.copyWith(isSubmitting: false, isSuccess: true));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          isSuccess: true,
+          savedPost: () => _keepViewerState(editing, saved),
+        ),
+      );
     } on AppException catch (error) {
       emit(
         state.copyWith(
@@ -70,5 +91,12 @@ class CreatePostCubit extends Cubit<CreatePostState> {
         ),
       );
     }
+  }
+
+  /// The update answer derives counters and the like flag from lists the
+  /// API returns; the post on screen already has them right, so only text
+  /// and media are taken from the answer.
+  Post _keepViewerState(Post before, Post saved) {
+    return before.copyWith(content: saved.content, mediaUrl: saved.mediaUrl);
   }
 }

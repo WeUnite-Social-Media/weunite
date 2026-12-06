@@ -147,6 +147,18 @@ class _FakeFeedRepository implements FeedRepository {
       throw UnimplementedError();
 
   @override
+  Future<Post> updatePost({
+    required int postId,
+    required String content,
+    String? mediaPath,
+  }) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deletePost({required int postId}) async =>
+      throw UnimplementedError();
+
+  @override
   Future<List<Post>> getMyPosts({int page = 0}) async => const [];
 
   @override

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_exception.dart';
 import '../../../feed/domain/entities/post.dart';
+import '../../../feed/domain/post_events.dart';
 import '../../../feed/domain/repositories/feed_repository.dart';
 import '../../../opportunities/domain/entities/opportunity.dart';
 import '../../../opportunities/domain/repositories/opportunity_repository.dart';
@@ -26,10 +27,42 @@ class SearchCubit extends Cubit<SearchState> {
     required ProfileRepository profileRepository,
     required FeedRepository feedRepository,
     required OpportunityRepository opportunityRepository,
+    PostEvents? events,
   })  : _profileRepository = profileRepository,
         _feedRepository = feedRepository,
         _opportunityRepository = opportunityRepository,
-        super(const SearchState());
+        super(const SearchState()) {
+    _eventsSubscription = events?.stream.listen(_onPostEvent);
+  }
+
+  StreamSubscription<PostEvent>? _eventsSubscription;
+
+  /// Keeps post results in step with edits and deletions made from them.
+  void _onPostEvent(PostEvent event) {
+    switch (event) {
+      case PostUpdated(:final post)
+          when state.posts.any((result) => result.id == post.id):
+        emit(
+          state.copyWith(
+            posts: [
+              for (final result in state.posts)
+                if (result.id == post.id) post else result,
+            ],
+          ),
+        );
+      case PostDeleted(:final postId)
+          when state.posts.any((result) => result.id == postId):
+        emit(
+          state.copyWith(
+            posts: [
+              for (final result in state.posts)
+                if (result.id != postId) result,
+            ],
+          ),
+        );
+      default:
+    }
+  }
 
   final ProfileRepository _profileRepository;
   final FeedRepository _feedRepository;
@@ -124,8 +157,9 @@ class SearchCubit extends Cubit<SearchState> {
   }
 
   @override
-  Future<void> close() {
+  Future<void> close() async {
     _debounce?.cancel();
+    await _eventsSubscription?.cancel();
     return super.close();
   }
 }

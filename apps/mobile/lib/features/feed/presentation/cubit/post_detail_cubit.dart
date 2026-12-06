@@ -54,6 +54,8 @@ class PostDetailCubit extends Cubit<PostDetailState> {
             ),
           ),
         );
+      case PostDeleted(:final postId) when postId == _postId:
+        emit(state.copyWith(isDeleted: true));
       default:
     }
   }

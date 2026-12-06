@@ -33,7 +33,23 @@ class FeedCubit extends Cubit<FeedState> {
         onCommentAdded(postId);
       case PostCommentRemoved(:final postId):
         _onCommentRemoved(postId);
+      case PostDeleted(:final postId):
+        _removePost(postId);
     }
+  }
+
+  void _removePost(int postId) {
+    if (!state.posts.any((post) => post.id == postId)) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        posts: [
+          for (final post in state.posts)
+            if (post.id != postId) post,
+        ],
+      ),
+    );
   }
 
   void _replacePost(Post updated) {

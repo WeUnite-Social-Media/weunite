@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/images/optimized_image.dart';
+import '../../domain/entities/post.dart';
 import '../../domain/post_events.dart';
 import '../../domain/post_media.dart';
 import '../../domain/repositories/feed_repository.dart';
@@ -19,8 +21,9 @@ const kMaxPostMediaBytes = 10 * 1024 * 1024;
 const kMaxPostVideoDuration = Duration(minutes: 1);
 
 /// Opens [CreatePostSheet], re-providing what the modal route needs (modal
-/// routes are not descendants of the session-scoped providers).
-Future<void> showCreatePostSheet(BuildContext context) {
+/// routes are not descendants of the session-scoped providers). Given
+/// [editing], the sheet edits that post instead of creating one.
+Future<void> showCreatePostSheet(BuildContext context, {Post? editing}) {
   final repository = context.read<FeedRepository>();
   final events = context.read<PostEvents>();
   return showModalBottomSheet<void>(
@@ -29,7 +32,7 @@ Future<void> showCreatePostSheet(BuildContext context) {
     builder: (_) => RepositoryProvider.value(
       value: events,
       child: BlocProvider(
-        create: (_) => CreatePostCubit(repository),
+        create: (_) => CreatePostCubit(repository, editing: editing),
         child: const CreatePostSheet(),
       ),
     ),
@@ -47,7 +50,9 @@ class CreatePostSheet extends StatefulWidget {
 }
 
 class _CreatePostSheetState extends State<CreatePostSheet> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController(
+    text: context.read<CreatePostCubit>().state.editing?.content ?? '',
+  );
   late final ImagePicker _picker = widget.imagePicker ?? ImagePicker();
 
   @override
@@ -62,7 +67,13 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
       listenWhen: (previous, current) =>
           !previous.isSuccess && current.isSuccess,
       listener: (context, state) {
-        context.read<PostEvents>().postCreated();
+        final events = context.read<PostEvents>();
+        final saved = state.savedPost;
+        if (saved != null) {
+          events.postUpdated(saved);
+        } else {
+          events.postCreated();
+        }
         Navigator.of(context).pop();
       },
       child: BlocBuilder<CreatePostCubit, CreatePostState>(
@@ -80,7 +91,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Criar publicacao',
+                    state.isEditing ? 'Editar publicacao' : 'Criar publicacao',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 12),
@@ -103,6 +114,11 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                           ? null
                           : context.read<CreatePostCubit>().removeMedia,
                     ),
+                  if (state.mediaPath == null &&
+                      state.editing?.mediaUrl != null) ...[
+                    _CurrentMediaPreview(post: state.editing!),
+                    const SizedBox(height: 8),
+                  ],
                   if (state.mediaPath != null) const SizedBox(height: 8),
                   Row(
                     children: [
@@ -151,7 +167,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                             dimension: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Publicar'),
+                        : Text(state.isEditing ? 'Salvar' : 'Publicar'),
                   ),
                 ],
               ),
@@ -289,6 +305,56 @@ class _VideoFileTile extends StatelessWidget {
             style: const TextStyle(color: Colors.white),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The edited post's current image or video, shown until another file is
+/// picked. It has no remove button: the API keeps the current media when
+/// none is sent and has no way to drop it.
+class _CurrentMediaPreview extends StatelessWidget {
+  const _CurrentMediaPreview({required this.post});
+
+  final Post post;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = post.mediaUrl!;
+    final poster = post.hasVideo ? videoPosterUrl(url, width: 480) : url;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        width: double.infinity,
+        height: 160,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (poster != null)
+              LayoutBuilder(
+                builder: (context, constraints) => Image(
+                  image: resizedNetworkImage(
+                    context,
+                    poster,
+                    logicalWidth: constraints.maxWidth,
+                  ),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) =>
+                      const ColoredBox(color: Colors.black12),
+                ),
+              )
+            else
+              const ColoredBox(color: Colors.black87),
+            if (post.hasVideo)
+              const Center(
+                child: Icon(
+                  Icons.play_circle_outline,
+                  color: Colors.white,
+                  size: 48,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

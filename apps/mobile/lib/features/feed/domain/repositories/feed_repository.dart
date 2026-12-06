@@ -21,6 +21,18 @@ abstract class FeedRepository {
   /// [mediaPath] is a local image or video path (from the gallery picker); when
   /// present the file is uploaded together with the post.
   Future<void> createPost({required String content, String? mediaPath});
+
+  /// Changes the signed-in user's post [postId]: new text and, when
+  /// [mediaPath] is given, a new image or video replacing the current one
+  /// (without it the current media stays). Returns the post as saved.
+  Future<Post> updatePost({
+    required int postId,
+    required String content,
+    String? mediaPath,
+  });
+
+  /// Deletes the signed-in user's post [postId].
+  Future<void> deletePost({required int postId});
   Future<void> toggleLike({required int postId});
   Future<List<Comment>> getComments({required int postId, int page = 0});
 

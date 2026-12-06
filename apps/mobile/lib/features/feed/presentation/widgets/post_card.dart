@@ -10,6 +10,7 @@ import '../../../profile/presentation/navigation/open_user_profile.dart';
 import '../../../reporting/domain/entities/report_entity_type.dart';
 import '../../../reporting/presentation/widgets/report_sheet.dart';
 import '../../domain/entities/post.dart';
+import 'post_actions.dart';
 import 'post_video.dart';
 
 /// Longest a post's text shows in the report sheet's "Denunciando: ..."
@@ -51,7 +52,7 @@ class PostCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canOpenAuthor = enableAuthorNavigation && post.authorId != null;
-    // Display-only decision (whether the three-dot menu is shown), the same
+    // Display-only decision (which three-dot menu items show), the same
     // exception `openUserProfile` already makes for navigation: the id is
     // never forwarded to a repository/API call from here. Acting on behalf
     // of the signed-in user still goes through `CurrentUserProvider`
@@ -85,38 +86,43 @@ class PostCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(_dateFormat.format(post.createdAt)),
-                // The web's three-dot menu shows "Editar"/"Excluir"/
-                // "Compartilhar" to the post's owner and "Denunciar" to
-                // everyone else. Mobile has no edit/delete-post flow yet, and
-                // "Compartilhar" was deliberately left out of this step (the
-                // web has no public post route either — its share button is
-                // a no-op) — see PROGRESS.md. So the owner gets no menu at
-                // all for now, and only non-owners see it, with the single
-                // "Denunciar" action.
-                if (!isOwner)
-                  PopupMenuButton<_PostMenuAction>(
-                    icon: const Icon(Icons.more_vert),
-                    onSelected: (action) => _onMenuAction(context, action),
-                    itemBuilder: (context) => const [
-                      PopupMenuItem<_PostMenuAction>(
-                        value: _PostMenuAction.report,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.flag_outlined,
+                // Same three-dot menu as apps/web's `Post.tsx`: "Editar" and
+                // "Excluir" for the post's owner, "Denunciar" for everyone
+                // else. The web's "Compartilhar" is left out (it has no
+                // public post route; its share button is a no-op).
+                PopupMenuButton<_PostMenuAction>(
+                  icon: const Icon(Icons.more_vert),
+                  tooltip: 'Mais opcoes',
+                  onSelected: (action) => _onMenuAction(context, action),
+                  itemBuilder: (context) => isOwner
+                      ? const [
+                          PopupMenuItem<_PostMenuAction>(
+                            value: _PostMenuAction.edit,
+                            child: _MenuRow(
+                              icon: Icons.edit_outlined,
+                              label: 'Editar',
+                            ),
+                          ),
+                          PopupMenuItem<_PostMenuAction>(
+                            value: _PostMenuAction.delete,
+                            child: _MenuRow(
+                              icon: Icons.delete_outline,
+                              label: 'Excluir',
                               color: AppColors.destructive,
                             ),
-                            SizedBox(width: 8),
-                            Text(
-                              'Denunciar',
-                              style: TextStyle(color: AppColors.destructive),
+                          ),
+                        ]
+                      : const [
+                          PopupMenuItem<_PostMenuAction>(
+                            value: _PostMenuAction.report,
+                            child: _MenuRow(
+                              icon: Icons.flag_outlined,
+                              label: 'Denunciar',
+                              color: AppColors.destructive,
                             ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                          ),
+                        ],
+                ),
               ],
             ),
           ),
@@ -211,6 +217,10 @@ class PostCard extends StatelessWidget {
 
   void _onMenuAction(BuildContext context, _PostMenuAction action) {
     switch (action) {
+      case _PostMenuAction.edit:
+        editPost(context, post);
+      case _PostMenuAction.delete:
+        confirmDeletePost(context, post);
       case _PostMenuAction.report:
         showReportSheet(
           context,
@@ -235,4 +245,24 @@ class PostCard extends StatelessWidget {
   }
 }
 
-enum _PostMenuAction { report }
+enum _PostMenuAction { edit, delete, report }
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({required this.icon, required this.label, this.color});
+
+  final IconData icon;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: color),
+        const SizedBox(width: 8),
+        Text(label, style: TextStyle(color: color)),
+      ],
+    );
+  }
+}
