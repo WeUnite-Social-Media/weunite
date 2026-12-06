@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/app_exception.dart';
 import '../../domain/entities/chat_realtime_event.dart';
 import '../../domain/entities/conversation.dart';
+import '../../domain/entities/user_presence.dart';
 import '../../domain/repositories/chat_repository.dart';
 
 part 'chat_state.dart';
@@ -23,6 +24,9 @@ class ChatCubit extends Cubit<ChatState> {
   /// from the peer (and should raise the unread badge).
   final int? currentUserId;
   final _subscriptions = <int, StreamSubscription<ChatRealtimeEvent>>{};
+
+  /// One status subscription per peer, for the online dot on each row.
+  final _presenceSubscriptions = <int, StreamSubscription<UserPresence>>{};
 
   Future<void> loadConversations() async {
     final hadConversations = state.conversations.isNotEmpty;
@@ -43,6 +47,7 @@ class ChatCubit extends Cubit<ChatState> {
         ),
       );
       _syncSubscriptions(conversations);
+      _syncPresenceSubscriptions(conversations);
     } on AppException catch (error) {
       emit(
         state.copyWith(
@@ -83,6 +88,47 @@ class ChatCubit extends Cubit<ChatState> {
             .listen((event) => _onRealtimeEvent(id, event)),
       );
     }
+  }
+
+  void _syncPresenceSubscriptions(List<Conversation> conversations) {
+    final peerIds =
+        conversations.map((c) => c.peerUserId).whereType<int>().toSet();
+    for (final id in _presenceSubscriptions.keys.toList()) {
+      if (!peerIds.contains(id)) {
+        unawaited(_presenceSubscriptions.remove(id)?.cancel());
+      }
+    }
+    for (final id in peerIds) {
+      _presenceSubscriptions.putIfAbsent(
+        id,
+        () => _repository.watchUserPresence(id).listen(
+              _onPresence,
+              onError: (Object _) {},
+            ),
+      );
+    }
+    final stale = state.presences.keys.where((id) => !peerIds.contains(id));
+    if (stale.isNotEmpty) {
+      emit(
+        state.copyWith(
+          presences: {
+            for (final entry in state.presences.entries)
+              if (peerIds.contains(entry.key)) entry.key: entry.value,
+          },
+        ),
+      );
+    }
+  }
+
+  void _onPresence(UserPresence presence) {
+    if (isClosed || state.presences[presence.userId] == presence) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        presences: {...state.presences, presence.userId: presence},
+      ),
+    );
   }
 
   void _onRealtimeEvent(int conversationId, ChatRealtimeEvent event) {
@@ -139,6 +185,10 @@ class ChatCubit extends Cubit<ChatState> {
       await subscription.cancel();
     }
     _subscriptions.clear();
+    for (final subscription in _presenceSubscriptions.values) {
+      await subscription.cancel();
+    }
+    _presenceSubscriptions.clear();
     return super.close();
   }
 }

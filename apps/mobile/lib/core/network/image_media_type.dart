@@ -33,3 +33,22 @@ DioMediaType audioMediaTypeFor(String filename) {
     _ => DioMediaType('audio', 'mp4'),
   };
 }
+
+/// Media type for a chat document attachment (PDF, DOC/DOCX, TXT — the same
+/// extensions `apps/web`'s `MessageInput.tsx` accepts besides images), from
+/// its file extension. Unknown extensions fall back to
+/// `application/octet-stream`.
+DioMediaType documentMediaTypeFor(String filename) {
+  final extension =
+      filename.contains('.') ? filename.split('.').last.toLowerCase() : '';
+  return switch (extension) {
+    'pdf' => DioMediaType('application', 'pdf'),
+    'doc' => DioMediaType('application', 'msword'),
+    'docx' => DioMediaType(
+        'application',
+        'vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ),
+    'txt' => DioMediaType('text', 'plain'),
+    _ => DioMediaType('application', 'octet-stream'),
+  };
+}

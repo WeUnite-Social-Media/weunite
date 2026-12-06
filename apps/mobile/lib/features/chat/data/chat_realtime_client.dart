@@ -5,9 +5,27 @@ import '../../../core/error/app_exception.dart';
 import '../../../core/realtime/realtime_client.dart';
 import '../../../core/storage/token_storage.dart';
 import '../domain/entities/chat_realtime_event.dart';
+import '../domain/entities/user_presence.dart';
 import 'chat_models.dart';
 
 export '../../../core/realtime/realtime_client.dart' show StompClientFactory;
+
+/// Event on `/topic/user/{id}/status`.
+sealed class UserStatusEvent {
+  const UserStatusEvent();
+}
+
+final class UserStatusChanged extends UserStatusEvent {
+  const UserStatusChanged(this.presence);
+
+  final UserPresence presence;
+}
+
+/// Emitted after a reconnection, so the consumer refetches the status via
+/// REST (an update may have been missed while disconnected).
+final class UserStatusResync extends UserStatusEvent {
+  const UserStatusResync();
+}
 
 /// Chat-typed wrapper over [RealtimeClient]: keeps the public API the chat
 /// feature already depends on (`subscribeConversation`,
@@ -68,6 +86,20 @@ class ChatRealtimeClient {
             : ChatConversationRead(readerUserId: readerUserId);
       },
       onReconnect: () => const ChatRealtimeReconnected(),
+    );
+  }
+
+  /// `/topic/user/{id}/status`: the API publishes a `UserStatusDTO` there
+  /// when that user announces ONLINE/OFFLINE (`/app/user.status`) or their
+  /// socket disconnects.
+  Stream<UserStatusEvent> subscribeUserStatus(int userId) {
+    return _client.subscribe<UserStatusEvent>(
+      '/topic/user/$userId/status',
+      (body) {
+        final presence = parseUserStatusEvent(body);
+        return presence == null ? null : UserStatusChanged(presence);
+      },
+      onReconnect: () => const UserStatusResync(),
     );
   }
 

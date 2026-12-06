@@ -9,6 +9,7 @@ import 'package:weunite_mobile/features/chat/domain/repositories/chat_repository
 import 'package:weunite_mobile/features/chat/presentation/cubit/user_search_cubit.dart';
 import 'package:weunite_mobile/features/profile/domain/entities/profile.dart';
 import 'package:weunite_mobile/features/profile/domain/repositories/profile_repository.dart';
+import 'package:weunite_mobile/features/chat/domain/entities/user_presence.dart';
 
 Profile _profile(int id, {String name = 'Ana Teste'}) => Profile(
       id: id,
@@ -36,6 +37,22 @@ class _FakeProfileRepository implements ProfileRepository {
 }
 
 class _FakeChatRepository implements ChatRepository {
+  @override
+  Future<void> sendFile({
+    required int conversationId,
+    required String filePath,
+  }) async {}
+
+  @override
+  Future<List<ChatMessage>> searchMessages(String query) async => const [];
+
+  @override
+  Future<UserPresence> getUserPresence(int userId) async =>
+      UserPresence(userId: userId, isOnline: false);
+
+  @override
+  Stream<UserPresence> watchUserPresence(int userId) => const Stream.empty();
+
   final startedWith = <int>[];
   AppException? failure;
   Completer<void>? gate;

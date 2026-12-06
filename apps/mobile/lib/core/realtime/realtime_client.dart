@@ -69,6 +69,7 @@ class RealtimeClient {
   int _reconnectAttempt = 0;
   bool _hasConnectedBefore = false;
   final Set<_Subscription> _subscriptions = {};
+  final _connectionChanges = StreamController<bool>.broadcast(sync: true);
 
   static void _defaultLog(String message) {
     if (kDebugMode) {
@@ -77,6 +78,11 @@ class RealtimeClient {
   }
 
   bool get isConnected => _client?.connected ?? false;
+
+  /// Emits `true` every time the STOMP session is (re)established and
+  /// `false` when it drops or is closed by [disconnect]. Used by
+  /// `PresenceAnnouncer` to tell the API this user is online.
+  Stream<bool> get connectionChanges => _connectionChanges.stream;
 
   Future<void> connect() {
     _shouldConnect = true;
@@ -132,6 +138,7 @@ class RealtimeClient {
     final isReconnect = _hasConnectedBefore;
     _hasConnectedBefore = true;
     _reconnectAttempt = 0;
+    _connectionChanges.add(true);
 
     for (final sub in _subscriptions) {
       _attach(sub);
@@ -177,6 +184,7 @@ class RealtimeClient {
     }
     _client = null;
     client.deactivate();
+    _connectionChanges.add(false);
 
     for (final sub in _subscriptions) {
       sub.unsubscribe = null;
@@ -267,6 +275,9 @@ class RealtimeClient {
     final client = _client;
     _client = null;
     client?.deactivate();
+    if (client != null) {
+      _connectionChanges.add(false);
+    }
 
     final subs = _subscriptions.toList();
     _subscriptions.clear();

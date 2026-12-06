@@ -71,6 +71,14 @@ const Map<String, Object?> messageJson = {
   'edited': false,
 };
 
+/// `UserStatusDTO` (openapi: components.schemas.UserStatusDTO). The
+/// timestamp is a zone-less Java `LocalDateTime`.
+const Map<String, Object?> userStatusJson = {
+  'userId': 9,
+  'status': 'OFFLINE',
+  'timestamp': '2026-09-15T12:10:00',
+};
+
 /// `ConversationDTO` (openapi: components.schemas.ConversationDTO).
 const Map<String, Object?> conversationJson = {
   'id': 30,

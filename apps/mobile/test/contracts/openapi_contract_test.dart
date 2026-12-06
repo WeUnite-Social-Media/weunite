@@ -84,6 +84,10 @@ void main() {
       () => expectMatchesSchema(messageJson, 'MessageDTO'),
     );
     test(
+      'UserStatusDTO',
+      () => expectMatchesSchema(userStatusJson, 'UserStatusDTO'),
+    );
+    test(
       'ConversationDTO',
       () => expectMatchesSchema(conversationJson, 'ConversationDTO'),
     );
@@ -109,6 +113,9 @@ void main() {
         '/api/conversations/user/{userId}': 'get',
         '/api/conversations/{conversationId}/user/{userId}': 'get',
         '/api/conversations/{conversationId}/messages/{userId}': 'get',
+        '/api/conversations/messages/search/{userId}': 'get',
+        '/api/users/{userId}/status': 'get',
+        '/api/messages/upload': 'post',
       };
 
       for (final entry in usedPaths.entries) {

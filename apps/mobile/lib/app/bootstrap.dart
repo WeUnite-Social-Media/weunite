@@ -1,5 +1,6 @@
 import '../core/config/app_config.dart';
 import '../core/network/api_client.dart';
+import '../core/realtime/presence_announcer.dart';
 import '../core/realtime/realtime_client.dart';
 import '../core/session/current_user_provider.dart';
 import '../core/session/session_events.dart';
@@ -38,6 +39,7 @@ class AppDependencies {
     required this.reportRepository,
     required this.currentUserProvider,
     required this.sessionEvents,
+    this.presenceAnnouncer,
   });
 
   final AuthRepository authRepository;
@@ -49,6 +51,10 @@ class AppDependencies {
   final ReportRepository reportRepository;
   final CurrentUserProvider currentUserProvider;
   final SessionEvents sessionEvents;
+
+  /// Announces the signed-in user as online over the shared socket; `null`
+  /// in tests that build the dependencies by hand.
+  final PresenceAnnouncer? presenceAnnouncer;
 }
 
 AppDependencies bootstrap() {
@@ -107,5 +113,6 @@ AppDependencies bootstrap() {
     ),
     currentUserProvider: currentUserProvider,
     sessionEvents: sessionEvents,
+    presenceAnnouncer: PresenceAnnouncer(realtimeClient),
   );
 }

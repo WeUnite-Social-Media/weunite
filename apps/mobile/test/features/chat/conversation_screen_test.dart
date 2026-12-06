@@ -11,7 +11,9 @@ import 'package:weunite_mobile/features/chat/domain/entities/conversation.dart';
 import 'package:weunite_mobile/features/chat/domain/repositories/chat_repository.dart';
 import 'package:weunite_mobile/features/chat/presentation/screens/conversation_screen.dart';
 import 'package:weunite_mobile/features/chat/presentation/widgets/audio_message_player.dart';
+import 'package:weunite_mobile/features/chat/presentation/widgets/file_message_card.dart';
 import 'package:weunite_mobile/features/chat/presentation/widgets/voice_recorder_button.dart';
+import 'package:weunite_mobile/features/chat/domain/entities/user_presence.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   @override
@@ -75,9 +77,27 @@ class _FakeAuthRepository implements AuthRepository {
 }
 
 class _FakeChatRepository implements ChatRepository {
-  _FakeChatRepository({this.messages = const []});
+  @override
+  Future<void> sendFile({
+    required int conversationId,
+    required String filePath,
+  }) async {}
+
+  @override
+  Future<List<ChatMessage>> searchMessages(String query) async => const [];
+
+  @override
+  Future<UserPresence> getUserPresence(int userId) async =>
+      UserPresence(userId: userId, isOnline: false);
+
+  @override
+  Stream<UserPresence> watchUserPresence(int userId) =>
+      presence == null ? const Stream.empty() : Stream.value(presence!);
+
+  _FakeChatRepository({this.messages = const [], this.presence});
 
   final List<ChatMessage> messages;
+  final UserPresence? presence;
   final List<String> sentImagePaths = [];
   final List<String> sentAudioPaths = [];
 
@@ -159,6 +179,7 @@ ChatMessage _message({
 Future<void> _pump(
   WidgetTester tester, {
   required List<ChatMessage> messages,
+  UserPresence? presence,
 }) async {
   await tester.binding.setSurfaceSize(const Size(360, 690));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -173,7 +194,10 @@ Future<void> _pump(
       home: MultiRepositoryProvider(
         providers: [
           RepositoryProvider<ChatRepository>.value(
-            value: _FakeChatRepository(messages: messages),
+            value: _FakeChatRepository(
+              messages: messages,
+              presence: presence,
+            ),
           ),
         ],
         child: BlocProvider.value(
@@ -189,6 +213,69 @@ Future<void> _pump(
 }
 
 void main() {
+  group('ConversationScreen chat extras', () {
+    testWidgets('a FILE message with a document URL renders a file card',
+        (tester) async {
+      await _pump(
+        tester,
+        messages: [
+          _message(
+            id: 1,
+            content: 'https://res.cloudinary.com/x/raw/upload/v1/contrato.pdf',
+            type: ChatMessageType.file,
+          ),
+        ],
+      );
+
+      expect(find.byType(FileMessageCard), findsOneWidget);
+      expect(find.text('contrato.pdf'), findsOneWidget);
+      expect(find.text('Toque para abrir'), findsOneWidget);
+      expect(find.byType(AudioMessagePlayer), findsNothing);
+    });
+
+    testWidgets('a plain text URL stays text', (tester) async {
+      await _pump(
+        tester,
+        messages: [_message(id: 1, content: 'https://weunite.com/vagas')],
+      );
+
+      expect(find.byType(FileMessageCard), findsNothing);
+      expect(find.text('https://weunite.com/vagas'), findsOneWidget);
+    });
+
+    testWidgets('the header shows the peer online with a green dot',
+        (tester) async {
+      await _pump(
+        tester,
+        messages: const [],
+        presence: const UserPresence(userId: 2, isOnline: true),
+      );
+
+      expect(find.text('Online'), findsOneWidget);
+      expect(find.byKey(const ValueKey('online-dot')), findsOneWidget);
+    });
+
+    testWidgets('the header shows when an offline peer was last seen',
+        (tester) async {
+      final lastSeen = DateTime.now().subtract(const Duration(hours: 1));
+      await _pump(
+        tester,
+        messages: const [],
+        presence:
+            UserPresence(userId: 2, isOnline: false, lastSeenAt: lastSeen),
+      );
+
+      expect(find.textContaining('Visto por ultimo'), findsOneWidget);
+      expect(find.byKey(const ValueKey('online-dot')), findsNothing);
+    });
+
+    testWidgets('the composer has an attach-file button', (tester) async {
+      await _pump(tester, messages: const []);
+
+      expect(find.byTooltip('Enviar arquivo'), findsOneWidget);
+    });
+  });
+
   group('ConversationScreen message bubble', () {
     testWidgets('renders plain text content as text', (tester) async {
       await _pump(

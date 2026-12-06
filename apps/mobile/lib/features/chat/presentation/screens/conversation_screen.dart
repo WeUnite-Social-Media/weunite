@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,14 +6,19 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/images/optimized_image.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../domain/entities/conversation.dart';
+import '../../domain/entities/user_presence.dart';
 import '../../domain/message_media.dart';
 import '../../domain/repositories/chat_repository.dart';
 import '../cubit/conversation_cubit.dart';
+import '../cubit/user_presence_cubit.dart';
 import '../widgets/audio_message_player.dart';
+import '../widgets/file_message_card.dart';
+import '../widgets/presence_indicator.dart';
 import '../widgets/voice_recorder_button.dart';
 
 class ConversationScreen extends StatelessWidget {
@@ -22,11 +28,23 @@ class ConversationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => ConversationCubit(
-        conversationId: conversation.id,
-        repository: context.read<ChatRepository>(),
-      )..start(),
+    final peerUserId = conversation.peerUserId;
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) => ConversationCubit(
+            conversationId: conversation.id,
+            repository: context.read<ChatRepository>(),
+          )..start(),
+        ),
+        if (peerUserId != null)
+          BlocProvider(
+            create: (context) => UserPresenceCubit(
+              userId: peerUserId,
+              repository: context.read<ChatRepository>(),
+            )..start(),
+          ),
+      ],
       child: _ConversationView(conversation: conversation),
     );
   }
@@ -107,8 +125,12 @@ class _ConversationViewState extends State<_ConversationView> {
 /// Same limit the API enforces for chat uploads (10 MB).
 const kMaxChatImageBytes = 10 * 1024 * 1024;
 
-/// App bar title: the peer's avatar and name. Tapping either opens the peer's
-/// profile (`/profile/:userId`) when the peer id is known.
+/// Same 10 MB limit, for document attachments.
+const kMaxChatFileBytes = 10 * 1024 * 1024;
+
+/// App bar title: the peer's avatar, name and online status ("Online",
+/// "Visto por ultimo ..."). Tapping it opens the peer's profile
+/// (`/profile/:userId`) when the peer id is known.
 class _PeerHeader extends StatelessWidget {
   const _PeerHeader({required this.conversation});
 
@@ -127,13 +149,50 @@ class _PeerHeader extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundImage: avatar == null ? null : NetworkImage(avatar),
-            child: avatar == null ? Text(_initialOf(name)) : null,
+          _PeerPresence(
+            builder: (presence) => OnlineAvatarBadge(
+              isOnline: presence?.isOnline ?? false,
+              size: 11,
+              child: CircleAvatar(
+                radius: 18,
+                backgroundImage: avatar == null
+                    ? null
+                    : resizedNetworkImage(context, avatar, logicalWidth: 36),
+                child: avatar == null ? Text(_initialOf(name)) : null,
+              ),
+            ),
           ),
           const SizedBox(width: 10),
-          Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, overflow: TextOverflow.ellipsis),
+                _PeerPresence(
+                  builder: (presence) {
+                    final label = presenceLabel(presence);
+                    if (label.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+                    final online = presence?.isOnline ?? false;
+                    return Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: online
+                                ? AppColors.accentGreenStrong
+                                : AppColors.mutedForeground,
+                            fontWeight:
+                                online ? FontWeight.w600 : FontWeight.w400,
+                          ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -142,6 +201,26 @@ class _PeerHeader extends StatelessWidget {
   static String _initialOf(String name) {
     final trimmed = name.trim();
     return trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
+  }
+}
+
+/// Rebuilds with the peer's status; `null` when there is no known peer (no
+/// [UserPresenceCubit] above) or it hasn't loaded yet.
+class _PeerPresence extends StatelessWidget {
+  const _PeerPresence({required this.builder});
+
+  final Widget Function(UserPresence? presence) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<UserPresenceCubit?>();
+    if (cubit == null) {
+      return builder(null);
+    }
+    return BlocBuilder<UserPresenceCubit, UserPresence?>(
+      bloc: cubit,
+      builder: (context, presence) => builder(presence),
+    );
   }
 }
 
@@ -205,6 +284,8 @@ class _MessageBubble extends StatelessWidget {
                   ),
                 ),
               )
+            else if (!message.deleted && _isFile(message))
+              FileMessageCard(url: message.content)
             else if (!message.deleted &&
                 detectMessageMediaKind(message.content) ==
                     MessageMediaKind.audio)
@@ -242,6 +323,19 @@ class _MessageBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A document attachment: a lone URL to a PDF/DOC/DOCX/TXT, or any
+/// `FILE`-typed message whose content is a lone URL that isn't audio (audio
+/// is sent as FILE too, see `ChatRepositoryImpl.sendAudio`).
+bool _isFile(ChatMessage message) {
+  final kind = detectMessageMediaKind(message.content);
+  if (kind == MessageMediaKind.file) {
+    return true;
+  }
+  return message.type == ChatMessageType.file &&
+      kind == MessageMediaKind.text &&
+      isAttachmentUrl(message.content);
 }
 
 /// Double tick shown on my own messages: grey when the peer has not read it
@@ -318,6 +412,56 @@ class _Composer extends StatelessWidget {
     await cubit.sendImage(file.path);
   }
 
+  Future<void> _pickFile(BuildContext context) async {
+    final cubit = context.read<ConversationCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final FilePickerResult? result;
+    try {
+      result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: kChatDocumentExtensions,
+      );
+    } on PlatformException {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Nao foi possivel abrir os arquivos.')),
+      );
+      return;
+    }
+    final file = result?.files.singleOrNull;
+    if (file == null) {
+      return;
+    }
+    final path = file.path;
+    final extension = file.extension?.toLowerCase();
+    if (path == null || !kChatDocumentExtensions.contains(extension)) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Envie um arquivo PDF, DOC, DOCX ou TXT.'),
+        ),
+      );
+      return;
+    }
+    if (file.size > kMaxChatFileBytes) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('O arquivo deve ter no maximo 10 MB.'),
+        ),
+      );
+      return;
+    }
+    if (!context.mounted) {
+      return;
+    }
+    final confirmed = await confirmSendFile(
+      context,
+      name: file.name,
+      sizeBytes: file.size,
+    );
+    if (confirmed) {
+      await cubit.sendFile(path);
+    }
+  }
+
   Future<void> _pickEmoji(BuildContext context) async {
     final emoji = await showModalBottomSheet<String>(
       context: context,
@@ -366,6 +510,11 @@ class _Composer extends StatelessWidget {
               icon: const Icon(Icons.image_outlined),
             ),
             IconButton(
+              tooltip: 'Enviar arquivo',
+              onPressed: isSending ? null : () => _pickFile(context),
+              icon: const Icon(Icons.attach_file),
+            ),
+            IconButton(
               tooltip: 'Emojis',
               onPressed: isSending ? null : () => _pickEmoji(context),
               icon: const Icon(Icons.emoji_emotions_outlined),
@@ -411,4 +560,51 @@ class _Composer extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Preview shown before uploading a picked document (the web lists the
+/// selected file with its name and size before sending).
+Future<bool> confirmSendFile(
+  BuildContext context, {
+  required String name,
+  required int sizeBytes,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Enviar arquivo'),
+      content: Row(
+        children: [
+          const Icon(Icons.description_outlined, size: 32),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(formatFileSize(sizeBytes)),
+              ],
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Enviar'),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
 }

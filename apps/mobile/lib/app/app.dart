@@ -29,6 +29,7 @@ class _WeUniteMobileAppState extends State<WeUniteMobileApp> {
   late final AuthCubit _authCubit;
   late final GoRouterRefreshStream _routerRefresh;
   late final GoRouter _router;
+  late final AppLifecycleListener _lifecycle;
 
   /// App-wide (not session-keyed) so pushed routes outside the tab shell,
   /// such as `/profile/:userId`, can publish and listen too. Events carry no
@@ -47,10 +48,18 @@ class _WeUniteMobileAppState extends State<WeUniteMobileApp> {
       authCubit: _authCubit,
       refreshListenable: _routerRefresh,
     );
+    // Online status: hidden app = offline, visible again = online.
+    final presence = widget.dependencies.presenceAnnouncer;
+    _lifecycle = AppLifecycleListener(
+      onShow: () => presence?.setForeground(true),
+      onHide: () => presence?.setForeground(false),
+    );
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    widget.dependencies.presenceAnnouncer?.dispose();
     _router.dispose();
     _routerRefresh.dispose();
     _authCubit.close();

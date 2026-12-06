@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import '../../../core/contracts/user_dto.dart';
 import '../../../core/error/app_exception.dart';
 import '../../../core/network/image_media_type.dart';
 import '../../../core/session/current_user_provider.dart';
 import '../domain/entities/chat_realtime_event.dart';
 import '../domain/entities/conversation.dart';
+import '../domain/entities/user_presence.dart';
 import '../domain/repositories/chat_repository.dart';
 import 'chat_models.dart';
 import 'chat_realtime_client.dart';
@@ -122,6 +125,94 @@ class ChatRepositoryImpl implements ChatRepository {
       // detects audio from the content URL's extension (message_media.dart).
       type: MessageTypeDto.file,
     );
+  }
+
+  @override
+  Future<void> sendFile({
+    required int conversationId,
+    required String filePath,
+  }) async {
+    final senderId = _currentUserProvider.requireUserId();
+    final url = await _remoteDataSource.uploadAttachment(
+      conversationId: conversationId,
+      senderId: senderId,
+      filePath: filePath,
+      contentType: documentMediaTypeFor(filePath),
+    );
+    // Same as `apps/web`'s `MessageInput.tsx`: the uploaded URL goes over
+    // STOMP as the content of a FILE message.
+    _realtimeClient.sendMessage(
+      conversationId: conversationId,
+      senderId: senderId,
+      content: url,
+      type: MessageTypeDto.file,
+    );
+  }
+
+  @override
+  Future<List<ChatMessage>> searchMessages(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) {
+      return const [];
+    }
+    final messages = await _remoteDataSource.searchMessages(
+      userId: _currentUserProvider.requireUserId(),
+      query: trimmed,
+    );
+    return messages.map((item) => item.toEntity()).toList();
+  }
+
+  @override
+  Future<UserPresence> getUserPresence(int userId) async {
+    final dto = await _remoteDataSource.getUserStatus(userId);
+    return dto.toEntity();
+  }
+
+  @override
+  Stream<UserPresence> watchUserPresence(int userId) {
+    late final StreamController<UserPresence> controller;
+    StreamSubscription<UserStatusEvent>? subscription;
+    // Bumped by every pushed update, so a REST answer that was requested
+    // before it (and arrives after it) doesn't overwrite fresher data.
+    var version = 0;
+
+    Future<void> refresh() async {
+      final requestedAt = version;
+      try {
+        final presence = await getUserPresence(userId);
+        if (!controller.isClosed && requestedAt == version) {
+          controller.add(presence);
+        }
+      } on AppException {
+        // Best-effort: keep whatever the caller already shows.
+      }
+    }
+
+    controller = StreamController<UserPresence>(
+      onListen: () {
+        subscription = _realtimeClient.subscribeUserStatus(userId).listen(
+          (event) {
+            switch (event) {
+              case UserStatusChanged(:final presence):
+                if (presence.userId != userId) {
+                  return;
+                }
+                version++;
+                controller.add(presence);
+              case UserStatusResync():
+                unawaited(refresh());
+            }
+          },
+          onError: (Object _) {},
+        );
+        unawaited(refresh());
+      },
+      onCancel: () async {
+        await subscription?.cancel();
+        await controller.close();
+      },
+    );
+    return controller.stream;
   }
 
   @override
