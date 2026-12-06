@@ -5,6 +5,7 @@ import '../../../../core/widgets/async_state_view.dart';
 import '../../../search/presentation/widgets/home_search_bar.dart';
 import '../../domain/entities/post.dart';
 import '../cubit/feed_cubit.dart';
+import '../navigation/open_post_detail.dart';
 import '../widgets/comments_sheet.dart';
 import '../widgets/create_post_sheet.dart';
 import '../widgets/post_card.dart';
@@ -182,6 +183,7 @@ class _FeedPostItem extends StatelessWidget {
                 postId: post.id,
               ),
           onComments: () => showCommentsSheet(context, postId: post.id),
+          onOpen: () => openPostDetail(context, post.id),
         );
       },
     );

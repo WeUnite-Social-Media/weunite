@@ -33,6 +33,10 @@ class _FakeFeedRepository implements FeedRepository {
       page == 0 ? timeline : const [];
 
   @override
+  Future<Post> getPost({required int postId}) async =>
+      throw UnimplementedError();
+
+  @override
   Future<List<Post>> getMyPosts({int page = 0}) async {
     getMyPostsCalls++;
     return page == 0 ? myPosts : const [];

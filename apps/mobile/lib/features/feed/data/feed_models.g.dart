@@ -18,6 +18,23 @@ FeedPostSummaryDto _$FeedPostSummaryDtoFromJson(Map<String, dynamic> json) =>
       user: UserSummaryDto.fromJson(json['user'] as Map<String, dynamic>),
     );
 
+PostLikeDto _$PostLikeDtoFromJson(Map<String, dynamic> json) => PostLikeDto(
+      user: UserSummaryDto.fromJson(json['user'] as Map<String, dynamic>),
+    );
+
+PostDetailDto _$PostDetailDtoFromJson(Map<String, dynamic> json) =>
+    PostDetailDto(
+      id: const StringIdConverter().fromJson(json['id'] as String),
+      text: json['text'] as String?,
+      imageUrl: json['imageUrl'] as String?,
+      likes: (json['likes'] as List<dynamic>)
+          .map((e) => PostLikeDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      comments: json['comments'] as List<dynamic>,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      user: UserSummaryDto.fromJson(json['user'] as Map<String, dynamic>),
+    );
+
 Map<String, dynamic> _$PostRequestDtoToJson(PostRequestDto instance) =>
     <String, dynamic>{
       'text': instance.text,

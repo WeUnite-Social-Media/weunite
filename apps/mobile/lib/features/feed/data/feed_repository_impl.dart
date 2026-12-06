@@ -21,6 +21,12 @@ class FeedRepositoryImpl implements FeedRepository {
   }
 
   @override
+  Future<Post> getPost({required int postId}) async {
+    final post = await _remoteDataSource.getPost(postId: postId);
+    return post.toEntity(viewerId: _currentUserProvider.currentUserId);
+  }
+
+  @override
   Future<List<Post>> getMyPosts({int page = 0}) async {
     final posts = await _remoteDataSource.getUserPosts(
       userId: _currentUserProvider.requireUserId(),

@@ -4,6 +4,10 @@ import '../entities/post.dart';
 abstract class FeedRepository {
   Future<List<Post>> getTimeline({int page = 0});
 
+  /// A single post, with the signed-in user's like state. Throws an
+  /// `AppException` with `statusCode: 404` when it doesn't exist (anymore).
+  Future<Post> getPost({required int postId});
+
   /// Posts authored by the signed-in user, newest first.
   Future<List<Post>> getMyPosts({int page = 0});
 

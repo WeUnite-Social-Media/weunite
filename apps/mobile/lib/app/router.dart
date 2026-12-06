@@ -48,7 +48,8 @@ import '../features/search/presentation/screens/search_screen.dart';
 ///   `Conversation` before rendering `ConversationScreen`.
 /// - `/profile/:userId`: pushed full-screen, a third party's profile.
 /// - `/profile/:userId/followers` and `/following`: paginated follow lists.
-/// - `/posts/:postId`: placeholder (see `PostDetailScreen`).
+/// - `/posts/:postId[?commentId=]`: a post with its comments; `commentId`
+///   highlights that comment when it is on the first page.
 /// - `/opportunities/applications`, `/opportunities/saved`: pushed
 ///   full-screen, athlete-only "Minhas candidaturas" / "Oportunidades
 ///   salvas", reached from the Opportunities tab's navigation entries.
@@ -140,6 +141,8 @@ GoRouter buildRouter({
         path: '/posts/:postId',
         builder: (context, state) => PostDetailScreen(
           postId: int.parse(state.pathParameters['postId']!),
+          highlightCommentId:
+              int.tryParse(state.uri.queryParameters['commentId'] ?? ''),
         ),
       ),
       GoRoute(

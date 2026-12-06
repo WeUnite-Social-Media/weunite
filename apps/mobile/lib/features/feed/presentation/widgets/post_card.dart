@@ -27,6 +27,7 @@ class PostCard extends StatelessWidget {
     required this.post,
     this.onLike,
     this.onComments,
+    this.onOpen,
     this.enableAuthorNavigation = true,
     this.videoControllerFactory,
     super.key,
@@ -35,6 +36,10 @@ class PostCard extends StatelessWidget {
   final Post post;
   final VoidCallback? onLike;
   final VoidCallback? onComments;
+
+  /// Tapping the post's text or image opens its detail screen. Null where
+  /// the card already is that screen. Videos keep their own tap (controls).
+  final VoidCallback? onOpen;
 
   /// Tapping the author's avatar or name opens their profile. Disable it
   /// where the list already belongs to that author's profile.
@@ -115,7 +120,12 @@ class PostCard extends StatelessWidget {
               ],
             ),
           ),
-          if (post.content?.isNotEmpty ?? false) Text(post.content!),
+          if (post.content?.isNotEmpty ?? false)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onOpen,
+              child: Text(post.content!),
+            ),
           if (post.mediaUrl != null) ...[
             const SizedBox(height: 12),
             ClipRRect(
@@ -135,26 +145,31 @@ class PostCard extends StatelessWidget {
                       controllerFactory: videoControllerFactory,
                     );
                   }
-                  return SizedBox(
-                    width: width,
-                    height: height,
-                    child: Image(
-                      image: resizedNetworkImage(
-                        context,
-                        post.mediaUrl!,
-                        logicalWidth: width,
-                      ),
-                      fit: BoxFit.cover,
-                      loadingBuilder: (context, child, progress) {
-                        if (progress == null) {
-                          return child;
-                        }
-                        return const Center(child: CircularProgressIndicator());
-                      },
-                      errorBuilder: (context, error, stackTrace) => Center(
-                        child: Icon(
-                          Icons.broken_image_outlined,
-                          color: Theme.of(context).disabledColor,
+                  return GestureDetector(
+                    onTap: onOpen,
+                    child: SizedBox(
+                      width: width,
+                      height: height,
+                      child: Image(
+                        image: resizedNetworkImage(
+                          context,
+                          post.mediaUrl!,
+                          logicalWidth: width,
+                        ),
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, progress) {
+                          if (progress == null) {
+                            return child;
+                          }
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        },
+                        errorBuilder: (context, error, stackTrace) => Center(
+                          child: Icon(
+                            Icons.broken_image_outlined,
+                            color: Theme.of(context).disabledColor,
+                          ),
                         ),
                       ),
                     ),

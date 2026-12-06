@@ -26,6 +26,21 @@ class FeedRemoteDataSource {
     }
   }
 
+  /// `GET /posts/get/{postId}` — a single post, wrapped in a `ResponseDTO`.
+  /// A missing or removed post answers 404 (surfaced as an `AppException`
+  /// with `statusCode: 404`).
+  Future<PostDetailDto> getPost({required int postId}) async {
+    try {
+      final response = await _dio.get<Object?>('/posts/get/$postId');
+      return decodeResponseData<PostDetailDto>(
+        response.data,
+        (data) => PostDetailDto.fromJson(asJsonObject(data)),
+      );
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
   /// `GET /posts/search?query=` — posts whose text matches the query.
   Future<List<FeedPostSummaryDto>> searchPosts({
     required String query,
