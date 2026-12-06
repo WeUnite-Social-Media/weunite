@@ -30,6 +30,10 @@ public class CommentController {
     this.authenticatedUserService = authenticatedUserService;
   }
 
+  private Long viewerId(Jwt jwt) {
+    return authenticatedUserService.getUserIdOrNull(jwt);
+  }
+
   @PostMapping("/create")
   public ResponseEntity<ResponseDTO<CommentDTO>> createComment(
       @AuthenticationPrincipal Jwt jwt,
@@ -44,28 +48,32 @@ public class CommentController {
 
   @GetMapping("/get/{postId}")
   public ResponseEntity<List<CommentDTO>> getCommentsByPost(
+      @AuthenticationPrincipal Jwt jwt,
       @PathVariable Long postId,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "10") int size) {
-    List<CommentDTO> comments = commentService.getCommentsByPost(postId, page, size);
+    List<CommentDTO> comments = commentService.getCommentsByPost(postId, viewerId(jwt), page, size);
     return ResponseEntity.status(HttpStatus.OK).body(comments);
   }
 
   @GetMapping("/get/{postId}/page")
   public ResponseEntity<CommentPageDTO> getCommentsPageByPost(
+      @AuthenticationPrincipal Jwt jwt,
       @PathVariable Long postId,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "10") int size) {
-    CommentPageDTO comments = commentService.getCommentsPageByPost(postId, page, size);
+    CommentPageDTO comments =
+        commentService.getCommentsPageByPost(postId, viewerId(jwt), page, size);
     return ResponseEntity.status(HttpStatus.OK).body(comments);
   }
 
   @GetMapping("/get/user/{userId}")
   public ResponseEntity<List<CommentDTO>> getCommentsByUser(
+      @AuthenticationPrincipal Jwt jwt,
       @PathVariable Long userId,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "10") int size) {
-    List<CommentDTO> comments = commentService.getCommentsByUser(userId, page, size);
+    List<CommentDTO> comments = commentService.getCommentsByUser(userId, viewerId(jwt), page, size);
     return ResponseEntity.status(HttpStatus.OK).body(comments);
   }
 
