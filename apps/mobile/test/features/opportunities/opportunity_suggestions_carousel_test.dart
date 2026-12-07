@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:weunite_mobile/core/theme/app_theme.dart';
 import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity.dart';
 import 'package:weunite_mobile/features/opportunities/presentation/widgets/opportunity_suggestions_carousel.dart';
 
@@ -55,6 +56,46 @@ void main() {
     expect(find.text('Peneira sub-20 #2'), findsOneWidget);
     expect(find.text('Peneira sub-20 #3'), findsOneWidget);
   });
+
+  for (final textScale in [1.0, 1.3]) {
+    testWidgets(
+        'a card with a two-line title, skills and location fits '
+        '(text scale $textScale)', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 690));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+            child: Scaffold(
+              body: OpportunitySuggestionsCarousel(
+                opportunities: [
+                  Opportunity(
+                    id: 1,
+                    title: 'Sereias da Vila - Seletiva Feminina Sub-17',
+                    description: 'Descricao',
+                    companyName: 'Santos FC',
+                    dateEnd: DateTime.utc(2027, 2, 15),
+                    location: 'Vila Belmiro, Santos - SP',
+                    skills: const ['Visão de jogo', 'Finalização', 'Reflexo'],
+                    subscribersCount: 3,
+                  ),
+                ],
+                onOpenDetail: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // A RenderFlex overflow is reported as a test exception.
+      expect(tester.takeException(), isNull);
+      expect(find.text('3 candidatos'), findsOneWidget);
+    });
+  }
 
   testWidgets('renders nothing when there are no opportunities to suggest',
       (tester) async {
