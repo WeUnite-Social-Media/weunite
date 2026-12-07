@@ -72,67 +72,67 @@ class _OpportunitySuggestionCard extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(12),
+            // The carousel has a fixed height, so only the top block flexes:
+            // the title gives up lines (ellipsis) before anything overflows,
+            // and the skills stay on one line instead of wrapping.
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 14,
-                      backgroundImage: opportunity.companyAvatar == null
-                          ? null
-                          : NetworkImage(opportunity.companyAvatar!),
-                      child: opportunity.companyAvatar == null
-                          ? Text(
-                              _initial(opportunity.companyName),
-                              style: const TextStyle(fontSize: 12),
-                            )
-                          : null,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        opportunity.companyName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  opportunity.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                if (opportunity.skills.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: opportunity.skills
-                        .take(2)
-                        .map(
-                          (skill) => Chip(
-                            label: Text(
-                              skill,
-                              style: const TextStyle(fontSize: 10),
-                            ),
-                            visualDensity: VisualDensity.compact,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            padding: EdgeInsets.zero,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 14,
+                            backgroundImage: opportunity.companyAvatar == null
+                                ? null
+                                : NetworkImage(opportunity.companyAvatar!),
+                            child: opportunity.companyAvatar == null
+                                ? Text(
+                                    _initial(opportunity.companyName),
+                                    style: const TextStyle(fontSize: 12),
+                                  )
+                                : null,
                           ),
-                        )
-                        .toList(),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              opportunity.companyName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Flexible(
+                        child: Text(
+                          opportunity.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      if (opportunity.skills.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            for (final skill in opportunity.skills.take(2))
+                              Flexible(child: _SkillBadge(skill)),
+                          ],
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-                const Spacer(),
+                ),
+                const SizedBox(height: 4),
                 if (opportunity.location != null &&
                     opportunity.location!.trim().isNotEmpty)
                   _MetaLine(
@@ -153,6 +153,30 @@ class _OpportunitySuggestionCard extends StatelessWidget {
 
   String _initial(String value) {
     return value.trim().isEmpty ? '?' : value.trim()[0].toUpperCase();
+  }
+}
+
+class _SkillBadge extends StatelessWidget {
+  const _SkillBadge(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(right: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Theme.of(context).dividerColor),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 10),
+      ),
+    );
   }
 }
 
