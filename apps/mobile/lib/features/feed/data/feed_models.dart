@@ -51,6 +51,64 @@ class FeedPostSummaryDto {
   }
 }
 
+/// One entry of `PostDTO.likes` (openapi: components.schemas.LikeDTO); only
+/// the liker is needed, to tell whether the viewer already liked the post.
+@JsonSerializable()
+class PostLikeDto {
+  const PostLikeDto({required this.user});
+
+  factory PostLikeDto.fromJson(Map<String, dynamic> json) =>
+      _$PostLikeDtoFromJson(json);
+
+  final UserSummaryDto user;
+}
+
+/// Subset of `PostDTO` (openapi: components.schemas.PostDTO), returned by
+/// `GET /posts/get/{postId}` inside a `ResponseDTO`. Unlike
+/// [FeedPostSummaryDto] it has no counters or viewer flag: they come from the
+/// `likes` and `comments` lists.
+@JsonSerializable()
+class PostDetailDto {
+  const PostDetailDto({
+    required this.id,
+    this.text,
+    this.imageUrl,
+    required this.likes,
+    required this.comments,
+    required this.createdAt,
+    required this.user,
+  });
+
+  factory PostDetailDto.fromJson(Map<String, dynamic> json) =>
+      _$PostDetailDtoFromJson(json);
+
+  @StringIdConverter()
+  final int id;
+  final String? text;
+  final String? imageUrl;
+  final List<PostLikeDto> likes;
+  final List<Object?> comments;
+  final DateTime createdAt;
+  final UserSummaryDto user;
+
+  Post toEntity({required int? viewerId}) {
+    return Post(
+      id: id,
+      content: text,
+      authorId: user.id,
+      authorName: user.name,
+      authorUsername: user.username,
+      authorAvatar: user.profileImg,
+      mediaUrl: imageUrl,
+      createdAt: createdAt,
+      likesCount: likes.length,
+      commentsCount: comments.length,
+      likedByViewer:
+          viewerId != null && likes.any((l) => l.user.id == viewerId),
+    );
+  }
+}
+
 /// Request body for `POST /posts/create/{userId}` (openapi:
 /// components.schemas.PostRequestDTO).
 @JsonSerializable(createFactory: false, createToJson: true)

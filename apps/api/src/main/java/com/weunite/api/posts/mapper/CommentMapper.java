@@ -32,6 +32,8 @@ public interface CommentMapper {
   @Mapping(target = "comments", source = "comment.comments", qualifiedByName = "mapCommentsToList")
   @Mapping(target = "createdAt", source = "comment.createdAt")
   @Mapping(target = "updatedAt", source = "comment.updatedAt")
+  @Mapping(target = "likesCount", ignore = true)
+  @Mapping(target = "likedByViewer", ignore = true)
   CommentDTO toCommentDTO(Comment comment);
 
   @Named("mapPostWithoutLikesFromComment")
@@ -62,6 +64,8 @@ public interface CommentMapper {
   @Mapping(target = "comments", ignore = true) // Avoid circular reference
   @Mapping(target = "createdAt", source = "comment.createdAt")
   @Mapping(target = "updatedAt", source = "comment.updatedAt")
+  @Mapping(target = "likesCount", ignore = true)
+  @Mapping(target = "likedByViewer", ignore = true)
   CommentDTO mapParentComment(Comment comment);
 
   @Named("mapVisibleParentComment")

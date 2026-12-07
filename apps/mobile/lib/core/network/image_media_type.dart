@@ -33,3 +33,38 @@ DioMediaType audioMediaTypeFor(String filename) {
     _ => DioMediaType('audio', 'mp4'),
   };
 }
+
+/// Media type for a post's media part: a video type for video extensions
+/// (the API stores the post as `VIDEO` and uploads it to Cloudinary as a
+/// video only when the part says `video/*`), [imageMediaTypeFor] otherwise.
+DioMediaType postMediaTypeFor(String filename) {
+  final extension =
+      filename.contains('.') ? filename.split('.').last.toLowerCase() : '';
+  return switch (extension) {
+    'mp4' || 'm4v' => DioMediaType('video', 'mp4'),
+    'mov' => DioMediaType('video', 'quicktime'),
+    'webm' => DioMediaType('video', 'webm'),
+    '3gp' => DioMediaType('video', '3gpp'),
+    'mkv' => DioMediaType('video', 'x-matroska'),
+    _ => imageMediaTypeFor(filename),
+  };
+}
+
+/// Media type for a chat document attachment (PDF, DOC/DOCX, TXT — the same
+/// extensions `apps/web`'s `MessageInput.tsx` accepts besides images), from
+/// its file extension. Unknown extensions fall back to
+/// `application/octet-stream`.
+DioMediaType documentMediaTypeFor(String filename) {
+  final extension =
+      filename.contains('.') ? filename.split('.').last.toLowerCase() : '';
+  return switch (extension) {
+    'pdf' => DioMediaType('application', 'pdf'),
+    'doc' => DioMediaType('application', 'msword'),
+    'docx' => DioMediaType(
+        'application',
+        'vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ),
+    'txt' => DioMediaType('text', 'plain'),
+    _ => DioMediaType('application', 'octet-stream'),
+  };
+}

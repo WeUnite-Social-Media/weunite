@@ -13,11 +13,16 @@ import com.weunite.api.posts.exception.CommentNotFoundException;
 import com.weunite.api.posts.exception.PostNotFoundException;
 import com.weunite.api.posts.mapper.CommentMapper;
 import com.weunite.api.posts.repository.CommentRepository;
+import com.weunite.api.posts.repository.LikeRepository;
 import com.weunite.api.posts.repository.PostRepository;
 import com.weunite.api.users.domain.User;
 import com.weunite.api.users.exception.UserNotFoundException;
 import com.weunite.api.users.repository.UserRepository;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -33,18 +38,21 @@ public class CommentService {
   private final PostRepository postRepository;
   private final CommentMapper commentMapper;
   private final NotificationService notificationService;
+  private final LikeRepository likeRepository;
 
   public CommentService(
       UserRepository userRepository,
       CommentRepository commentRepository,
       PostRepository postRepository,
       CommentMapper commentMapper,
-      NotificationService notificationService) {
+      NotificationService notificationService,
+      LikeRepository likeRepository) {
     this.userRepository = userRepository;
     this.commentRepository = commentRepository;
     this.postRepository = postRepository;
     this.commentMapper = commentMapper;
     this.notificationService = notificationService;
+    this.likeRepository = likeRepository;
   }
 
   @Transactional
@@ -65,19 +73,20 @@ public class CommentService {
   }
 
   @Transactional(readOnly = true)
-  public List<CommentDTO> getCommentsByPost(Long postId, int page, int size) {
-    return getCommentsPageByPost(postId, page, size).content();
+  public List<CommentDTO> getCommentsByPost(Long postId, Long viewerId, int page, int size) {
+    return getCommentsPageByPost(postId, viewerId, page, size).content();
   }
 
   @Transactional(readOnly = true)
-  public CommentPageDTO getCommentsPageByPost(Long postId, int page, int size) {
+  public CommentPageDTO getCommentsPageByPost(Long postId, Long viewerId, int page, int size) {
     if (!postRepository.existsByIdAndDeletedFalse(postId)) {
       throw new PostNotFoundException();
     }
 
     Pageable pageable = pageRequest(page, size);
     Page<Comment> commentsPage = commentRepository.findByPostIdAndDeletedFalse(postId, pageable);
-    List<CommentDTO> comments = commentMapper.mapCommentsToList(commentsPage.getContent());
+    List<CommentDTO> comments =
+        withLikes(commentMapper.mapCommentsToList(commentsPage.getContent()), viewerId);
 
     return new CommentPageDTO(
         comments,
@@ -89,13 +98,13 @@ public class CommentService {
   }
 
   @Transactional(readOnly = true)
-  public List<CommentDTO> getCommentsByUser(Long userId, int page, int size) {
+  public List<CommentDTO> getCommentsByUser(Long userId, Long viewerId, int page, int size) {
     if (!userRepository.existsById(userId)) {
       throw new UserNotFoundException();
     }
     List<Comment> comments =
         commentRepository.findByUserIdAndDeletedFalse(userId, pageRequest(page, size)).getContent();
-    return commentMapper.mapCommentsToList(comments);
+    return withLikes(commentMapper.mapCommentsToList(comments), viewerId);
   }
 
   @Transactional(readOnly = true)
@@ -139,6 +148,34 @@ public class CommentService {
     comment.setDeleted(true);
 
     return commentMapper.toResponseDTO("Comentário excluído com sucesso", comment);
+  }
+
+  /**
+   * Adds likesCount/likedByViewer to a page of comments with two grouped queries, instead of one
+   * request per comment. [viewerId] is null for anonymous callers (likedByViewer false).
+   */
+  private List<CommentDTO> withLikes(List<CommentDTO> comments, Long viewerId) {
+    if (comments.isEmpty()) {
+      return comments;
+    }
+    List<Long> ids = comments.stream().map(comment -> Long.valueOf(comment.id())).toList();
+
+    Map<Long, Long> counts = new HashMap<>();
+    for (LikeRepository.CommentLikeCount row : likeRepository.countLikesByCommentIds(ids)) {
+      counts.put(row.getCommentId(), row.getLikes());
+    }
+    Set<Long> liked =
+        viewerId == null
+            ? Set.of()
+            : new HashSet<>(likeRepository.findLikedCommentIds(viewerId, ids));
+
+    return comments.stream()
+        .map(
+            comment -> {
+              Long id = Long.valueOf(comment.id());
+              return comment.withLikes(counts.getOrDefault(id, 0L), liked.contains(id));
+            })
+        .toList();
   }
 
   private Pageable pageRequest(int page, int size) {

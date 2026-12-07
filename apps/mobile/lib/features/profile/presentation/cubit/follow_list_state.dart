@@ -42,9 +42,8 @@ class FollowListState extends Equatable {
       users: users ?? this.users,
       nextPage: nextPage ?? this.nextPage,
       hasMore: hasMore ?? this.hasMore,
-      loadErrorMessage: loadErrorMessage != null
-          ? loadErrorMessage()
-          : this.loadErrorMessage,
+      loadErrorMessage:
+          loadErrorMessage != null ? loadErrorMessage() : this.loadErrorMessage,
       actionErrorMessage: actionErrorMessage != null
           ? actionErrorMessage()
           : this.actionErrorMessage,

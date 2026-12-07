@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../post_media.dart';
+
 class Post extends Equatable {
   const Post({
     required this.id,
@@ -29,20 +31,25 @@ class Post extends Equatable {
   final int commentsCount;
   final bool likedByViewer;
 
+  /// Whether [mediaUrl] is a video rather than an image (see [isVideoUrl]).
+  bool get hasVideo => mediaUrl != null && isVideoUrl(mediaUrl!);
+
   Post copyWith({
+    String? content,
+    String? mediaUrl,
     int? likesCount,
     int? commentsCount,
     bool? likedByViewer,
   }) {
     return Post(
       id: id,
-      content: content,
+      content: content ?? this.content,
       authorName: authorName,
       authorUsername: authorUsername,
       createdAt: createdAt,
       authorId: authorId,
       authorAvatar: authorAvatar,
-      mediaUrl: mediaUrl,
+      mediaUrl: mediaUrl ?? this.mediaUrl,
       likesCount: likesCount ?? this.likesCount,
       commentsCount: commentsCount ?? this.commentsCount,
       likedByViewer: likedByViewer ?? this.likedByViewer,

@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/core/error/app_exception.dart';
 import 'package:weunite_mobile/features/feed/domain/entities/comment.dart';
+import 'package:weunite_mobile/features/feed/domain/entities/comment_liker.dart';
 import 'package:weunite_mobile/features/feed/domain/entities/post.dart';
 import 'package:weunite_mobile/features/feed/domain/repositories/feed_repository.dart';
 import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity.dart';
+import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity_candidate.dart';
 import 'package:weunite_mobile/features/opportunities/domain/repositories/opportunity_repository.dart';
 import 'package:weunite_mobile/features/profile/domain/entities/mutual_followers.dart';
 import 'package:weunite_mobile/features/profile/domain/entities/follow_list_kind.dart';
@@ -116,6 +118,48 @@ class _FakeFeedRepository implements FeedRepository {
   Future<List<Post>> getTimeline({int page = 0}) async => const [];
 
   @override
+  Future<List<Comment>> getMyComments({int page = 0}) async => const [];
+
+  @override
+  Future<List<Comment>> getUserComments({
+    required int userId,
+    int page = 0,
+  }) async =>
+      const [];
+
+  @override
+  Future<void> toggleCommentLike({required int commentId}) async {}
+
+  @override
+  Future<List<CommentLiker>> getCommentLikes({required int commentId}) async =>
+      const [];
+
+  @override
+  Future<void> updateComment({
+    required int commentId,
+    required String content,
+  }) async {}
+
+  @override
+  Future<void> deleteComment({required int commentId}) async {}
+
+  @override
+  Future<Post> getPost({required int postId}) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<Post> updatePost({
+    required int postId,
+    required String content,
+    String? mediaPath,
+  }) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deletePost({required int postId}) async =>
+      throw UnimplementedError();
+
+  @override
   Future<List<Post>> getMyPosts({int page = 0}) async => const [];
 
   @override
@@ -123,7 +167,7 @@ class _FakeFeedRepository implements FeedRepository {
       const [];
 
   @override
-  Future<void> createPost({required String content, String? imagePath}) async {}
+  Future<void> createPost({required String content, String? mediaPath}) async {}
 
   @override
   Future<void> toggleLike({required int postId}) async {}
@@ -134,6 +178,9 @@ class _FakeFeedRepository implements FeedRepository {
     int page = 0,
   }) async =>
       const [];
+
+  @override
+  Future<int> getCommentPostId({required int commentId}) async => 1;
 
   @override
   Future<void> createComment({
@@ -179,6 +226,28 @@ class _FakeOpportunityRepository implements OpportunityRepository {
     required DateTime dateEnd,
     required List<String> skills,
   }) async {}
+
+  @override
+  Future<Opportunity> updateOpportunity({
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  }) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deleteOpportunity({required int opportunityId}) async {}
+
+  @override
+  Future<List<OpportunityCandidate>> getOpportunitySubscribers({
+    required int opportunityId,
+    int page = 0,
+    int size = 20,
+  }) async =>
+      const [];
 }
 
 SearchCubit _cubit({

@@ -29,6 +29,7 @@ import '../features/opportunities/domain/repositories/opportunity_repository.dar
 import '../features/opportunities/presentation/cubit/opportunities_cubit.dart';
 import '../features/opportunities/presentation/screens/my_applications_screen.dart';
 import '../features/opportunities/presentation/screens/opportunities_screen.dart';
+import '../features/opportunities/presentation/screens/opportunity_candidates_screen.dart';
 import '../features/opportunities/presentation/screens/saved_opportunities_screen.dart';
 import '../features/profile/domain/repositories/profile_repository.dart';
 import '../features/profile/presentation/cubit/profile_cubit.dart';
@@ -48,10 +49,13 @@ import '../features/search/presentation/screens/search_screen.dart';
 ///   `Conversation` before rendering `ConversationScreen`.
 /// - `/profile/:userId`: pushed full-screen, a third party's profile.
 /// - `/profile/:userId/followers` and `/following`: paginated follow lists.
-/// - `/posts/:postId`: placeholder (see `PostDetailScreen`).
+/// - `/posts/:postId[?commentId=]`: a post with its comments; `commentId`
+///   highlights that comment when it is on the first page.
 /// - `/opportunities/applications`, `/opportunities/saved`: pushed
 ///   full-screen, athlete-only "Minhas candidaturas" / "Oportunidades
 ///   salvas", reached from the Opportunities tab's navigation entries.
+/// - `/opportunities/:opportunityId/candidates`: pushed full-screen,
+///   company-only list of athletes subscribed to that opportunity.
 GoRouter buildRouter({
   required AuthCubit authCubit,
   required Listenable refreshListenable,
@@ -140,6 +144,8 @@ GoRouter buildRouter({
         path: '/posts/:postId',
         builder: (context, state) => PostDetailScreen(
           postId: int.parse(state.pathParameters['postId']!),
+          highlightCommentId:
+              int.tryParse(state.uri.queryParameters['commentId'] ?? ''),
         ),
       ),
       GoRoute(
@@ -149,6 +155,12 @@ GoRouter buildRouter({
       GoRoute(
         path: '/opportunities/saved',
         builder: (context, state) => const SavedOpportunitiesScreen(),
+      ),
+      GoRoute(
+        path: '/opportunities/:opportunityId/candidates',
+        builder: (context, state) => OpportunityCandidatesScreen(
+          opportunityId: int.parse(state.pathParameters['opportunityId']!),
+        ),
       ),
       GoRoute(
         path: '/notifications',
@@ -296,6 +308,13 @@ String? _redirect(AuthCubit authCubit, GoRouterState state) {
   // before those screens build and load anything.
   if (_athleteOnlyRoutes.contains(location) &&
       authCubit.state.user?.isAthlete != true) {
+    return '/opportunities';
+  }
+  // Opportunity candidates are company-only on the API, so non-company roles
+  // cannot open that route directly either.
+  if (location.startsWith('/opportunities/') &&
+      location.endsWith('/candidates') &&
+      authCubit.state.user?.isCompany != true) {
     return '/opportunities';
   }
   return null;

@@ -11,11 +11,13 @@ import 'package:weunite_mobile/features/chat/domain/entities/chat_realtime_event
 import 'package:weunite_mobile/features/chat/domain/entities/conversation.dart';
 import 'package:weunite_mobile/features/chat/domain/repositories/chat_repository.dart';
 import 'package:weunite_mobile/features/feed/domain/entities/comment.dart';
+import 'package:weunite_mobile/features/feed/domain/entities/comment_liker.dart';
 import 'package:weunite_mobile/features/feed/domain/entities/post.dart';
 import 'package:weunite_mobile/features/feed/domain/repositories/feed_repository.dart';
 import 'package:weunite_mobile/features/notifications/domain/entities/app_notification.dart';
 import 'package:weunite_mobile/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity.dart';
+import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity_candidate.dart';
 import 'package:weunite_mobile/features/opportunities/domain/repositories/opportunity_repository.dart';
 import 'package:weunite_mobile/features/profile/domain/entities/mutual_followers.dart';
 import 'package:weunite_mobile/features/profile/domain/entities/follow_list_kind.dart';
@@ -23,6 +25,7 @@ import 'package:weunite_mobile/features/profile/domain/entities/profile.dart';
 import 'package:weunite_mobile/features/profile/domain/repositories/profile_repository.dart';
 import 'package:weunite_mobile/features/reporting/domain/entities/report_entity_type.dart';
 import 'package:weunite_mobile/features/reporting/domain/repositories/report_repository.dart';
+import 'package:weunite_mobile/features/chat/domain/entities/user_presence.dart';
 
 const _alice = AppUser(
   id: 1,
@@ -141,6 +144,48 @@ class _FakeFeedRepository implements FeedRepository {
   }
 
   @override
+  Future<List<Comment>> getMyComments({int page = 0}) async => const [];
+
+  @override
+  Future<List<Comment>> getUserComments({
+    required int userId,
+    int page = 0,
+  }) async =>
+      const [];
+
+  @override
+  Future<void> toggleCommentLike({required int commentId}) async {}
+
+  @override
+  Future<List<CommentLiker>> getCommentLikes({required int commentId}) async =>
+      const [];
+
+  @override
+  Future<void> updateComment({
+    required int commentId,
+    required String content,
+  }) async {}
+
+  @override
+  Future<void> deleteComment({required int commentId}) async {}
+
+  @override
+  Future<Post> getPost({required int postId}) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<Post> updatePost({
+    required int postId,
+    required String content,
+    String? mediaPath,
+  }) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deletePost({required int postId}) async =>
+      throw UnimplementedError();
+
+  @override
   Future<List<Post>> getMyPosts({int page = 0}) async => const [];
 
   @override
@@ -154,7 +199,7 @@ class _FakeFeedRepository implements FeedRepository {
   @override
   Future<void> createPost({
     required String content,
-    String? imagePath,
+    String? mediaPath,
   }) async {}
 
   @override
@@ -166,6 +211,9 @@ class _FakeFeedRepository implements FeedRepository {
     int page = 0,
   }) async =>
       const [];
+
+  @override
+  Future<int> getCommentPostId({required int commentId}) async => 1;
 
   @override
   Future<void> createComment({
@@ -205,9 +253,47 @@ class _FakeOpportunityRepository implements OpportunityRepository {
     required DateTime dateEnd,
     required List<String> skills,
   }) async {}
+
+  @override
+  Future<Opportunity> updateOpportunity({
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  }) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deleteOpportunity({required int opportunityId}) async {}
+
+  @override
+  Future<List<OpportunityCandidate>> getOpportunitySubscribers({
+    required int opportunityId,
+    int page = 0,
+    int size = 20,
+  }) async =>
+      const [];
 }
 
 class _FakeChatRepository implements ChatRepository {
+  @override
+  Future<void> sendFile({
+    required int conversationId,
+    required String filePath,
+  }) async {}
+
+  @override
+  Future<List<ChatMessage>> searchMessages(String query) async => const [];
+
+  @override
+  Future<UserPresence> getUserPresence(int userId) async =>
+      UserPresence(userId: userId, isOnline: false);
+
+  @override
+  Stream<UserPresence> watchUserPresence(int userId) => const Stream.empty();
+
   int disconnectCalls = 0;
 
   @override

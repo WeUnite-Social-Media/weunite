@@ -56,6 +56,8 @@ const Map<String, Object?> commentJson = {
   'user': userJson,
   'text': 'Boa!',
   'createdAt': '2026-09-15T12:20:00Z',
+  'likesCount': 2,
+  'likedByViewer': true,
 };
 
 /// `MessageDTO` (openapi: components.schemas.MessageDTO).
@@ -69,6 +71,14 @@ const Map<String, Object?> messageJson = {
   'type': 'TEXT',
   'deleted': false,
   'edited': false,
+};
+
+/// `UserStatusDTO` (openapi: components.schemas.UserStatusDTO). The
+/// timestamp is a zone-less Java `LocalDateTime`.
+const Map<String, Object?> userStatusJson = {
+  'userId': 9,
+  'status': 'OFFLINE',
+  'timestamp': '2026-09-15T12:10:00',
 };
 
 /// `ConversationDTO` (openapi: components.schemas.ConversationDTO).

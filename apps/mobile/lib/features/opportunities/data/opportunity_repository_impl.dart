@@ -1,6 +1,7 @@
 import '../../../core/error/app_exception.dart';
 import '../../../core/session/current_user_provider.dart';
 import '../domain/entities/opportunity.dart';
+import '../domain/entities/opportunity_candidate.dart';
 import '../domain/repositories/opportunity_repository.dart';
 import 'opportunity_remote_data_source.dart';
 
@@ -195,5 +196,50 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
       dateEnd: dateEnd,
       skills: skills,
     );
+  }
+
+  @override
+  Future<Opportunity> updateOpportunity({
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  }) async {
+    final companyId = _currentUserProvider.requireUserId();
+    final updated = await _remoteDataSource.updateOpportunity(
+      companyId: companyId,
+      opportunityId: opportunityId,
+      title: title,
+      description: description,
+      location: location,
+      dateEnd: dateEnd,
+      skills: skills,
+    );
+    return updated.toEntity();
+  }
+
+  @override
+  Future<void> deleteOpportunity({required int opportunityId}) async {
+    final companyId = _currentUserProvider.requireUserId();
+    await _remoteDataSource.deleteOpportunity(
+      companyId: companyId,
+      opportunityId: opportunityId,
+    );
+  }
+
+  @override
+  Future<List<OpportunityCandidate>> getOpportunitySubscribers({
+    required int opportunityId,
+    int page = 0,
+    int size = 20,
+  }) async {
+    final subscribers = await _remoteDataSource.getOpportunitySubscribers(
+      opportunityId: opportunityId,
+      page: page,
+      size: size,
+    );
+    return subscribers.map((item) => item.toEntity()).toList();
   }
 }

@@ -5,6 +5,7 @@ import 'package:json_annotation/json_annotation.dart';
 import '../../../core/contracts/user_dto.dart';
 import '../domain/entities/chat_realtime_event.dart';
 import '../domain/entities/conversation.dart';
+import '../domain/entities/user_presence.dart';
 
 part 'chat_models.g.dart';
 
@@ -121,6 +122,61 @@ class ConversationDto {
       },
       unreadCount: unreadCount,
     );
+  }
+}
+
+/// `UserStatusDTO.status` values (`UserStatus.java`).
+enum UserStatusValueDto {
+  @JsonValue('ONLINE')
+  online,
+  @JsonValue('OFFLINE')
+  offline,
+}
+
+/// `UserStatusDTO` (openapi: components.schemas.UserStatusDTO), returned by
+/// `GET /users/{userId}/status` and pushed on `/topic/user/{id}/status`.
+///
+/// `timestamp` is the presence row's `updatedAt`, a zone-less Java
+/// `LocalDateTime` (server local time); it is parsed as device local time.
+@JsonSerializable()
+class UserStatusDto {
+  const UserStatusDto({
+    required this.userId,
+    required this.status,
+    this.timestamp,
+  });
+
+  factory UserStatusDto.fromJson(Map<String, dynamic> json) =>
+      _$UserStatusDtoFromJson(json);
+
+  final int userId;
+  final UserStatusValueDto status;
+  final DateTime? timestamp;
+
+  UserPresence toEntity() {
+    final online = status == UserStatusValueDto.online;
+    return UserPresence(
+      userId: userId,
+      isOnline: online,
+      lastSeenAt: online ? null : timestamp,
+    );
+  }
+}
+
+/// Returns null for a malformed status frame.
+UserPresence? parseUserStatusEvent(String body) {
+  try {
+    final decoded = jsonDecode(body);
+    if (decoded is! Map<String, dynamic>) {
+      return null;
+    }
+    return UserStatusDto.fromJson(decoded).toEntity();
+  } on FormatException {
+    return null;
+  } on TypeError {
+    return null;
+  } on ArgumentError {
+    return null;
   }
 }
 

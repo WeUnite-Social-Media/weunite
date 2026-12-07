@@ -1,10 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../domain/entities/opportunity.dart';
 import '../cubit/opportunities_cubit.dart';
 
-/// Opens [CreateOpportunitySheet], re-providing the cubit the modal route
-/// needs (modal routes are not descendants of the session-scoped providers).
+typedef OpportunityFormSubmit = Future<bool> Function({
+  required String title,
+  required String description,
+  required String location,
+  required DateTime dateEnd,
+  required List<String> skills,
+});
+
+/// Opens [CreateOpportunitySheet] in creation mode, re-providing the cubit the
+/// modal route needs (modal routes are not descendants of the session-scoped
+/// providers).
 Future<void> showCreateOpportunitySheet(BuildContext context) {
   final cubit = context.read<OpportunitiesCubit>();
   return showModalBottomSheet<void>(
@@ -17,12 +27,35 @@ Future<void> showCreateOpportunitySheet(BuildContext context) {
   );
 }
 
-/// Company-only form to publish a new opportunity
-/// (`POST /opportunities/create/{companyId}`). The company id itself is
-/// never passed in here: [OpportunitiesCubit.createOpportunity] resolves it
+/// Opens [CreateOpportunitySheet] pre-filled with [opportunity] so the owning
+/// company can edit it (`PUT /opportunities/update/{companyId}/{opportunityId}`).
+Future<void> showEditOpportunitySheet(
+  BuildContext context, {
+  required Opportunity opportunity,
+  required OpportunityFormSubmit onSubmit,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => CreateOpportunitySheet(
+      initialOpportunity: opportunity,
+      onSubmit: onSubmit,
+    ),
+  );
+}
+
+/// Company-only form to publish a new opportunity or edit an existing one.
+/// The company id itself is never passed in here: the repository resolves it
 /// from the signed-in session.
 class CreateOpportunitySheet extends StatefulWidget {
-  const CreateOpportunitySheet({super.key});
+  const CreateOpportunitySheet({
+    this.initialOpportunity,
+    this.onSubmit,
+    super.key,
+  });
+
+  final Opportunity? initialOpportunity;
+  final OpportunityFormSubmit? onSubmit;
 
   @override
   State<CreateOpportunitySheet> createState() => _CreateOpportunitySheetState();
@@ -30,11 +63,28 @@ class CreateOpportunitySheet extends StatefulWidget {
 
 class _CreateOpportunitySheetState extends State<CreateOpportunitySheet> {
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _descriptionController = TextEditingController();
-  final _locationController = TextEditingController();
-  final _skillsController = TextEditingController();
-  DateTime _dateEnd = DateTime.now().add(const Duration(days: 30));
+  late final TextEditingController _titleController;
+  late final TextEditingController _descriptionController;
+  late final TextEditingController _locationController;
+  late final TextEditingController _skillsController;
+  late DateTime _dateEnd;
+  bool _isSubmitting = false;
+
+  bool get _isEditing => widget.initialOpportunity != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialOpportunity;
+    _titleController = TextEditingController(text: initial?.title ?? '');
+    _descriptionController =
+        TextEditingController(text: initial?.description ?? '');
+    _locationController = TextEditingController(text: initial?.location ?? '');
+    _skillsController = TextEditingController(
+      text: initial?.skills.join(', ') ?? '',
+    );
+    _dateEnd = initial?.dateEnd ?? DateTime.now().add(const Duration(days: 30));
+  }
 
   @override
   void dispose() {
@@ -46,11 +96,15 @@ class _CreateOpportunitySheetState extends State<CreateOpportunitySheet> {
   }
 
   Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final firstDate = _dateEnd.isBefore(today) ? _dateEnd : today;
+    final lastDate = DateTime(today.year + 2, today.month, today.day);
     final value = await showDatePicker(
       context: context,
-      initialDate: _dateEnd,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
+      initialDate: _dateEnd.isAfter(lastDate) ? lastDate : _dateEnd,
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
     if (value != null) {
       setState(() => _dateEnd = value);
@@ -62,17 +116,42 @@ class _CreateOpportunitySheetState extends State<CreateOpportunitySheet> {
       return;
     }
 
+    final title = _titleController.text.trim();
+    final description = _descriptionController.text.trim();
+    final location = _locationController.text.trim();
+    final skills = _skillsController.text
+        .split(',')
+        .map((skill) => skill.trim())
+        .where((skill) => skill.isNotEmpty)
+        .toList();
+
+    final customSubmit = widget.onSubmit;
+    if (customSubmit != null) {
+      setState(() => _isSubmitting = true);
+      final succeeded = await customSubmit(
+        title: title,
+        description: description,
+        location: location,
+        dateEnd: _dateEnd,
+        skills: skills,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() => _isSubmitting = false);
+      if (succeeded) {
+        Navigator.of(context).pop();
+      }
+      return;
+    }
+
     final cubit = context.read<OpportunitiesCubit>();
     await cubit.createOpportunity(
-      title: _titleController.text.trim(),
-      description: _descriptionController.text.trim(),
-      location: _locationController.text.trim(),
+      title: title,
+      description: description,
+      location: location,
       dateEnd: _dateEnd,
-      skills: _skillsController.text
-          .split(',')
-          .map((skill) => skill.trim())
-          .where((skill) => skill.isNotEmpty)
-          .toList(),
+      skills: skills,
     );
 
     if (!mounted) {
@@ -85,9 +164,11 @@ class _CreateOpportunitySheetState extends State<CreateOpportunitySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final isSubmitting = context.select<OpportunitiesCubit, bool>(
-      (cubit) => cubit.state.isSubmitting,
-    );
+    final isSubmitting = widget.onSubmit != null
+        ? _isSubmitting
+        : context.select<OpportunitiesCubit, bool>(
+            (cubit) => cubit.state.isSubmitting,
+          );
 
     return Padding(
       padding: EdgeInsets.only(
@@ -104,7 +185,7 @@ class _CreateOpportunitySheetState extends State<CreateOpportunitySheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Criar oportunidade',
+                _isEditing ? 'Editar oportunidade' : 'Criar oportunidade',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
@@ -158,7 +239,11 @@ class _CreateOpportunitySheetState extends State<CreateOpportunitySheet> {
                         dimension: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Publicar oportunidade'),
+                    : Text(
+                        _isEditing
+                            ? 'Salvar alteracoes'
+                            : 'Publicar oportunidade',
+                      ),
               ),
             ],
           ),

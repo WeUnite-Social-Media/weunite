@@ -22,6 +22,10 @@ dependencies:
   record: ^6.1.1
   just_audio: ^0.9.42
   path_provider: ^2.1.5
+  video_player: ^2.14.1
+  chewie: ^1.13.1
+  file_picker: ^10.3.10
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

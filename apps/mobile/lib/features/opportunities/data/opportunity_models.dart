@@ -3,6 +3,7 @@ import 'package:json_annotation/json_annotation.dart';
 import '../../../core/contracts/skill_dto.dart';
 import '../../../core/contracts/user_dto.dart';
 import '../domain/entities/opportunity.dart';
+import '../domain/entities/opportunity_candidate.dart';
 
 part 'opportunity_models.g.dart';
 
@@ -84,4 +85,30 @@ class SubscriberDto {
       _$SubscriberDtoFromJson(json);
 
   final OpportunityDto opportunity;
+}
+
+/// Subset of `SubscriberDTO` (openapi: components.schemas.SubscriberDTO),
+/// returned by `GET /subscriber/subscribers/{opportunityId}`.
+@JsonSerializable()
+class OpportunitySubscriberDto {
+  const OpportunitySubscriberDto({
+    required this.id,
+    required this.athlete,
+  });
+
+  factory OpportunitySubscriberDto.fromJson(Map<String, dynamic> json) =>
+      _$OpportunitySubscriberDtoFromJson(json);
+
+  final int id;
+  final UserDto athlete;
+
+  OpportunityCandidate toEntity() {
+    return OpportunityCandidate(
+      subscriptionId: id,
+      athleteId: athlete.id,
+      name: athlete.name,
+      username: athlete.username,
+      avatarUrl: athlete.profileImg,
+    );
+  }
 }

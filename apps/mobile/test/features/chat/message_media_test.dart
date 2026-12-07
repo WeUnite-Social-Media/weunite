@@ -52,9 +52,33 @@ void main() {
 
     test('a URL with no recognized media extension is text', () {
       expect(
-        detectMessageMediaKind('https://cdn.weunite.com/chat/report.pdf'),
+        detectMessageMediaKind('https://cdn.weunite.com/chat/page.html'),
         MessageMediaKind.text,
       );
+    });
+
+    for (final name in ['report.pdf', 'carta.DOC', 'cv.docx', 'notas.txt']) {
+      test('a lone URL to $name is a file', () {
+        expect(
+          detectMessageMediaKind('https://cdn.weunite.com/chat/$name'),
+          MessageMediaKind.file,
+        );
+      });
+    }
+
+    test('a document name inside a sentence is text, not a file', () {
+      expect(
+        detectMessageMediaKind('veja https://cdn.weunite.com/a.pdf ok'),
+        MessageMediaKind.text,
+      );
+    });
+
+    test('attachmentFileName takes the last path segment, decoded', () {
+      expect(
+        attachmentFileName('https://cdn.weunite.com/chat/meu%20cv.pdf'),
+        'meu cv.pdf',
+      );
+      expect(attachmentFileName('https://cdn.weunite.com/'), 'arquivo');
     });
 
     test('an extension-like substring in the middle of the text is not media',

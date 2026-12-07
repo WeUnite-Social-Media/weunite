@@ -172,6 +172,94 @@ class OpportunitiesCubit extends Cubit<OpportunitiesState> {
     }
   }
 
+  /// Updates an existing opportunity owned by the signed-in company and
+  /// replaces it in place in the listing.
+  Future<bool> updateOpportunity({
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  }) async {
+    emit(state.copyWith(isSubmitting: true, actionErrorMessage: () => null));
+    try {
+      final updated = await _repository.updateOpportunity(
+        opportunityId: opportunityId,
+        title: title,
+        description: description,
+        location: location,
+        dateEnd: dateEnd,
+        skills: skills,
+      );
+      if (isClosed) {
+        return false;
+      }
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          opportunities: _map(
+            state.opportunities,
+            opportunityId,
+            (_) => updated,
+          ),
+        ),
+      );
+      return true;
+    } on AppException catch (error) {
+      if (isClosed) {
+        return false;
+      }
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          actionErrorMessage: () => error.message,
+        ),
+      );
+      return false;
+    }
+  }
+
+  /// Deletes an opportunity owned by the signed-in company and removes it
+  /// from the list without reloading everything.
+  Future<bool> deleteOpportunity({required int opportunityId}) async {
+    if (state.pendingIds.contains(opportunityId)) {
+      return false;
+    }
+    emit(
+      state.copyWith(
+        pendingIds: {...state.pendingIds, opportunityId},
+        actionErrorMessage: () => null,
+      ),
+    );
+    try {
+      await _repository.deleteOpportunity(opportunityId: opportunityId);
+      if (isClosed) {
+        return false;
+      }
+      emit(
+        state.copyWith(
+          opportunities: state.opportunities
+              .where((item) => item.id != opportunityId)
+              .toList(),
+          pendingIds: {...state.pendingIds}..remove(opportunityId),
+        ),
+      );
+      return true;
+    } on AppException catch (error) {
+      if (isClosed) {
+        return false;
+      }
+      emit(
+        state.copyWith(
+          pendingIds: {...state.pendingIds}..remove(opportunityId),
+          actionErrorMessage: () => error.message,
+        ),
+      );
+      return false;
+    }
+  }
+
   void dismissActionError() {
     if (state.actionErrorMessage == null) {
       return;

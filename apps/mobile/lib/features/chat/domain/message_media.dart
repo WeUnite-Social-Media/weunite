@@ -10,7 +10,7 @@
 /// same regex so the mobile bubble and the web bubble agree on what counts
 /// as playable audio vs. a displayable image vs. plain text, independent of
 /// whatever `MessageTypeDto` the message happens to carry.
-enum MessageMediaKind { text, image, audio }
+enum MessageMediaKind { text, image, audio, file }
 
 /// Mirrors `Message.tsx`'s `isImageUrl`: `/\.(jpg|jpeg|png|gif|webp)$/i`.
 final RegExp _imageUrlPattern = RegExp(
@@ -36,9 +36,28 @@ final RegExp _audioUrlPattern = RegExp(
   caseSensitive: false,
 );
 
+/// Document attachments the chat accepts (`apps/web`'s `MessageInput.tsx`
+/// `accept`: `.pdf,.doc,.docx,.txt`).
+const kChatDocumentExtensions = ['pdf', 'doc', 'docx', 'txt'];
+
+final RegExp _documentUrlPattern = RegExp(
+  '\\.(${kChatDocumentExtensions.join('|')})\$',
+  caseSensitive: false,
+);
+
+/// A single http(s) URL with nothing else around it — what an uploaded
+/// attachment's message content is (the API stores the Cloudinary URL).
+final RegExp _attachmentUrlPattern = RegExp(r'^https?://\S+$');
+
+/// Whether [content] is an uploaded attachment's URL.
+bool isAttachmentUrl(String content) =>
+    _attachmentUrlPattern.hasMatch(content.trim());
+
 /// Detects the media kind of a message's [content] by its file extension,
-/// case-insensitively. Plain text (including a URL with no recognized media
-/// extension) is [MessageMediaKind.text].
+/// case-insensitively. A lone http(s) URL to a PDF/DOC/DOCX/TXT is
+/// [MessageMediaKind.file]; plain text (including a URL with no recognized
+/// extension) is [MessageMediaKind.text]. A `FILE`-typed message whose URL
+/// has another extension is also shown as a file — see the chat bubble.
 MessageMediaKind detectMessageMediaKind(String content) {
   if (_imageUrlPattern.hasMatch(content)) {
     return MessageMediaKind.image;
@@ -46,5 +65,20 @@ MessageMediaKind detectMessageMediaKind(String content) {
   if (_audioUrlPattern.hasMatch(content)) {
     return MessageMediaKind.audio;
   }
+  if (isAttachmentUrl(content) && _documentUrlPattern.hasMatch(content)) {
+    return MessageMediaKind.file;
+  }
   return MessageMediaKind.text;
+}
+
+/// File name shown on an attachment card: the URL's last path segment,
+/// percent-decoded (same as `Message.tsx`'s `getFileName`, which falls back
+/// to "arquivo").
+String attachmentFileName(String url) {
+  final uri = Uri.tryParse(url.trim());
+  final segments = uri?.pathSegments.where((s) => s.isNotEmpty).toList();
+  if (segments == null || segments.isEmpty) {
+    return 'arquivo';
+  }
+  return segments.last;
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/images/optimized_image.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/time_ago.dart';
 import '../../../../core/widgets/weunite_card.dart';
@@ -14,12 +15,16 @@ import '../../domain/entities/opportunity.dart';
 /// One opportunity in a list. [onToggleSaved]/[onToggleSubscription] are only
 /// provided where a cubit owns the list (the Opportunities tab); elsewhere
 /// (e.g. search results) the card is read-only.
+/// [onEdit]/[onDelete]/[onViewCandidates] are only shown for the owning company.
 class OpportunityCard extends StatelessWidget {
   const OpportunityCard({
     required this.opportunity,
     this.onToggleSaved,
     this.onToggleSubscription,
     this.onOpenDetail,
+    this.onEdit,
+    this.onDelete,
+    this.onViewCandidates,
     this.isPending = false,
     super.key,
   });
@@ -32,23 +37,40 @@ class OpportunityCard extends StatelessWidget {
   /// the sheet bound to the cubit state (so the buttons react to the result);
   /// without it the sheet shows this snapshot, read-only.
   final VoidCallback? onOpenDetail;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final VoidCallback? onViewCandidates;
   final bool isPending;
 
   @override
   Widget build(BuildContext context) {
-    // Display-only decision (whether the three-dot menu is shown), the same
-    // pattern `PostCard` uses: the id is never forwarded to a repository/API
-    // call from here.
-    final currentUserId = context.watch<AuthCubit>().state.user?.id;
-    final isOwner =
-        opportunity.companyId != null && opportunity.companyId == currentUserId;
+    // Display-only decision (whether owner or report controls are shown), the
+    // same pattern `PostCard` uses: the id is never forwarded to a
+    // repository/API call from here.
+    final currentUser = context.watch<AuthCubit>().state.user;
+    final isSameUser = opportunity.companyId != null &&
+        opportunity.companyId == currentUser?.id;
+    final isOwner = currentUser?.isCompany == true && isSameUser;
     return WeUniteCard(
       onTap: onOpenDetail ??
-          () => showOpportunityDetail(context, opportunity: opportunity),
+          () => showOpportunityDetail(
+                context,
+                opportunity: opportunity,
+                onEdit: onEdit,
+                onDelete: onDelete,
+                onViewCandidates: onViewCandidates,
+              ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _OpportunityHeader(opportunity: opportunity, isOwner: isOwner),
+          _OpportunityHeader(
+            opportunity: opportunity,
+            isSameUser: isSameUser,
+            isOwner: isOwner,
+            onEdit: onEdit,
+            onDelete: onDelete,
+            onViewCandidates: onViewCandidates,
+          ),
           const SizedBox(height: 12),
           Text(
             opportunity.title,
@@ -107,10 +129,14 @@ class OpportunityCard extends StatelessWidget {
               ],
             ),
           ],
-          // The web's owning company sees "Ver inscritos (N)" here, opening a
-          // subscribers screen. Mobile has no such screen yet (see
-          // PROGRESS.md pendencias), so the owner's footer stays empty rather
-          // than showing an action that goes nowhere.
+          if (isOwner && onViewCandidates != null) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: isPending ? null : onViewCandidates,
+              icon: const Icon(Icons.groups_outlined, size: 18),
+              label: Text('Ver inscritos (${opportunity.subscribersCount})'),
+            ),
+          ],
         ],
       ),
     );
@@ -118,10 +144,21 @@ class OpportunityCard extends StatelessWidget {
 }
 
 class _OpportunityHeader extends StatelessWidget {
-  const _OpportunityHeader({required this.opportunity, required this.isOwner});
+  const _OpportunityHeader({
+    required this.opportunity,
+    required this.isSameUser,
+    required this.isOwner,
+    this.onEdit,
+    this.onDelete,
+    this.onViewCandidates,
+  });
 
   final Opportunity opportunity;
+  final bool isSameUser;
   final bool isOwner;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final VoidCallback? onViewCandidates;
 
   @override
   Widget build(BuildContext context) {
@@ -133,6 +170,8 @@ class _OpportunityHeader extends StatelessWidget {
     final showsUpdated = createdAt != null &&
         updatedAt != null &&
         updatedAt.difference(createdAt).abs() > const Duration(seconds: 1);
+    final hasOwnerActions =
+        onViewCandidates != null || onEdit != null || onDelete != null;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -141,7 +180,11 @@ class _OpportunityHeader extends StatelessWidget {
           child: CircleAvatar(
             backgroundImage: opportunity.companyAvatar == null
                 ? null
-                : NetworkImage(opportunity.companyAvatar!),
+                : resizedNetworkImage(
+                    context,
+                    opportunity.companyAvatar!,
+                    logicalWidth: 40,
+                  ),
             child: opportunity.companyAvatar == null
                 ? Text(_initial(opportunity.companyName))
                 : null,
@@ -175,10 +218,15 @@ class _OpportunityHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (!isOwner) _OpportunityMenuButton(opportunity: opportunity),
-        // The web's owning company also gets "Editar"/"Excluir" here; mobile
-        // has neither flow yet (see PROGRESS.md pendencias), so the owner
-        // gets no menu at all instead of a partial one.
+        if (isOwner && hasOwnerActions)
+          _OwnerOpportunityMenuButton(
+            opportunity: opportunity,
+            onViewCandidates: onViewCandidates,
+            onEdit: onEdit,
+            onDelete: onDelete,
+          )
+        else if (!isSameUser)
+          _OpportunityMenuButton(opportunity: opportunity),
       ],
     );
   }
@@ -186,6 +234,111 @@ class _OpportunityHeader extends StatelessWidget {
   String _initial(String value) {
     return value.trim().isEmpty ? '?' : value.trim()[0].toUpperCase();
   }
+}
+
+enum _OwnerOpportunityMenuAction { viewCandidates, edit, delete }
+
+class _OwnerOpportunityMenuButton extends StatelessWidget {
+  const _OwnerOpportunityMenuButton({
+    required this.opportunity,
+    this.onViewCandidates,
+    this.onEdit,
+    this.onDelete,
+  });
+
+  final Opportunity opportunity;
+  final VoidCallback? onViewCandidates;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<_OwnerOpportunityMenuAction>(
+      icon: const Icon(Icons.more_vert),
+      onSelected: (action) {
+        switch (action) {
+          case _OwnerOpportunityMenuAction.viewCandidates:
+            onViewCandidates?.call();
+          case _OwnerOpportunityMenuAction.edit:
+            onEdit?.call();
+          case _OwnerOpportunityMenuAction.delete:
+            onDelete?.call();
+        }
+      },
+      itemBuilder: (context) => [
+        if (onViewCandidates != null)
+          PopupMenuItem<_OwnerOpportunityMenuAction>(
+            value: _OwnerOpportunityMenuAction.viewCandidates,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.groups_outlined),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Ver inscritos (${opportunity.subscribersCount})',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (onEdit != null)
+          const PopupMenuItem<_OwnerOpportunityMenuAction>(
+            value: _OwnerOpportunityMenuAction.edit,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.edit_outlined),
+                SizedBox(width: 8),
+                Text('Editar'),
+              ],
+            ),
+          ),
+        if (onDelete != null)
+          const PopupMenuItem<_OwnerOpportunityMenuAction>(
+            value: _OwnerOpportunityMenuAction.delete,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.delete_outline, color: AppColors.destructive),
+                SizedBox(width: 8),
+                Text('Excluir', style: TextStyle(color: AppColors.destructive)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Confirmation dialog shown before deleting an opportunity owned by the
+/// signed-in company, mirroring the web's AlertDialog copy.
+Future<bool> confirmDeleteOpportunity(BuildContext context) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Tem certeza?'),
+      content: const Text(
+        'Esta acao nao pode ser desfeita. A oportunidade sera removida '
+        'permanentemente da plataforma.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancelar'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.destructive,
+          ),
+          child: const Text('Excluir'),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
 }
 
 enum _OpportunityMenuAction { report }
@@ -375,6 +528,9 @@ Future<void> showOpportunityDetail(
   required Opportunity opportunity,
   VoidCallback? onToggleSaved,
   VoidCallback? onToggleSubscription,
+  VoidCallback? onEdit,
+  VoidCallback? onDelete,
+  VoidCallback? onViewCandidates,
   bool isPending = false,
 }) {
   return showModalBottomSheet<void>(
@@ -384,6 +540,9 @@ Future<void> showOpportunityDetail(
       opportunity: opportunity,
       onToggleSaved: onToggleSaved,
       onToggleSubscription: onToggleSubscription,
+      onEdit: onEdit,
+      onDelete: onDelete,
+      onViewCandidates: onViewCandidates,
       isPending: isPending,
     ),
   );
@@ -394,6 +553,9 @@ class OpportunityDetailSheet extends StatelessWidget {
     required this.opportunity,
     this.onToggleSaved,
     this.onToggleSubscription,
+    this.onEdit,
+    this.onDelete,
+    this.onViewCandidates,
     this.isPending = false,
     super.key,
   });
@@ -401,14 +563,18 @@ class OpportunityDetailSheet extends StatelessWidget {
   final Opportunity opportunity;
   final VoidCallback? onToggleSaved;
   final VoidCallback? onToggleSubscription;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final VoidCallback? onViewCandidates;
   final bool isPending;
 
   @override
   Widget build(BuildContext context) {
     final closed = isOpportunityClosed(opportunity.dateEnd);
-    final currentUserId = context.watch<AuthCubit>().state.user?.id;
-    final isOwner =
-        opportunity.companyId != null && opportunity.companyId == currentUserId;
+    final currentUser = context.watch<AuthCubit>().state.user;
+    final isSameUser = opportunity.companyId != null &&
+        opportunity.companyId == currentUser?.id;
+    final isOwner = currentUser?.isCompany == true && isSameUser;
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.75,
@@ -421,6 +587,7 @@ class OpportunityDetailSheet extends StatelessWidget {
                 context,
                 controller,
                 closed: closed,
+                isSameUser: isSameUser,
                 isOwner: isOwner,
               ),
             ),
@@ -440,6 +607,23 @@ class OpportunityDetailSheet extends StatelessWidget {
                     ),
                   ),
                 ),
+              )
+            else if (isOwner && onViewCandidates != null)
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: isPending ? null : onViewCandidates,
+                      icon: const Icon(Icons.groups_outlined, size: 18),
+                      label: Text(
+                        'Ver inscritos (${opportunity.subscribersCount})',
+                      ),
+                    ),
+                  ),
+                ),
               ),
           ],
         );
@@ -451,8 +635,11 @@ class OpportunityDetailSheet extends StatelessWidget {
     BuildContext context,
     ScrollController controller, {
     required bool closed,
+    required bool isSameUser,
     required bool isOwner,
   }) {
+    final hasOwnerActions =
+        onViewCandidates != null || onEdit != null || onDelete != null;
     return ListView(
       controller: controller,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -482,7 +669,15 @@ class OpportunityDetailSheet extends StatelessWidget {
                 isPending: isPending,
                 onPressed: onToggleSaved,
               ),
-            if (!isOwner) _OpportunityMenuButton(opportunity: opportunity),
+            if (isOwner && hasOwnerActions)
+              _OwnerOpportunityMenuButton(
+                opportunity: opportunity,
+                onViewCandidates: onViewCandidates,
+                onEdit: onEdit,
+                onDelete: onDelete,
+              )
+            else if (!isSameUser)
+              _OpportunityMenuButton(opportunity: opportunity),
           ],
         ),
         const SizedBox(height: 4),
@@ -501,7 +696,11 @@ class OpportunityDetailSheet extends StatelessWidget {
           leading: CircleAvatar(
             backgroundImage: opportunity.companyAvatar == null
                 ? null
-                : NetworkImage(opportunity.companyAvatar!),
+                : resizedNetworkImage(
+                    context,
+                    opportunity.companyAvatar!,
+                    logicalWidth: 40,
+                  ),
             child: opportunity.companyAvatar == null
                 ? Text(
                     opportunity.companyName.trim().isEmpty

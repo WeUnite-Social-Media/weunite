@@ -18,6 +18,7 @@ import com.weunite.api.posts.exception.CommentNotFoundException;
 import com.weunite.api.posts.exception.PostNotFoundException;
 import com.weunite.api.posts.mapper.CommentMapper;
 import com.weunite.api.posts.repository.CommentRepository;
+import com.weunite.api.posts.repository.LikeRepository;
 import com.weunite.api.posts.repository.PostRepository;
 import com.weunite.api.posts.service.CommentService;
 import com.weunite.api.users.domain.User;
@@ -52,6 +53,8 @@ public class CommentServiceTest {
   @Mock private CloudinaryService cloudinaryService;
 
   @Mock private NotificationService notificationService;
+
+  @Mock private LikeRepository likeRepository;
 
   @InjectMocks private CommentService commentService;
 
@@ -121,6 +124,8 @@ public class CommentServiceTest {
             null,
             new ArrayList<>(),
             Instant.now(),
+            null,
+            null,
             null);
 
     ResponseDTO<CommentDTO> expectedResponse =
@@ -238,7 +243,9 @@ public class CommentServiceTest {
             null,
             new ArrayList<>(),
             Instant.now(),
-            Instant.now());
+            Instant.now(),
+            null,
+            null);
 
     ResponseDTO<CommentDTO> expectedResponse =
         new ResponseDTO<>("Coment\u00E1rio atualizado com sucesso!", updatedCommentDTO);
@@ -355,6 +362,8 @@ public class CommentServiceTest {
             null,
             new ArrayList<>(),
             Instant.now(),
+            null,
+            null,
             null);
 
     ResponseDTO<CommentDTO> expectedResponse =
@@ -442,7 +451,7 @@ public class CommentServiceTest {
         .thenReturn(new PageImpl<>(mockComments));
     when(commentMapper.mapCommentsToList(mockComments)).thenReturn(expectedCommentDTOs);
 
-    List<CommentDTO> result = commentService.getCommentsByPost(postId, 0, 10);
+    List<CommentDTO> result = commentService.getCommentsByPost(postId, null, 0, 10);
 
     assertNotNull(result);
     assertEquals(expectedCommentDTOs, result);
@@ -450,6 +459,59 @@ public class CommentServiceTest {
     verify(postRepository).existsByIdAndDeletedFalse(postId);
     verify(commentRepository).findByPostIdAndDeletedFalse(postId, PageRequest.of(0, 10));
     verify(commentMapper).mapCommentsToList(mockComments);
+  }
+
+  @Test
+  @DisplayName("Should add likesCount and likedByViewer with grouped queries, not one per comment")
+  void getCommentsByPostAddsLikeSummaryInBatch() {
+    Long postId = 1L;
+    Long viewerId = 7L;
+    List<Comment> mockComments = new ArrayList<>();
+    CommentDTO first =
+        new CommentDTO("10", null, null, "a", null, null, List.of(), null, null, null, null);
+    CommentDTO second =
+        new CommentDTO("11", null, null, "b", null, null, List.of(), null, null, null, null);
+
+    when(postRepository.existsByIdAndDeletedFalse(postId)).thenReturn(true);
+    when(commentRepository.findByPostIdAndDeletedFalse(postId, PageRequest.of(0, 10)))
+        .thenReturn(new PageImpl<>(mockComments));
+    when(commentMapper.mapCommentsToList(mockComments)).thenReturn(List.of(first, second));
+    LikeRepository.CommentLikeCount count = mock(LikeRepository.CommentLikeCount.class);
+    when(count.getCommentId()).thenReturn(10L);
+    when(count.getLikes()).thenReturn(3L);
+    when(likeRepository.countLikesByCommentIds(List.of(10L, 11L))).thenReturn(List.of(count));
+    when(likeRepository.findLikedCommentIds(viewerId, List.of(10L, 11L))).thenReturn(List.of(10L));
+
+    List<CommentDTO> result = commentService.getCommentsByPost(postId, viewerId, 0, 10);
+
+    assertEquals(3L, result.get(0).likesCount());
+    assertTrue(result.get(0).likedByViewer());
+    assertEquals(0L, result.get(1).likesCount());
+    assertFalse(result.get(1).likedByViewer());
+    verify(likeRepository, times(1)).countLikesByCommentIds(any());
+    verify(likeRepository, times(1)).findLikedCommentIds(any(), any());
+  }
+
+  @Test
+  @DisplayName(
+      "Should report likedByViewer false for anonymous callers without querying viewer likes")
+  void getCommentsByPostAnonymousViewer() {
+    Long postId = 1L;
+    List<Comment> mockComments = new ArrayList<>();
+    CommentDTO first =
+        new CommentDTO("10", null, null, "a", null, null, List.of(), null, null, null, null);
+
+    when(postRepository.existsByIdAndDeletedFalse(postId)).thenReturn(true);
+    when(commentRepository.findByPostIdAndDeletedFalse(postId, PageRequest.of(0, 10)))
+        .thenReturn(new PageImpl<>(mockComments));
+    when(commentMapper.mapCommentsToList(mockComments)).thenReturn(List.of(first));
+    when(likeRepository.countLikesByCommentIds(List.of(10L))).thenReturn(List.of());
+
+    List<CommentDTO> result = commentService.getCommentsByPost(postId, null, 0, 10);
+
+    assertEquals(0L, result.get(0).likesCount());
+    assertFalse(result.get(0).likedByViewer());
+    verify(likeRepository, never()).findLikedCommentIds(any(), any());
   }
 
   @Test
@@ -464,7 +526,7 @@ public class CommentServiceTest {
         .thenReturn(new PageImpl<>(mockComments));
     when(commentMapper.mapCommentsToList(mockComments)).thenReturn(expectedCommentDTOs);
 
-    List<CommentDTO> result = commentService.getCommentsByPost(postId, -1, 500);
+    List<CommentDTO> result = commentService.getCommentsByPost(postId, null, -1, 500);
 
     assertNotNull(result);
     assertEquals(expectedCommentDTOs, result);
@@ -481,7 +543,8 @@ public class CommentServiceTest {
 
     PostNotFoundException exception =
         assertThrows(
-            PostNotFoundException.class, () -> commentService.getCommentsByPost(postId, 0, 10));
+            PostNotFoundException.class,
+            () -> commentService.getCommentsByPost(postId, null, 0, 10));
 
     assertNotNull(exception);
     verify(postRepository).existsByIdAndDeletedFalse(postId);
@@ -500,7 +563,7 @@ public class CommentServiceTest {
         .thenReturn(new PageImpl<>(mockComments));
     when(commentMapper.mapCommentsToList(mockComments)).thenReturn(expectedCommentDTOs);
 
-    List<CommentDTO> result = commentService.getCommentsByUser(userId, 0, 10);
+    List<CommentDTO> result = commentService.getCommentsByUser(userId, null, 0, 10);
 
     assertNotNull(result);
     assertEquals(expectedCommentDTOs, result);
@@ -519,7 +582,8 @@ public class CommentServiceTest {
 
     UserNotFoundException exception =
         assertThrows(
-            UserNotFoundException.class, () -> commentService.getCommentsByUser(userId, 0, 10));
+            UserNotFoundException.class,
+            () -> commentService.getCommentsByUser(userId, null, 0, 10));
 
     assertNotNull(exception);
     verify(userRepository).existsById(userId);

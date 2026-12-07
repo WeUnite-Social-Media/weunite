@@ -5,6 +5,7 @@ import '../../../../core/widgets/async_state_view.dart';
 import '../../../search/presentation/widgets/home_search_bar.dart';
 import '../../domain/entities/post.dart';
 import '../cubit/feed_cubit.dart';
+import '../navigation/open_post_detail.dart';
 import '../widgets/comments_sheet.dart';
 import '../widgets/create_post_sheet.dart';
 import '../widgets/post_card.dart';
@@ -48,20 +49,39 @@ class _FeedScreenState extends State<FeedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<FeedCubit, FeedState>(
-      listenWhen: (previous, current) =>
-          previous.actionErrorMessage != current.actionErrorMessage &&
-          current.actionErrorMessage != null,
-      listener: (context, state) {
-        final message = state.actionErrorMessage;
-        if (message == null) {
-          return;
-        }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
-        context.read<FeedCubit>().dismissActionError();
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<FeedCubit, FeedState>(
+          listenWhen: (previous, current) =>
+              previous.actionErrorMessage != current.actionErrorMessage &&
+              current.actionErrorMessage != null,
+          listener: (context, state) {
+            final message = state.actionErrorMessage;
+            if (message == null) {
+              return;
+            }
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(message)),
+            );
+            context.read<FeedCubit>().dismissActionError();
+          },
+        ),
+        // A page that doesn't fill the viewport can't be scrolled, so
+        // `_onScroll` would never ask for the next one: once the new posts
+        // are laid out, check again (extentAfter is 0 when nothing scrolls).
+        // Stops by itself when `hasMore` turns false or a load fails.
+        BlocListener<FeedCubit, FeedState>(
+          listenWhen: (previous, current) =>
+              previous.posts.length != current.posts.length,
+          listener: (context, state) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                _onScroll();
+              }
+            });
+          },
+        ),
+      ],
       child: Scaffold(
         body: Column(
           children: [
@@ -163,6 +183,7 @@ class _FeedPostItem extends StatelessWidget {
                 postId: post.id,
               ),
           onComments: () => showCommentsSheet(context, postId: post.id),
+          onOpen: () => openPostDetail(context, post.id),
         );
       },
     );

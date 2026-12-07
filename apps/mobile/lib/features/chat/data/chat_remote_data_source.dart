@@ -48,6 +48,34 @@ class ChatRemoteDataSource {
     }
   }
 
+  /// `GET /conversations/messages/search/{userId}?query=` — the API caps
+  /// the result at 10 messages, across every conversation of [userId].
+  Future<List<MessageDto>> searchMessages({
+    required int userId,
+    required String query,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(
+        '/conversations/messages/search/$userId',
+        queryParameters: {'query': query},
+      );
+      return decodeJsonList(response.data, MessageDto.fromJson);
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
+  /// `GET /users/{userId}/status` (`UserStatusController`). Not wrapped in
+  /// `ResponseDTO`.
+  Future<UserStatusDto> getUserStatus(int userId) async {
+    try {
+      final response = await _dio.get<Object?>('/users/$userId/status');
+      return UserStatusDto.fromJson(asJsonObject(response.data));
+    } catch (error, stackTrace) {
+      throw mapDioError(error, stackTrace);
+    }
+  }
+
   /// `PUT /conversations/{id}/read/{userId}` — marks the messages the peer
   /// sent in that conversation as read.
   Future<void> markAsRead({
@@ -65,8 +93,8 @@ class ChatRemoteDataSource {
   /// returns its URL. It does not create the message: the caller still sends
   /// it over STOMP, with that URL as the content. [contentType] types the
   /// multipart part correctly (Cloudinary rejects `application/octet-stream`
-  /// uploads); pass [imageMediaTypeFor] for an image and [audioMediaTypeFor]
-  /// for a recorded audio message.
+  /// uploads); pass [imageMediaTypeFor] for an image, [audioMediaTypeFor]
+  /// for a recorded audio message and [documentMediaTypeFor] for a document.
   Future<String> uploadAttachment({
     required int conversationId,
     required int senderId,

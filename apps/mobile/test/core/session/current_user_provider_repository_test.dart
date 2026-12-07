@@ -164,6 +164,10 @@ class _FakeCurrentUserProvider implements CurrentUserProvider {
 }
 
 class _FakeChatRealtimeClient implements ChatRealtimeClient {
+  @override
+  Stream<UserStatusEvent> subscribeUserStatus(int userId) =>
+      const Stream.empty();
+
   int? lastSenderId;
   int? lastConversationId;
   String? lastContent;
