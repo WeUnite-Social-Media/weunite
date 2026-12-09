@@ -30,7 +30,7 @@ export const createOpportunitySchema = z.object({
     ),
   location: z.string().min(1, "Localizacao e obrigatoria."),
   dateEnd: z
-    .date({ required_error: "Data de termino e obrigatoria." })
+    .date({ error: "Data de termino e obrigatoria." })
     .refine(isDateOnOrAfterToday, "Data de termino nao pode estar no passado."),
   skills: z
     .array(z.string().min(1, "Habilidade nao pode ser vazia"))

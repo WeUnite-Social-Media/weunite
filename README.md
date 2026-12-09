@@ -51,6 +51,28 @@ Main local URLs:
 - API: `http://localhost:8080/api`
 - PostgreSQL: `localhost:5432`
 
+## Windows Desktop App
+
+Build the portable desktop executable from the repository root:
+
+```powershell
+pnpm install
+pnpm desktop:build
+```
+
+After the build, open `apps/desktop/release/WeUnite-1.0.0-Windows.exe`. It runs
+in its own window, so you do not need to open a browser or enter a localhost URL.
+Docker Desktop is required; the app attempts to start it if its engine is
+stopped. On first launch, select the repository's `.env` if the app does not
+find it automatically. The file is read locally and is not bundled into the
+executable.
+
+The first startup downloads the PostgreSQL image and builds the API; allow up to
+20 minutes after Docker is ready. Later startups should be faster. The database
+persists in a local Docker volume. Email verification and image uploads still
+require working SMTP and Cloudinary settings. For details and troubleshooting,
+see the [Windows Desktop App Guide](apps/desktop/README.md).
+
 ## Main Commands
 
 - `corepack pnpm dev`: start web and API locally.
@@ -63,6 +85,7 @@ Main local URLs:
 - `corepack pnpm dev:docker`: start web, API, and PostgreSQL in Docker.
 - `corepack pnpm dev:docker:db`: start only PostgreSQL in Docker.
 - `corepack pnpm dev:docker:down`: stop the default Docker development stack.
+- `corepack pnpm desktop:build`: build the portable Windows desktop executable.
 - `corepack pnpm lint`: run lint checks.
 - `corepack pnpm typecheck`: run type checks.
 - `corepack pnpm test`: run tests.
@@ -70,6 +93,7 @@ Main local URLs:
 - `corepack pnpm check`: run lint, typecheck, test, and build.
 
 For every Docker combination, environment details, and troubleshooting notes, see [Docker Development Guide](docs/docker.md).
+For the local Windows desktop app, prerequisites, and security details, see [Desktop App Guide](apps/desktop/README.md).
 
 ## Environment
 

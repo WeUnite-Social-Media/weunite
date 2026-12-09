@@ -15,6 +15,7 @@ dist
 dist-ssr
 build
 *.tsbuildinfo
+/apps/desktop/release/
 
 # Java / Maven
 target/

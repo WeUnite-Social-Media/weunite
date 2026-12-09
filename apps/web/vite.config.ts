@@ -5,6 +5,12 @@ import path from "path";
 import tailwindcss from "@tailwindcss/vite";
 
 const repoRoot = path.resolve(__dirname, "../..");
+const desktopBuild = process.env.WEUNITE_DESKTOP_BUILD === "true";
+const desktopPublicVariables = [
+  "VITE_API_URL",
+  "VITE_WS_URL",
+  "VITE_MEDIA_URL",
+] as const;
 
 function parseEnvFile(filePath: string) {
   if (!fs.existsSync(filePath)) {
@@ -63,10 +69,23 @@ export default defineConfig({
   },
   define: {
     global: "globalThis",
+    ...(desktopBuild
+      ? Object.fromEntries(
+          desktopPublicVariables.map((key) => [
+            `import.meta.env.${key}`,
+            JSON.stringify(process.env[key] ?? ""),
+          ]),
+        )
+      : {}),
   },
+  ...(desktopBuild
+    ? {
+        envPrefix: [] as string[],
+      }
+    : {}),
   server: {
     port: 3000,
-    host: true,
+    host: "localhost",
     proxy: {
       "/api": {
         target: "http://localhost:8080",

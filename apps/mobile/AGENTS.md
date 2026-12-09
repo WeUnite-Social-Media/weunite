@@ -30,7 +30,7 @@ This package owns the Flutter mobile client in `apps/mobile`.
 
 - Keep the app frontend-only; backend domain behavior must stay in `apps/api`.
 - Read API contracts from `apps/api` and mirror existing web client requests before adding mobile endpoints.
-- Configure API hosts with `--dart-define=WEUNITE_API_URL=...`; do not assume Vite proxy behavior.
+- Configure API hosts with `--dart-define=WEUNITE_API_URL=...`; do not assume Vite proxy behavior. Debug builds may use loopback defaults, while profile/release builds require HTTPS API and WSS endpoints and never fall back to localhost.
 - Keep secure session state in `flutter_secure_storage`, not plain preferences.
 - Collection reads for posts, comments, opportunities, conversations, and messages return top-level JSON arrays; login (`AuthDTO`), user/profile reads, and follow counts use `ResponseDTO.data`.
 - Debug HTTP diagnostics live in `core/network/api_diagnostics.dart`. Log metadata and error types only, never credentials, headers, query values, or message bodies.

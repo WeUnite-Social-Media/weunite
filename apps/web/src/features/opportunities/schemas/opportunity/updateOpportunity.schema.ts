@@ -32,7 +32,7 @@ export const updateOpportunitySchema = z.object({
     .optional(),
   location: z.string().min(1, "Localizacao e obrigatoria.").optional(),
   dateEnd: z
-    .date({ required_error: "Data de termino e obrigatoria." })
+    .date({ error: "Data de termino e obrigatoria." })
     .optional()
     .refine(
       (value) => value === undefined || isDateOnOrAfterToday(value),

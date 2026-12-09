@@ -28,7 +28,19 @@ pnpm --filter @weunite/mobile build
 - `lib/features/*/domain`: entities, repository contracts, use cases.
 - `lib/features/*/presentation`: cubits, screens, and widgets.
 
-The API base URL defaults to `http://localhost:8080/api` and can be overridden with `WEUNITE_API_URL`.
+Debug builds default to `http://localhost:8080/api` and `http://localhost:8080/ws`. Profile and release builds require explicit HTTPS and WSS endpoints; they fail during startup if either URL is missing or insecure. Never put API credentials, tokens, or signing keys in `--dart-define`.
+
+## Windows desktop build
+
+With Flutter and the Windows desktop build tools installed, create the release bundle with the deployed API endpoints:
+
+```powershell
+flutter build windows --release `
+  --dart-define=WEUNITE_API_URL=https://api.example.com/api `
+  --dart-define=WEUNITE_WS_URL=wss://api.example.com/ws
+```
+
+Replace the example host with the real API host. The generated executable and its Flutter runtime files are in `build\windows\x64\runner\Release`; distribute the entire directory, not only the `.exe`. The local development command above remains available and continues to use localhost.
 
 ## Session expiration
 
@@ -64,14 +76,14 @@ Known gaps: there is no realtime read-receipt (the API only broadcasts `/topic/c
 
 `lib/app/router.dart` builds the app's single `GoRouter`, used by `MaterialApp.router` in `lib/app/app.dart`. Route map:
 
-| Route | Notes |
-| --- | --- |
-| `/splash` | Shown while `AuthCubit` is restoring the session (`status == checking`). |
-| `/login`, `/signup` | Unauthenticated screens. |
-| `/feed`, `/opportunities`, `/chat`, `/profile` | The four bottom-nav tabs, as branches of a `StatefulShellRoute.indexedStack`. Each branch keeps its own `Navigator` and screen state when switching tabs, same as the previous manual `IndexedStack`. |
-| `/chat/:conversationId` | Pushed full-screen. Resolves the id to a `Conversation` (`ChatRepository.getConversation`) before rendering `ConversationScreen`, so it also works as a cold-start deep link. |
-| `/profile/:userId` | Pushed full-screen. A read-only view of a third party's profile (`UserProfileCubit` + `UserProfileScreen`), separate from the session-scoped `ProfileCubit` used by the `/profile` tab, which only ever holds the signed-in user's own profile. |
-| `/posts/:postId` | Placeholder (`PostDetailScreen`). `GET /posts/get/{postId}` exists on the API but returns a different DTO shape (`ResponseDTO<PostDTO>`, with `likes`/`comments` lists) than the feed list; a real detail view is still pending. |
+| Route                                          | Notes                                                                                                                                                                                                                                           |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/splash`                                      | Shown while `AuthCubit` is restoring the session (`status == checking`).                                                                                                                                                                        |
+| `/login`, `/signup`                            | Unauthenticated screens.                                                                                                                                                                                                                        |
+| `/feed`, `/opportunities`, `/chat`, `/profile` | The four bottom-nav tabs, as branches of a `StatefulShellRoute.indexedStack`. Each branch keeps its own `Navigator` and screen state when switching tabs, same as the previous manual `IndexedStack`.                                           |
+| `/chat/:conversationId`                        | Pushed full-screen. Resolves the id to a `Conversation` (`ChatRepository.getConversation`) before rendering `ConversationScreen`, so it also works as a cold-start deep link.                                                                   |
+| `/profile/:userId`                             | Pushed full-screen. A read-only view of a third party's profile (`UserProfileCubit` + `UserProfileScreen`), separate from the session-scoped `ProfileCubit` used by the `/profile` tab, which only ever holds the signed-in user's own profile. |
+| `/posts/:postId`                               | Placeholder (`PostDetailScreen`). `GET /posts/get/{postId}` exists on the API but returns a different DTO shape (`ResponseDTO<PostDTO>`, with `likes`/`comments` lists) than the feed list; a real detail view is still pending.                |
 
 A top-level `redirect` reads `AuthCubit.state.status` and re-runs on every auth change via a `GoRouterRefreshStream` (adapts `AuthCubit.stream` into a `Listenable`): unauthenticated goes to `/login`, authenticated while on `/login`/`/signup`/`/splash` goes to `/feed`, and `checking` goes to `/splash`. The session-scoped `MultiBlocProvider` (`FeedCubit`, `OpportunitiesCubit`, `ChatCubit`, `ProfileCubit`, keyed by `ValueKey(user.id)`) is built inside the shell route's `builder`, so it exists only while authenticated, matching the scoping described above.
 

@@ -23,6 +23,7 @@
     "dev:docker:web-local-api": "docker compose --env-file .env -f infra/docker/compose.local-db.yml --profile web up --build web",
     "dev:docker:down": "docker compose --env-file .env -f infra/docker/compose.dev.yml down",
     "dev:docker:local-db:down": "docker compose --env-file .env -f infra/docker/compose.local-db.yml down",
+    "desktop:build": "pnpm --filter @weunite/desktop desktop:build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
@@ -36,7 +37,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^16.1.5",
     "prettier": "^3.6.2",
-    "turbo": "^2.5.2"
+    "turbo": "^2.9.14"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,json,css,md,yml,yaml}": "pnpm exec prettier --write"

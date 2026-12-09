@@ -1,0 +1,51 @@
+{
+  "name": "@weunite/desktop",
+  "private": true,
+  "version": "1.0.0",
+  "main": "main.cjs",
+  "scripts": {
+    "build:windows": "electron-builder --win portable",
+    "desktop:build": "node scripts/build.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.weunite.desktop",
+    "productName": "WeUnite",
+    "asar": true,
+    "npmRebuild": false,
+    "artifactName": "WeUnite-${version}-Windows.${ext}",
+    "files": [
+      "main.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../../apps/web/dist",
+        "to": "web"
+      },
+      {
+        "from": "../../apps/api",
+        "to": "api",
+        "filter": [
+          "Dockerfile",
+          "pom.xml",
+          "src/**"
+        ]
+      },
+      {
+        "from": "../../infra/docker/compose.desktop.yml",
+        "to": "compose.desktop.yml"
+      }
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "portable",
+      "requestedExecutionLevel": "asInvoker"
+    }
+  }
+}
