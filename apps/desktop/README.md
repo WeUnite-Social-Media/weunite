@@ -4,6 +4,19 @@ The Windows portable executable runs the existing web interface in an Electron
 window and starts the API and PostgreSQL locally through Docker Desktop. The
 normal web development mode remains available through `pnpm dev`.
 
+## Download
+
+Download `WeUnite-1.0.0-Windows.exe` from the
+[latest GitHub Release](https://github.com/WeUnite-Social-Media/weunite/releases/latest).
+To verify the downloaded file in PowerShell, run:
+
+```powershell
+Get-FileHash .\WeUnite-1.0.0-Windows.exe -Algorithm SHA256
+```
+
+The expected SHA-256 is
+`7376e7a66528fb2fd9b3c18ba0b4558613818f6366042bf218cd1fb1b6baae4e`.
+
 ## Build
 
 From the repository root, run:

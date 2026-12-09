@@ -53,6 +53,11 @@ Main local URLs:
 
 ## Windows Desktop App
 
+Download the prebuilt Windows executable from the
+[latest GitHub Release](https://github.com/WeUnite-Social-Media/weunite/releases/latest).
+Docker Desktop is required to run it; see the guide below for first-launch and
+configuration details.
+
 Build the portable desktop executable from the repository root:
 
 ```powershell
