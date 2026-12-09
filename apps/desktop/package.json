@@ -1,7 +1,7 @@
 {
   "name": "@weunite/desktop",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "main": "main.cjs",
   "scripts": {
     "build:windows": "electron-builder --win portable",
@@ -38,6 +38,10 @@
       {
         "from": "../../infra/docker/compose.desktop.yml",
         "to": "compose.desktop.yml"
+      },
+      {
+        "from": "../../apps/web/public/WeUP.ico",
+        "to": "WeUP.ico"
       }
     ],
     "directories": {
@@ -45,6 +49,7 @@
     },
     "win": {
       "target": "portable",
+      "icon": "../../apps/web/public/WeUP.ico",
       "requestedExecutionLevel": "asInvoker"
     }
   }

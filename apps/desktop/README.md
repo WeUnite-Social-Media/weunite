@@ -6,16 +6,16 @@ normal web development mode remains available through `pnpm dev`.
 
 ## Download
 
-Download `WeUnite-1.0.0-Windows.exe` from the
+Download `WeUnite-1.0.1-Windows.exe` from the
 [latest GitHub Release](https://github.com/WeUnite-Social-Media/weunite/releases/latest).
 To verify the downloaded file in PowerShell, run:
 
 ```powershell
-Get-FileHash .\WeUnite-1.0.0-Windows.exe -Algorithm SHA256
+Get-FileHash .\WeUnite-1.0.1-Windows.exe -Algorithm SHA256
 ```
 
 The expected SHA-256 is
-`7376e7a66528fb2fd9b3c18ba0b4558613818f6366042bf218cd1fb1b6baae4e`.
+`73cb72ddc5ee727703beb04f5f8d56dc3ce3b1c9c12ee080e815f0e7e7b30f13`.
 
 ## Build
 
@@ -26,13 +26,13 @@ pnpm install
 pnpm desktop:build
 ```
 
-The executable is written to `apps/desktop/release/WeUnite-1.0.0-Windows.exe`.
+The executable is written to `apps/desktop/release/WeUnite-1.0.1-Windows.exe`.
 It is a portable, unsigned executable; Windows may show its standard
 publisher-warning because code-signing certificates are not configured.
 
 ## Run
 
-Open `apps/desktop/release/WeUnite-1.0.0-Windows.exe` from File Explorer. The app
+Open `apps/desktop/release/WeUnite-1.0.1-Windows.exe` from File Explorer. The app
 opens in its own window; it uses loopback URLs internally and does not open a
 browser tab. Close the window to stop the local API and database containers.
 

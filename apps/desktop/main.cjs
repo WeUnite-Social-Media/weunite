@@ -36,6 +36,7 @@ function applicationPaths() {
       compose: path.join(process.resourcesPath, "compose.desktop.yml"),
       api: path.join(process.resourcesPath, "api"),
       web: path.join(process.resourcesPath, "web"),
+      icon: path.join(process.resourcesPath, "WeUP.ico"),
     };
   }
 
@@ -44,6 +45,7 @@ function applicationPaths() {
     compose: path.join(repoRoot, "infra", "docker", "compose.desktop.yml"),
     api: path.join(repoRoot, "apps", "api"),
     web: path.join(repoRoot, "apps", "web", "dist"),
+    icon: path.join(repoRoot, "apps", "web", "public", "WeUP.ico"),
   };
 }
 
@@ -449,6 +451,7 @@ function startStaticServer(webRoot) {
 }
 
 function createMainWindow() {
+  const { icon } = applicationPaths();
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -457,6 +460,7 @@ function createMainWindow() {
     show: false,
     autoHideMenuBar: true,
     title: "WeUnite",
+    icon,
     webPreferences: {
       allowRunningInsecureContent: false,
       contextIsolation: true,

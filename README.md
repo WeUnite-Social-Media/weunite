@@ -65,7 +65,7 @@ pnpm install
 pnpm desktop:build
 ```
 
-After the build, open `apps/desktop/release/WeUnite-1.0.0-Windows.exe`. It runs
+After the build, open `apps/desktop/release/WeUnite-1.0.1-Windows.exe`. It runs
 in its own window, so you do not need to open a browser or enter a localhost URL.
 Docker Desktop is required; the app attempts to start it if its engine is
 stopped. On first launch, select the repository's `.env` if the app does not
