@@ -25,6 +25,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { cn } from "@/shared/lib/utils";
+import type { OpportunityType } from "@/shared/types/opportunity.types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -37,11 +38,13 @@ import { SelectedSkills } from "./skill/SelectedSkills";
 interface CreateOpportunityProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  opportunityType?: OpportunityType;
 }
 
 export function CreateOpportunity({
   open,
   onOpenChange,
+  opportunityType = "TRYOUT",
 }: CreateOpportunityProps) {
   const form = useForm<z.infer<typeof createOpportunitySchema>>({
     resolver: zodResolver(createOpportunitySchema),
@@ -68,6 +71,7 @@ export function CreateOpportunity({
     const result = await createOpportunityMutation.mutateAsync({
       data: {
         ...values,
+        type: opportunityType,
         skills: values.skills.map((skillName, index) => ({
           id: index + 1,
           name: skillName,
@@ -83,6 +87,7 @@ export function CreateOpportunity({
   }
 
   const isSubmitting = createOpportunityMutation.isPending;
+  const isJobOpportunity = opportunityType === "JOB";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -91,7 +96,9 @@ export function CreateOpportunity({
         aria-describedby={undefined}
       >
         <DialogHeader className="pb-2">
-          <DialogTitle className="text-lg">Criar oportunidade</DialogTitle>
+          <DialogTitle className="text-lg">
+            {isJobOpportunity ? "Publicar vaga de emprego" : "Criar peneira"}
+          </DialogTitle>
         </DialogHeader>
 
         <form
@@ -109,7 +116,11 @@ export function CreateOpportunity({
                 <>
                   <Textarea
                     id="opportunity-title"
-                    placeholder="Ex: Oportunidade para lateral esquerdo"
+                    placeholder={
+                      isJobOpportunity
+                        ? "Ex: Analista de desempenho"
+                        : "Ex: Peneira Sub-17 para atacante"
+                    }
                     className={cn(
                       "min-h-[50px] resize-none text-sm",
                       fieldState.error &&
@@ -146,7 +157,8 @@ export function CreateOpportunity({
                     : "text-muted-foreground",
                 )}
               >
-                {descriptionLength}/{OPPORTUNITY_DESCRIPTION_MAX_LENGTH} caracteres
+                {descriptionLength}/{OPPORTUNITY_DESCRIPTION_MAX_LENGTH}{" "}
+                caracteres
                 {descriptionLength < OPPORTUNITY_DESCRIPTION_MIN_LENGTH
                   ? ` (mínimo ${OPPORTUNITY_DESCRIPTION_MIN_LENGTH})`
                   : ""}
@@ -159,7 +171,11 @@ export function CreateOpportunity({
                 <>
                   <Textarea
                     id="opportunity-description"
-                    placeholder="Descreva a oportunidade... (mínimo 10 caracteres)"
+                    placeholder={
+                      isJobOpportunity
+                        ? "Descreva a vaga e os requisitos..."
+                        : "Descreva a peneira e os requisitos..."
+                    }
                     className={cn(
                       "min-h-[80px] resize-none text-sm",
                       fieldState.error &&
@@ -215,8 +231,14 @@ export function CreateOpportunity({
           </div>
 
           <div className="grid gap-1">
-            <Label htmlFor="opportunity-dateEnd" className="text-xs font-medium">
-              Data limite <span className="text-destructive">*</span>
+            <Label
+              htmlFor="opportunity-dateEnd"
+              className="text-xs font-medium"
+            >
+              {isJobOpportunity
+                ? "Prazo para candidatura"
+                : "Data limite da peneira"}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <Controller
               name="dateEnd"
@@ -288,7 +310,9 @@ export function CreateOpportunity({
                       skills={field.value}
                       showRemove={true}
                       onRemoveSkill={(skill) => {
-                        const nextSkills = field.value.filter((item) => item !== skill);
+                        const nextSkills = field.value.filter(
+                          (item) => item !== skill,
+                        );
                         field.onChange(nextSkills);
                       }}
                       className="mt-2"
@@ -317,7 +341,11 @@ export function CreateOpportunity({
               disabled={isSubmitting}
               aria-busy={isSubmitting}
             >
-              {isSubmitting ? "Criando..." : "Criar"}
+              {isSubmitting
+                ? "Publicando..."
+                : isJobOpportunity
+                  ? "Publicar vaga"
+                  : "Criar peneira"}
             </Button>
           </DialogFooter>
         </form>

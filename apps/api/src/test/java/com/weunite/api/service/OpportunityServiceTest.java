@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.opportunities.domain.Opportunity;
+import com.weunite.api.opportunities.domain.OpportunityType;
 import com.weunite.api.opportunities.domain.Skill;
 import com.weunite.api.opportunities.dto.OpportunityDTO;
 import com.weunite.api.opportunities.dto.OpportunityRequestDTO;
@@ -36,6 +37,7 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -96,7 +98,9 @@ class OpportunityServiceTest {
 
     assertNotNull(result);
     assertEquals(expectedResponse, result);
-    verify(opportunityRepository).save(any(Opportunity.class));
+    ArgumentCaptor<Opportunity> opportunityCaptor = ArgumentCaptor.forClass(Opportunity.class);
+    verify(opportunityRepository).save(opportunityCaptor.capture());
+    assertEquals(OpportunityType.TRYOUT, opportunityCaptor.getValue().getType());
   }
 
   @Test
@@ -314,7 +318,8 @@ class OpportunityServiceTest {
             null,
             null);
 
-    when(opportunityRepository.findAllActiveForReadModelOrderedByCreationDate(any(Pageable.class)))
+    when(opportunityRepository.findAllActiveForReadModelOrderedByCreationDate(
+            eq(OpportunityType.TRYOUT), any(Pageable.class)))
         .thenReturn(new PageImpl<>(List.of(opportunity)));
     when(opportunityMapper.toOpportunityDTOList(List.of(opportunity))).thenReturn(List.of(dto));
 
@@ -322,6 +327,24 @@ class OpportunityServiceTest {
 
     assertEquals(List.of(dto), result);
     verify(opportunityRepository)
-        .findAllActiveForReadModelOrderedByCreationDate(any(Pageable.class));
+        .findAllActiveForReadModelOrderedByCreationDate(
+            eq(OpportunityType.TRYOUT), any(Pageable.class));
+  }
+
+  @Test
+  @DisplayName("Should return only job opportunities when the job type is requested")
+  void getJobOpportunitiesByType() {
+    when(opportunityRepository.findAllActiveForReadModelOrderedByCreationDate(
+            eq(OpportunityType.JOB), any(Pageable.class)))
+        .thenReturn(new PageImpl<>(List.of()));
+    when(opportunityMapper.toOpportunityDTOList(List.of())).thenReturn(List.of());
+
+    List<OpportunityDTO> result =
+        opportunityService.getOpportunities(0, 10, OpportunityType.JOB);
+
+    assertEquals(List.of(), result);
+    verify(opportunityRepository)
+        .findAllActiveForReadModelOrderedByCreationDate(
+            eq(OpportunityType.JOB), any(Pageable.class));
   }
 }

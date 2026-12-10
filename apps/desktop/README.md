@@ -26,13 +26,13 @@ pnpm install
 pnpm desktop:build
 ```
 
-The executable is written to `apps/desktop/release/WeUnite-1.0.1-Windows.exe`.
+The executable is written to `apps/desktop/release/WeUnite-1.0.2-Windows.exe`.
 It is a portable, unsigned executable; Windows may show its standard
 publisher-warning because code-signing certificates are not configured.
 
 ## Run
 
-Open `apps/desktop/release/WeUnite-1.0.1-Windows.exe` from File Explorer. The app
+Open `apps/desktop/release/WeUnite-1.0.2-Windows.exe` from File Explorer. The app
 opens in its own window; it uses loopback URLs internally and does not open a
 browser tab. Close the window to stop the local API and database containers.
 

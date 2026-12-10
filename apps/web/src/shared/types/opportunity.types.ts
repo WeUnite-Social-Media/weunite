@@ -1,5 +1,7 @@
 import type { User } from "./user.types";
 
+export type OpportunityType = "TRYOUT" | "JOB";
+
 export interface Skill {
   id: number;
   name: string;
@@ -21,6 +23,7 @@ export interface SavedOpportunity {
 }
 
 export interface CreateOpportunity {
+  type: OpportunityType;
   title: string;
   description: string;
   location: string;

@@ -55,6 +55,10 @@ public class Opportunity {
   @Column(length = 100, nullable = false)
   private String title;
 
+  @Enumerated(EnumType.STRING)
+  @Column(name = "opportunity_type", length = 20, nullable = false)
+  private OpportunityType type = OpportunityType.TRYOUT;
+
   @Column(length = 1000)
   private String description;
 

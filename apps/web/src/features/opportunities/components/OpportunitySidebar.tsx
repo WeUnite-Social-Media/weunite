@@ -4,8 +4,15 @@ import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { Button } from "@/shared/components/ui/button";
 import { Bookmark, Building2, Plus, UserCheck } from "lucide-react";
 import { CreateOpportunity } from "@/features/opportunities/components/CreateOpportunity";
+import type { OpportunityType } from "@/shared/types/opportunity.types";
 
-export function OpportunitySidebar() {
+interface OpportunitySidebarProps {
+  opportunityType?: OpportunityType;
+}
+
+export function OpportunitySidebar({
+  opportunityType = "TRYOUT",
+}: OpportunitySidebarProps) {
   const { isAuthenticated, user } = useAuthStore();
   const navigate = useNavigate();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -24,7 +31,7 @@ export function OpportunitySidebar() {
               className="h-12 w-full justify-center gap-2 bg-gradient-to-r from-third to-green-500 text-white shadow-md transition-all duration-300 hover:from-green-500 hover:to-emerald-500 hover:shadow-lg"
             >
               <Plus className="h-4 w-4" />
-              Criar oportunidade
+              {opportunityType === "JOB" ? "Publicar vaga" : "Criar peneira"}
             </Button>
 
             <Button
@@ -86,7 +93,11 @@ export function OpportunitySidebar() {
       </div>
 
       {user?.role === "company" ? (
-        <CreateOpportunity open={isCreateOpen} onOpenChange={setIsCreateOpen} />
+        <CreateOpportunity
+          open={isCreateOpen}
+          onOpenChange={setIsCreateOpen}
+          opportunityType={opportunityType}
+        />
       ) : null}
     </>
   );

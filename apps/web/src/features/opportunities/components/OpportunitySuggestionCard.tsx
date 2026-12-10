@@ -39,11 +39,11 @@ export default function CardSuggestionOpportunity({
   return (
     <>
       <Card
-        className="w-[18em] h-[15em] flex-shrink-0 flex flex-col cursor-pointer"
+        className="flex h-[15em] w-[18em] flex-shrink-0 cursor-pointer flex-col overflow-hidden"
         onClick={handleViewMore}
       >
-        <CardHeader className="pb-1">
-          <div className="flex items-center gap-2 mb-0.5">
+        <CardHeader className="min-w-0 overflow-hidden pb-1">
+          <div className="mb-0.5 flex min-w-0 items-center gap-2">
             <Avatar className="hover:cursor-pointer h-10 w-10">
               <AvatarImage
                 src={opportunity.company?.profileImg}
@@ -53,50 +53,50 @@ export default function CardSuggestionOpportunity({
                 {initials}
               </AvatarFallback>
             </Avatar>
-            <p className="text-xs text-white truncate font-medium">
+            <p className="min-w-0 truncate text-xs font-medium text-white">
               {opportunity.company?.name}
             </p>
           </div>
 
-          <CardTitle className="text-sidebar-foreground font-semibold text-sm line-clamp-2">
+          <CardTitle className="line-clamp-2 min-w-0 break-words text-sm font-semibold text-sidebar-foreground">
             {truncateText(opportunity.title, 30)}
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="flex-1 flex flex-col gap-2 pb-3">
+        <CardContent className="flex min-w-0 flex-1 flex-col gap-2 overflow-hidden pb-3">
           {/* Skills - Duas qualidades */}
-          <div className="flex items-center gap-1">
+          <div className="flex min-w-0 items-center gap-1 overflow-hidden">
             {opportunity.skills?.slice(0, 2).map((skill) => (
               <Badge
                 key={skill.id}
                 variant="secondary"
-                className="text-xs flex-shrink-0"
+                className="min-w-0 flex-1 shrink text-xs"
               >
-                {skill.name}
+                <span className="min-w-0 truncate">{skill.name}</span>
               </Badge>
             ))}
             {opportunity.skills && opportunity.skills.length > 2 && (
-              <span className="text-xs text-muted-foreground ml-1">
+              <span className="ml-1 shrink-0 text-xs text-muted-foreground">
                 +{opportunity.skills.length - 2}
               </span>
             )}
           </div>
 
           {/* Location */}
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
             <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
-            <span className="line-clamp-1">{opportunity.location}</span>
+            <span className="min-w-0 truncate">{opportunity.location}</span>
           </div>
 
           {/* Date and Candidates - Lado a lado padronizado */}
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground mt-auto pt-2">
-            <div className="flex items-center gap-1 flex-1">
+          <div className="mt-auto flex min-w-0 items-center justify-between gap-2 pt-2 text-xs text-muted-foreground">
+            <div className="flex min-w-0 flex-1 items-center gap-1">
               <Calendar className="h-3.5 w-3.5 flex-shrink-0" />
-              <span className="truncate">
+              <span className="min-w-0 truncate">
                 {new Date(opportunity.createdAt).toLocaleDateString()}
               </span>
             </div>
-            <div className="flex items-center gap-1 flex-1 justify-end">
+            <div className="flex shrink-0 items-center justify-end gap-1">
               <Users className="h-3.5 w-3.5 flex-shrink-0" />
               <span>{opportunity.subscribers?.length || 0}</span>
             </div>

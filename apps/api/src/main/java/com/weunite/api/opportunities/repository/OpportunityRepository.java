@@ -1,6 +1,7 @@
 package com.weunite.api.opportunities.repository;
 
 import com.weunite.api.opportunities.domain.Opportunity;
+import com.weunite.api.opportunities.domain.OpportunityType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -19,13 +20,15 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, Long> 
 
   @EntityGraph(attributePaths = {"company", "company.role", "skills", "subscribers"})
   @Query(
-      "SELECT o FROM Opportunity o WHERE o.deleted = false ORDER BY COALESCE(o.updatedAt, o.createdAt) DESC")
-  List<Opportunity> findAllActiveForReadModelOrderedByCreationDate();
+      "SELECT o FROM Opportunity o WHERE o.deleted = false AND o.type = :type ORDER BY COALESCE(o.updatedAt, o.createdAt) DESC")
+  List<Opportunity> findAllActiveForReadModelOrderedByCreationDate(
+      @Param("type") OpportunityType type);
 
   @EntityGraph(attributePaths = {"company", "company.role", "skills", "subscribers"})
   @Query(
-      "SELECT o FROM Opportunity o WHERE o.deleted = false ORDER BY COALESCE(o.updatedAt, o.createdAt) DESC")
-  Page<Opportunity> findAllActiveForReadModelOrderedByCreationDate(Pageable pageable);
+      "SELECT o FROM Opportunity o WHERE o.deleted = false AND o.type = :type ORDER BY COALESCE(o.updatedAt, o.createdAt) DESC")
+  Page<Opportunity> findAllActiveForReadModelOrderedByCreationDate(
+      @Param("type") OpportunityType type, Pageable pageable);
 
   @Query(
       "SELECT o FROM Opportunity o WHERE o.company.id = :companyId AND o.deleted = false ORDER BY COALESCE(o.updatedAt, o.createdAt) DESC")

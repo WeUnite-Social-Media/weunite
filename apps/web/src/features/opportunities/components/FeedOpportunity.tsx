@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Building2, Plus } from "lucide-react";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { useGetOpportunities } from "@/features/opportunities/state/useOpportunities";
-import type { Opportunity } from "@/shared/types/opportunity.types";
+import type {
+  Opportunity,
+  OpportunityType,
+} from "@/shared/types/opportunity.types";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useBreakpoints } from "@/shared/hooks/useBreakpoints";
@@ -53,9 +56,13 @@ function OpportunitySkeleton() {
   );
 }
 
-export default function FeedOpportunity() {
+interface FeedOpportunityProps {
+  type: OpportunityType;
+}
+
+export default function FeedOpportunity({ type }: FeedOpportunityProps) {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
-    useGetOpportunities();
+    useGetOpportunities(type);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const opportunities = data?.pages.flatMap((page) => page.data ?? []) ?? [];
   const [searchTerm, setSearchTerm] = useState("");
@@ -94,7 +101,9 @@ export default function FeedOpportunity() {
   if (isLoading) {
     return (
       <div className="flex w-full justify-center">
-        {!isMobile && !isTablet ? <OpportunitySidebar /> : null}
+        {!isMobile && !isTablet ? (
+          <OpportunitySidebar opportunityType={type} />
+        ) : null}
         <div className="flex w-full max-w-[600px] flex-col items-center">
           {Array.from({ length: 3 }).map((_, index) => (
             <OpportunitySkeleton key={index} />
@@ -113,18 +122,27 @@ export default function FeedOpportunity() {
               <OpportunitySearch
                 searchTerm={searchTerm}
                 onSearchChange={setSearchTerm}
+                placeholder={
+                  type === "JOB"
+                    ? "Buscar vagas de emprego..."
+                    : "Buscar peneiras..."
+                }
               />
-              <OpportunitySidebar />
+              <OpportunitySidebar opportunityType={type} />
             </div>
 
             <div className="flex min-h-[60vh] items-center justify-center">
               <div className="space-y-3 text-center">
                 <Building2 className="mx-auto mb-4 h-12 w-12 text-muted-foreground/50" />
                 <p className="text-lg font-medium text-muted-foreground">
-                  Nenhuma oportunidade disponível
+                  {type === "JOB"
+                    ? "Nenhuma vaga de emprego disponível"
+                    : "Nenhuma peneira disponível"}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Seja a primeira empresa a publicar uma oportunidade.
+                  {type === "JOB"
+                    ? "Seja a primeira empresa a publicar uma vaga."
+                    : "Seja o primeiro clube a publicar uma peneira."}
                 </p>
               </div>
             </div>
@@ -144,6 +162,7 @@ export default function FeedOpportunity() {
         <CreateOpportunity
           open={isCreateOpportunityOpen}
           onOpenChange={setIsCreateOpportunityOpen}
+          opportunityType={type}
         />
       </>
     );
@@ -157,9 +176,18 @@ export default function FeedOpportunity() {
             <OpportunitySearch
               searchTerm={searchTerm}
               onSearchChange={setSearchTerm}
+              placeholder={
+                type === "JOB"
+                  ? "Buscar vagas de emprego..."
+                  : "Buscar peneiras..."
+              }
             />
 
-            {isDesktop ? <OpportunitySidebar /> : <HorizontalMenuOpportunity />}
+            {isDesktop ? (
+              <OpportunitySidebar opportunityType={type} />
+            ) : (
+              <HorizontalMenuOpportunity />
+            )}
           </div>
 
           {!isSearching && opportunities.length > 0 ? (
@@ -200,6 +228,7 @@ export default function FeedOpportunity() {
       <CreateOpportunity
         open={isCreateOpportunityOpen}
         onOpenChange={setIsCreateOpportunityOpen}
+        opportunityType={type}
       />
     </>
   );

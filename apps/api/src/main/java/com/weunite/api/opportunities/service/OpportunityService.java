@@ -4,6 +4,7 @@ import com.weunite.api.common.exception.BusinessRuleException;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.opportunities.domain.Opportunity;
+import com.weunite.api.opportunities.domain.OpportunityType;
 import com.weunite.api.opportunities.domain.Skill;
 import com.weunite.api.opportunities.dto.OpportunityDTO;
 import com.weunite.api.opportunities.dto.OpportunityRequestDTO;
@@ -74,6 +75,8 @@ public class OpportunityService {
                       return newSkill;
                     })
                 .collect(Collectors.toSet()));
+    createdOpportunity.setType(
+        opportunityDTO.type() != null ? opportunityDTO.type() : OpportunityType.TRYOUT);
 
     opportunityRepository.save(createdOpportunity);
 
@@ -152,14 +155,22 @@ public class OpportunityService {
 
   @Transactional
   public List<OpportunityDTO> getOpportunities() {
-    return getOpportunities(0, 10);
+    return getOpportunities(0, 10, OpportunityType.TRYOUT);
   }
 
   @Transactional
   public List<OpportunityDTO> getOpportunities(int page, int size) {
+    return getOpportunities(page, size, OpportunityType.TRYOUT);
+  }
+
+  @Transactional
+  public List<OpportunityDTO> getOpportunities(int page, int size, OpportunityType type) {
     PageRequest pageable = pageRequest(page, size);
     List<Opportunity> opportunities =
-        opportunityRepository.findAllActiveForReadModelOrderedByCreationDate(pageable).getContent();
+        opportunityRepository
+            .findAllActiveForReadModelOrderedByCreationDate(
+                type != null ? type : OpportunityType.TRYOUT, pageable)
+            .getContent();
     return opportunityMapper.toOpportunityDTOList(opportunities);
   }
 

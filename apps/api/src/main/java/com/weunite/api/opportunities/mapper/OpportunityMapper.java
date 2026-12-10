@@ -20,6 +20,7 @@ public interface OpportunityMapper {
   @Mapping(target = "description", source = "description")
   @Mapping(target = "location", source = "location")
   @Mapping(target = "dateEnd", source = "dateEnd")
+  @Mapping(target = "type", source = "type")
   Opportunity toEntity(OpportunityDTO dto);
 
   @Mapping(target = "id", source = "opportunity.id", resultType = String.class)
@@ -27,6 +28,7 @@ public interface OpportunityMapper {
   @Mapping(target = "description", source = "opportunity.description")
   @Mapping(target = "location", source = "opportunity.location")
   @Mapping(target = "dateEnd", source = "opportunity.dateEnd")
+  @Mapping(target = "type", source = "opportunity.type")
   @Mapping(target = "createdAt", source = "opportunity.createdAt")
   @Mapping(target = "updatedAt", source = "opportunity.updatedAt")
   @Mapping(target = "skills", source = "opportunity.skills")

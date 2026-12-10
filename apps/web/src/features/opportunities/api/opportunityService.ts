@@ -1,6 +1,7 @@
 import type {
   CreateOpportunity,
   Opportunity,
+  OpportunityType,
   SavedOpportunity,
   Skill,
   Subscriber,
@@ -18,6 +19,7 @@ type ResponseWithData<T> = {
 interface GetOpportunitiesRequestParams {
   page?: number;
   size?: number;
+  type?: OpportunityType;
 }
 
 export const OPPORTUNITIES_PAGE_SIZE = 10;
@@ -54,6 +56,7 @@ export const createOpportunityRequest = async (
           location: data.location,
           dateEnd: formatOpportunityDateForApi(data.dateEnd),
           skills: data.skills,
+          type: data.type,
         }),
       ],
       {
@@ -186,10 +189,11 @@ export const getOpportunitiesCompanyRequest = async (
 export const getOpportunitiesRequest = async ({
   page = 0,
   size = OPPORTUNITIES_PAGE_SIZE,
+  type = "TRYOUT",
 }: GetOpportunitiesRequestParams = {}) => {
   try {
     const response = await axios.get("/opportunities/get", {
-      params: { page, size },
+      params: { page, size, type },
     });
     const opportunities = unwrapArrayResponse<Opportunity>(response.data);
 

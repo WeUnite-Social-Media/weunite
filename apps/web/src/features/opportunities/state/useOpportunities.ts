@@ -1,6 +1,7 @@
 import type {
   CreateOpportunity,
   Opportunity,
+  OpportunityType,
   UpdateOpportunity,
 } from "@/shared/types/opportunity.types";
 import {
@@ -160,10 +161,11 @@ export const useGetOpportunitiesCompany = (
   });
 };
 
-export const useGetOpportunities = () => {
+export const useGetOpportunities = (type: OpportunityType = "TRYOUT") => {
   return useInfiniteQuery({
-    queryKey: opportunityKeys.lists(),
-    queryFn: ({ pageParam }) => getOpportunitiesRequest({ page: pageParam }),
+    queryKey: opportunityKeys.list(`type=${type}`),
+    queryFn: ({ pageParam }) =>
+      getOpportunitiesRequest({ page: pageParam, type }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
       if (!lastPage.success || !lastPage.data) {

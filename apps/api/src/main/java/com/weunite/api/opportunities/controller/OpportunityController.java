@@ -2,6 +2,7 @@ package com.weunite.api.opportunities.controller;
 
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.security.service.AuthenticatedUserService;
+import com.weunite.api.opportunities.domain.OpportunityType;
 import com.weunite.api.opportunities.dto.OpportunityDTO;
 import com.weunite.api.opportunities.dto.OpportunityRequestDTO;
 import com.weunite.api.opportunities.service.OpportunityService;
@@ -60,8 +61,10 @@ public class OpportunityController {
 
   @GetMapping("/get")
   public ResponseEntity<List<OpportunityDTO>> getOpportunities(
-      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
-    List<OpportunityDTO> opportunities = opportunityService.getOpportunities(page, size);
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "10") int size,
+      @RequestParam(name = "type", defaultValue = "TRYOUT") OpportunityType type) {
+    List<OpportunityDTO> opportunities = opportunityService.getOpportunities(page, size, type);
     return ResponseEntity.status(HttpStatus.OK).body(opportunities);
   }
 
