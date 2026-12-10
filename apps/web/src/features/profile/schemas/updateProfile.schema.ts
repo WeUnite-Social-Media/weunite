@@ -12,6 +12,7 @@ export const updateProfileSchema = z.object({
   bio: z.string().max(500).optional(),
   media: z.instanceof(File).optional().nullable(),
   skills: z.array(z.string().min(1)).max(5).optional(),
+  profileMode: z.enum(["ATHLETE", "PROFESSIONAL"]).optional(),
   height: optionalDecimal,
   weight: optionalDecimal,
   footDomain: z.string().max(30).optional(),

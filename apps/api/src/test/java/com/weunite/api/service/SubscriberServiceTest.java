@@ -12,10 +12,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.weunite.api.common.exception.BusinessRuleException;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.notifications.domain.NotificationType;
 import com.weunite.api.notifications.service.NotificationService;
 import com.weunite.api.opportunities.domain.Opportunity;
+import com.weunite.api.opportunities.domain.OpportunityType;
 import com.weunite.api.opportunities.domain.Subscriber;
 import com.weunite.api.opportunities.dto.OpportunityDTO;
 import com.weunite.api.opportunities.dto.SubscriberDTO;
@@ -27,6 +29,7 @@ import com.weunite.api.opportunities.repository.SubscribersRepository;
 import com.weunite.api.opportunities.service.SubscribersService;
 import com.weunite.api.users.domain.Athlete;
 import com.weunite.api.users.domain.Company;
+import com.weunite.api.users.domain.ProfileMode;
 import com.weunite.api.users.dto.UserDTO;
 import com.weunite.api.users.exception.UserNotFoundException;
 import com.weunite.api.users.repository.AthleteRepository;
@@ -125,6 +128,86 @@ class SubscriberServiceTest {
             athleteId,
             opportunityId,
             null);
+  }
+
+  @Test
+  @DisplayName("Should allow professional subscription to a job")
+  void toggleSubscriberProfessionalCanApplyToJob() {
+    Long athleteId = 1L;
+    Long opportunityId = 1L;
+
+    Athlete athlete = new Athlete();
+    athlete.setId(athleteId);
+    athlete.setProfileMode(ProfileMode.PROFESSIONAL);
+
+    Company company = new Company();
+    company.setId(10L);
+
+    Opportunity opportunity = new Opportunity();
+    opportunity.setId(opportunityId);
+    opportunity.setType(OpportunityType.JOB);
+    opportunity.setDateEnd(LocalDate.now().plusDays(5));
+    opportunity.setCompany(company);
+
+    SubscriberDTO subscriberDTO =
+        new SubscriberDTO(1L, buildAthleteDTO(athlete), buildOpportunityDTO(opportunity));
+
+    when(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete));
+    when(opportunityRepository.findByIdAndDeletedFalse(opportunityId))
+        .thenReturn(Optional.of(opportunity));
+    when(subscribersRepository.findByAthleteAndOpportunity(athlete, opportunity))
+        .thenReturn(Optional.empty());
+    when(subscribersMapper.toSubscriberDTO(any(Subscriber.class))).thenReturn(subscriberDTO);
+    doCallRealMethod().when(subscribersMapper).toResponseDTO(anyString(), any(Subscriber.class));
+
+    var result = subscribersService.toggleSubscriber(athleteId, opportunityId);
+
+    assertEquals(subscriberDTO, result.data());
+    verify(subscribersRepository).save(any(Subscriber.class));
+  }
+
+  @Test
+  @DisplayName("Should reject professional subscription to a tryout")
+  void toggleSubscriberProfessionalCannotApplyToTryout() {
+    Athlete athlete = new Athlete();
+    athlete.setId(1L);
+    athlete.setProfileMode(ProfileMode.PROFESSIONAL);
+
+    Opportunity opportunity = new Opportunity();
+    opportunity.setId(1L);
+    opportunity.setDateEnd(LocalDate.now().plusDays(5));
+
+    when(athleteRepository.findById(1L)).thenReturn(Optional.of(athlete));
+    when(opportunityRepository.findByIdAndDeletedFalse(1L)).thenReturn(Optional.of(opportunity));
+    when(subscribersRepository.findByAthleteAndOpportunity(athlete, opportunity))
+        .thenReturn(Optional.empty());
+
+    assertThrows(BusinessRuleException.class, () -> subscribersService.toggleSubscriber(1L, 1L));
+
+    verify(subscribersRepository, never()).save(any(Subscriber.class));
+    verifyNoInteractions(notificationService);
+  }
+
+  @Test
+  @DisplayName("Should reject athlete subscription to a job")
+  void toggleSubscriberAthleteCannotApplyToJob() {
+    Athlete athlete = new Athlete();
+    athlete.setId(1L);
+
+    Opportunity opportunity = new Opportunity();
+    opportunity.setId(1L);
+    opportunity.setType(OpportunityType.JOB);
+    opportunity.setDateEnd(LocalDate.now().plusDays(5));
+
+    when(athleteRepository.findById(1L)).thenReturn(Optional.of(athlete));
+    when(opportunityRepository.findByIdAndDeletedFalse(1L)).thenReturn(Optional.of(opportunity));
+    when(subscribersRepository.findByAthleteAndOpportunity(athlete, opportunity))
+        .thenReturn(Optional.empty());
+
+    assertThrows(BusinessRuleException.class, () -> subscribersService.toggleSubscriber(1L, 1L));
+
+    verify(subscribersRepository, never()).save(any(Subscriber.class));
+    verifyNoInteractions(notificationService);
   }
 
   @Test

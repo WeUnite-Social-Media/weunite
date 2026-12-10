@@ -3,13 +3,19 @@ package com.weunite.api.users.mapper;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.weunite.api.opportunities.domain.Skill;
+import com.weunite.api.opportunities.dto.SkillDTO;
 import com.weunite.api.users.domain.Athlete;
 import com.weunite.api.users.domain.AthleteProfile;
 import com.weunite.api.users.domain.Company;
 import com.weunite.api.users.domain.CompanyProfile;
+import com.weunite.api.users.domain.ProfileMode;
+import com.weunite.api.users.dto.UserDTO;
 import com.weunite.api.users.service.AthleteProfileService;
 import com.weunite.api.users.service.CompanyProfileService;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -58,6 +64,28 @@ class UserMapperTest {
     assertNull(mapper.mapFootDomain(athlete));
     assertNull(mapper.mapPosition(athlete));
     assertNull(mapper.mapBirthDate(athlete));
+  }
+
+  @Test
+  @DisplayName("Should expose only the active profile skills and preserve both skill sets")
+  void mapActiveProfileModeAndSkills() {
+    Athlete athlete = new Athlete();
+    athlete.setProfileMode(ProfileMode.PROFESSIONAL);
+
+    Skill athleteSkill = new Skill("Drible");
+    athleteSkill.setId(1L);
+    Skill professionalSkill = new Skill("Scouting");
+    professionalSkill.setId(2L);
+    athlete.setSkills(Set.of(athleteSkill));
+    athlete.setProfessionalSkills(Set.of(professionalSkill));
+
+    UserDTO mapped = mapper.toUserDTO(athlete);
+
+    assertEquals(ProfileMode.PROFESSIONAL, mapped.profileMode());
+    assertEquals(List.of(new SkillDTO(2L, "Scouting")), mapped.skills());
+    assertEquals(List.of(new SkillDTO(1L, "Drible")), mapped.athleteSkills());
+    assertEquals(
+        List.of(new SkillDTO(2L, "Scouting")), mapped.professionalSkills());
   }
 
   @Test

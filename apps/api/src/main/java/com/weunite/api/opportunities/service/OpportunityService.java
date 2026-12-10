@@ -6,6 +6,7 @@ import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.opportunities.domain.Opportunity;
 import com.weunite.api.opportunities.domain.OpportunityType;
 import com.weunite.api.opportunities.domain.Skill;
+import com.weunite.api.opportunities.domain.SkillCategory;
 import com.weunite.api.opportunities.dto.OpportunityDTO;
 import com.weunite.api.opportunities.dto.OpportunityRequestDTO;
 import com.weunite.api.opportunities.exception.OpportunityNotFoundException;
@@ -54,6 +55,9 @@ public class OpportunityService {
       Long companyId, OpportunityRequestDTO opportunityDTO) {
     Company company = companyRepository.findById(companyId).orElseThrow(UserNotFoundException::new);
     validateOpportunityRequest(opportunityDTO);
+    OpportunityType type =
+        opportunityDTO.type() != null ? opportunityDTO.type() : OpportunityType.TRYOUT;
+    SkillCategory skillCategory = skillCategoryFor(type);
 
     Opportunity createdOpportunity =
         new Opportunity(
@@ -63,20 +67,9 @@ public class OpportunityService {
             opportunityDTO.location(),
             opportunityDTO.dateEnd(),
             opportunityDTO.skills().stream()
-                .map(
-                    skill -> {
-                      Skill existingSkill = skillRepository.findByName(skill.getName());
-                      if (existingSkill != null) {
-                        return existingSkill;
-                      }
-
-                      Skill newSkill = new Skill(skill.getName());
-                      skillRepository.save(newSkill);
-                      return newSkill;
-                    })
+                .map(skill -> resolveSkill(skill.getName(), skillCategory))
                 .collect(Collectors.toSet()));
-    createdOpportunity.setType(
-        opportunityDTO.type() != null ? opportunityDTO.type() : OpportunityType.TRYOUT);
+    createdOpportunity.setType(type);
 
     opportunityRepository.save(createdOpportunity);
 
@@ -109,11 +102,8 @@ public class OpportunityService {
         .skills()
         .forEach(
             skillDTO -> {
-              Skill skill = skillRepository.findByName(skillDTO.getName());
-              if (skill == null) {
-                skill = new Skill(skillDTO.getName());
-                skillRepository.save(skill);
-              }
+              Skill skill =
+                  resolveSkill(skillDTO.getName(), skillCategoryFor(existingOpportunity.getType()));
               existingOpportunity.addSkill(skill);
             });
 
@@ -209,5 +199,19 @@ public class OpportunityService {
     if (dateEnd.isBefore(LocalDate.now())) {
       throw new BusinessRuleException("A data de termino nao pode estar no passado");
     }
+  }
+
+  private Skill resolveSkill(String name, SkillCategory category) {
+    Skill skill = skillRepository.findByName(name);
+    if (skill == null) {
+      skill = new Skill(name);
+    }
+    skill.addCategory(category);
+    skillRepository.save(skill);
+    return skill;
+  }
+
+  private SkillCategory skillCategoryFor(OpportunityType type) {
+    return type == OpportunityType.JOB ? SkillCategory.PROFESSIONAL : SkillCategory.ATHLETE;
   }
 }

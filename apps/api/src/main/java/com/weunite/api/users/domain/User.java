@@ -9,6 +9,7 @@ import java.util.Set;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 @Setter
 @Getter
@@ -66,6 +67,11 @@ public class User {
 
   @Column(nullable = false)
   private Boolean isPrivate;
+
+  @Enumerated(EnumType.STRING)
+  @ColumnDefault("'ATHLETE'")
+  @Column(name = "profile_mode", nullable = false, length = 20)
+  private ProfileMode profileMode = ProfileMode.ATHLETE;
 
   @Column private String profileImg;
 

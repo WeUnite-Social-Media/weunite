@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/shared/components/ui/button";
@@ -42,6 +42,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/Select";
 import { Separator } from "@/shared/components/ui/separator";
+import type { ProfileMode } from "@/shared/types/user.types";
 
 interface EditProfileProps {
   isOpen?: boolean;
@@ -55,7 +56,11 @@ export default function EditProfile({
   const { user } = useAuthStore();
   const [preview, setPreview] = useState<string | null>(null);
   const editProfile = useUpdateProfile();
-  const isAthlete = user?.role === "athlete";
+  const isAthleteAccount = user?.role === "athlete";
+  const skillSelections = useRef<Record<ProfileMode, string[]>>({
+    ATHLETE: [],
+    PROFESSIONAL: [],
+  });
 
   const form = useForm<UpdateProfileForm>({
     resolver: zodResolver(updateProfileSchema),
@@ -65,6 +70,7 @@ export default function EditProfile({
       bio: user?.bio || "",
       media: null,
       skills: user?.skills?.map((skill) => skill.name) || [],
+      profileMode: user?.profileMode ?? "ATHLETE",
       height: user?.height ? String(user.height) : "",
       weight: user?.weight ? String(user.weight) : "",
       footDomain: user?.footDomain || undefined,
@@ -78,12 +84,24 @@ export default function EditProfile({
       return;
     }
 
+    const profileMode = user.profileMode ?? "ATHLETE";
+    const activeSkills = user.skills?.map((skill) => skill.name) || [];
+    skillSelections.current = {
+      ATHLETE:
+        user.athleteSkills?.map((skill) => skill.name) ??
+        (profileMode === "ATHLETE" ? activeSkills : []),
+      PROFESSIONAL:
+        user.professionalSkills?.map((skill) => skill.name) ??
+        (profileMode === "PROFESSIONAL" ? activeSkills : []),
+    };
+
     form.reset({
       name: user.name,
       username: user.username,
       bio: user.bio || "",
       media: null,
-      skills: user.skills?.map((skill) => skill.name) || [],
+      profileMode,
+      skills: skillSelections.current[profileMode],
       height: user.height ? String(user.height) : "",
       weight: user.weight ? String(user.weight) : "",
       footDomain: user.footDomain || undefined,
@@ -140,6 +158,7 @@ export default function EditProfile({
         footDomain: values.footDomain?.trim() || undefined,
         position: values.position?.trim() || undefined,
         birthDate: values.birthDate || undefined,
+        profileMode: values.profileMode,
       },
       username: user.username,
     });
@@ -150,14 +169,17 @@ export default function EditProfile({
     }
   }
 
+  const profileMode = form.watch("profileMode") ?? "ATHLETE";
+  const isAthleteMode = isAthleteAccount && profileMode === "ATHLETE";
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[30em] md:max-w-[42em] max-h-[90vh] overflow-y-auto scrollbar-thumb">
         <DialogHeader>
           <DialogTitle>Editar perfil</DialogTitle>
           <DialogDescription>
-            Atualize suas informacoes basicas e, se for atleta, complete suas
-            caracteristicas.
+            Atualize suas informacoes e escolha se deseja usar o perfil de
+            atleta ou profissional.
           </DialogDescription>
         </DialogHeader>
 
@@ -261,12 +283,59 @@ export default function EditProfile({
                 )}
               />
 
-              {isAthlete && (
+              {isAthleteAccount && (
                 <div className="space-y-4">
+                  <Controller
+                    name="profileMode"
+                    control={form.control}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Modo do perfil</FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={(value) => {
+                            if (
+                              value !== "ATHLETE" &&
+                              value !== "PROFESSIONAL"
+                            ) {
+                              return;
+                            }
+
+                            const nextMode: ProfileMode = value;
+                            const currentMode = field.value ?? "ATHLETE";
+                            skillSelections.current[currentMode] =
+                              form.getValues("skills") || [];
+                            field.onChange(nextMode);
+                            form.setValue(
+                              "skills",
+                              skillSelections.current[nextMode],
+                              { shouldDirty: true },
+                            );
+                          }}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione o modo" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="ATHLETE">Atleta</SelectItem>
+                            <SelectItem value="PROFESSIONAL">
+                              Profissional
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
                   <div className="flex items-center gap-2">
                     <Separator className="flex-1" />
                     <span className="text-sm font-medium text-muted-foreground">
-                      Informacoes do atleta
+                      {isAthleteMode
+                        ? "Informacoes do atleta"
+                        : "Perfil profissional"}
                     </span>
                     <Separator className="flex-1" />
                   </div>
@@ -276,12 +345,18 @@ export default function EditProfile({
                     control={form.control}
                     render={({ field }) => (
                       <FormItem className="grid gap-3">
-                        <FormLabel>Habilidades</FormLabel>
+                        <FormLabel>
+                          {isAthleteMode
+                            ? "Habilidades de atleta"
+                            : "Habilidades profissionais"}
+                        </FormLabel>
                         <FormControl>
                           <div className="space-y-3">
                             <CreateSkill
                               selectedSkills={field.value || []}
                               onSkillsChange={field.onChange}
+                              skillCategory={profileMode}
+                              skillContext="profile"
                             />
                             <SelectedSkills
                               skills={field.value || []}
@@ -301,112 +376,120 @@ export default function EditProfile({
                     )}
                   />
 
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <FormField
-                      control={form.control}
-                      name="height"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Altura (m)</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              step="0.01"
-                              placeholder="1.75"
-                              value={field.value ?? ""}
-                              onChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  {isAthleteMode ? (
+                    <>
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <FormField
+                          control={form.control}
+                          name="height"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Altura (m)</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  placeholder="1.75"
+                                  value={field.value ?? ""}
+                                  onChange={field.onChange}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-                    <FormField
-                      control={form.control}
-                      name="weight"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Peso (kg)</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              step="0.1"
-                              placeholder="70.5"
-                              value={field.value ?? ""}
-                              onChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                        <FormField
+                          control={form.control}
+                          name="weight"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Peso (kg)</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  step="0.1"
+                                  placeholder="70.5"
+                                  value={field.value ?? ""}
+                                  onChange={field.onChange}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
 
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <FormField
-                      control={form.control}
-                      name="footDomain"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Pe dominante</FormLabel>
-                          <Select
-                            value={field.value ?? undefined}
-                            onValueChange={field.onChange}
-                          >
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <FormField
+                          control={form.control}
+                          name="footDomain"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Pe dominante</FormLabel>
+                              <Select
+                                value={field.value ?? undefined}
+                                onValueChange={field.onChange}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Selecione" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="Direito">
+                                    Direito
+                                  </SelectItem>
+                                  <SelectItem value="Esquerdo">
+                                    Esquerdo
+                                  </SelectItem>
+                                  <SelectItem value="Ambos">Ambos</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="position"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Posicao</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="Ex: Atacante"
+                                  value={field.value ?? ""}
+                                  onChange={field.onChange}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="birthDate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Data de nascimento</FormLabel>
                             <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Selecione" />
-                              </SelectTrigger>
+                              <Input
+                                type="date"
+                                value={field.value ?? ""}
+                                onChange={field.onChange}
+                                max={new Date().toISOString().slice(0, 10)}
+                              />
                             </FormControl>
-                            <SelectContent>
-                              <SelectItem value="Direito">Direito</SelectItem>
-                              <SelectItem value="Esquerdo">Esquerdo</SelectItem>
-                              <SelectItem value="Ambos">Ambos</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="position"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Posicao</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Ex: Atacante"
-                              value={field.value ?? ""}
-                              onChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <FormField
-                    control={form.control}
-                    name="birthDate"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Data de nascimento</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="date"
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
-                            max={new Date().toISOString().slice(0, 10)}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </>
+                  ) : null}
                 </div>
               )}
             </div>

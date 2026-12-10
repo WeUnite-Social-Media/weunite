@@ -1,6 +1,7 @@
 package com.weunite.api.users.dto;
 
 import com.weunite.api.opportunities.dto.SkillDTO;
+import com.weunite.api.users.domain.ProfileMode;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
@@ -16,4 +17,31 @@ public record UpdateUserRequestDTO(
     String footDomain,
     String position,
     LocalDate birthDate,
-    List<SkillDTO> skills) {}
+    List<SkillDTO> skills,
+    ProfileMode profileMode) {
+
+  public UpdateUserRequestDTO(
+      String name,
+      String username,
+      String bio,
+      Boolean isPrivate,
+      Double height,
+      Double weight,
+      String footDomain,
+      String position,
+      LocalDate birthDate,
+      List<SkillDTO> skills) {
+    this(
+        name,
+        username,
+        bio,
+        isPrivate,
+        height,
+        weight,
+        footDomain,
+        position,
+        birthDate,
+        skills,
+        null);
+  }
+}

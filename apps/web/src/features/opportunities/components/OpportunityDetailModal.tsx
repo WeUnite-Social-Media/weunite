@@ -5,6 +5,7 @@ import {
   useToggleSubscriber,
 } from "@/features/opportunities/state/useOpportunities";
 import { isOpportunityExpired } from "@/features/opportunities/utils/opportunityDates";
+import { isProfileModeCompatibleWithOpportunity } from "@/features/opportunities/utils/opportunityAccess";
 import {
   Avatar,
   AvatarFallback,
@@ -53,6 +54,10 @@ export default function OpportunityDetailModal({
 
   const isOwner = opportunity.company?.id === user?.id;
   const isAthlete = user?.role === "athlete";
+  const canApplyToOpportunity = isProfileModeCompatibleWithOpportunity(
+    user?.profileMode,
+    opportunity.type,
+  );
   const subscribersCount =
     opportunity.subscribersCount ?? opportunity.subscribers?.length ?? 0;
   const companyName =
@@ -70,7 +75,12 @@ export default function OpportunityDetailModal({
   const isSubscriptionClosed = !isSubscribed && isExpired;
 
   const handleToggleSubscribe = () => {
-    if (!user?.id || !isAthlete || toggleSubscriber.isPending) {
+    if (
+      !user?.id ||
+      !isAthlete ||
+      (!canApplyToOpportunity && !isSubscribed) ||
+      toggleSubscriber.isPending
+    ) {
       return;
     }
 
@@ -196,7 +206,7 @@ export default function OpportunityDetailModal({
         </div>
       ) : null}
 
-      {!isOwner && isAthlete ? (
+      {!isOwner && isAthlete && (canApplyToOpportunity || isSubscribed) ? (
         <div className="pt-2">
           <Button
             onClick={handleToggleSubscribe}

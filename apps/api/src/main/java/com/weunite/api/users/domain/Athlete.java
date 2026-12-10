@@ -33,6 +33,13 @@ public class Athlete extends User {
       inverseJoinColumns = @JoinColumn(name = "skill_id"))
   private Set<Skill> skills = new HashSet<>();
 
+  @ManyToMany
+  @JoinTable(
+      name = "user_professional_skills",
+      joinColumns = @JoinColumn(name = "user_id"),
+      inverseJoinColumns = @JoinColumn(name = "skill_id"))
+  private Set<Skill> professionalSkills = new HashSet<>();
+
   @OneToMany(mappedBy = "athlete", fetch = FetchType.LAZY)
   private Set<Subscriber> subscriptions = new HashSet<>();
 
@@ -91,6 +98,10 @@ public class Athlete extends User {
 
   public void setSkills(Set<Skill> skills) {
     this.skills = skills;
+  }
+
+  public void setProfessionalSkills(Set<Skill> professionalSkills) {
+    this.professionalSkills = professionalSkills;
   }
 
   public void setSubscriptions(Set<Subscriber> subscriptions) {

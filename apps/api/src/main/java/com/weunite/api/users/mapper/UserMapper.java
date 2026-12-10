@@ -5,6 +5,7 @@ import com.weunite.api.opportunities.domain.Skill;
 import com.weunite.api.opportunities.dto.SkillDTO;
 import com.weunite.api.users.domain.Athlete;
 import com.weunite.api.users.domain.Company;
+import com.weunite.api.users.domain.ProfileMode;
 import com.weunite.api.users.domain.Role;
 import com.weunite.api.users.domain.User;
 import com.weunite.api.users.dto.CreateUserRequestDTO;
@@ -46,6 +47,7 @@ public abstract class UserMapper {
   @Mapping(target = "name", source = "user.name")
   @Mapping(target = "username", source = "user.username")
   @Mapping(target = "role", expression = "java(mapPrimaryRole(user))")
+  @Mapping(target = "profileMode", expression = "java(mapProfileMode(user))")
   @Mapping(target = "bio", source = "user.bio")
   @Mapping(target = "email", source = "user.email")
   @Mapping(target = "profileImg", source = "user.profileImg")
@@ -60,6 +62,8 @@ public abstract class UserMapper {
   @Mapping(target = "position", expression = "java(mapPosition(user))")
   @Mapping(target = "birthDate", expression = "java(mapBirthDate(user))")
   @Mapping(target = "skills", expression = "java(mapSkills(user))")
+  @Mapping(target = "athleteSkills", expression = "java(mapAthleteSkills(user))")
+  @Mapping(target = "professionalSkills", expression = "java(mapProfessionalSkills(user))")
   public abstract UserDTO toUserDTO(User user);
 
   public abstract List<UserDTO> toUserDTOList(List<User> users);
@@ -117,7 +121,23 @@ public abstract class UserMapper {
       return List.of();
     }
 
-    return toSkillDTOList(athlete.getSkills());
+    return athlete.getProfileMode() == ProfileMode.PROFESSIONAL
+        ? toSkillDTOList(athlete.getProfessionalSkills())
+        : toSkillDTOList(athlete.getSkills());
+  }
+
+  public List<SkillDTO> mapAthleteSkills(User user) {
+    return user instanceof Athlete athlete ? toSkillDTOList(athlete.getSkills()) : List.of();
+  }
+
+  public List<SkillDTO> mapProfessionalSkills(User user) {
+    return user instanceof Athlete athlete
+        ? toSkillDTOList(athlete.getProfessionalSkills())
+        : List.of();
+  }
+
+  public ProfileMode mapProfileMode(User user) {
+    return user instanceof Athlete athlete ? athlete.getProfileMode() : null;
   }
 
   public List<SkillDTO> toSkillDTOList(Set<Skill> skills) {

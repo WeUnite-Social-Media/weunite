@@ -23,7 +23,10 @@ interface AboutProfileProps {
 }
 
 export default function AboutProfile({ user }: AboutProfileProps) {
-  const isAthlete = user?.role === "athlete";
+  const isAthlete =
+    user?.role === "athlete" && user.profileMode !== "PROFESSIONAL";
+  const isProfessional =
+    user?.role === "athlete" && user.profileMode === "PROFESSIONAL";
   const isCompany = user?.role === "company";
   const age =
     user?.birthDate && !Number.isNaN(Date.parse(user.birthDate))
@@ -42,6 +45,12 @@ export default function AboutProfile({ user }: AboutProfileProps) {
         <div className="text-sm leading-relaxed text-muted-foreground">
           {user?.bio || "Nenhuma descricao informada."}
         </div>
+
+        {isAthlete || isProfessional ? (
+          <Badge variant="outline">
+            {isProfessional ? "Perfil profissional" : "Perfil de atleta"}
+          </Badge>
+        ) : null}
 
         {isAthlete && (
           <>
@@ -104,7 +113,9 @@ export default function AboutProfile({ user }: AboutProfileProps) {
             <Separator />
             <div className="space-y-4">
               <h3 className="text-sm font-medium text-foreground">
-                Habilidades
+                {isProfessional
+                  ? "Habilidades profissionais"
+                  : "Habilidades de atleta"}
               </h3>
 
               <div className="flex flex-wrap gap-2">

@@ -25,6 +25,7 @@ import {
   useToggleSubscriber,
 } from "@/features/opportunities/state/useOpportunities";
 import { isOpportunityExpired } from "@/features/opportunities/utils/opportunityDates";
+import { isProfileModeCompatibleWithOpportunity } from "@/features/opportunities/utils/opportunityAccess";
 import { useBreakpoints } from "@/shared/hooks/useBreakpoints";
 import { getTimeAgo } from "@/shared/hooks/useGetTimeAgo";
 import { getInitials } from "@/shared/utils/getInitials";
@@ -53,6 +54,10 @@ export function OpportunityDescription({
   const companyInitials = getInitials(companyName);
   const isOwner = opportunity.company?.id === user?.id;
   const isAthlete = user?.role === "athlete";
+  const canApplyToOpportunity = isProfileModeCompatibleWithOpportunity(
+    user?.profileMode,
+    opportunity.type,
+  );
   const subscribersCount =
     opportunity.subscribersCount ?? opportunity.subscribers?.length ?? 0;
 
@@ -76,7 +81,12 @@ export function OpportunityDescription({
   );
 
   const handleApply = () => {
-    if (!user?.id || !isAthlete || toggleSubscriber.isPending) {
+    if (
+      !user?.id ||
+      !isAthlete ||
+      (!canApplyToOpportunity && !isSubscribed) ||
+      toggleSubscriber.isPending
+    ) {
       return;
     }
 
@@ -184,7 +194,9 @@ export function OpportunityDescription({
               </div>
             </div>
 
-            {!isOwner && isAthlete ? (
+            {!isOwner &&
+            isAthlete &&
+            (canApplyToOpportunity || isSubscribed) ? (
               <div className="w-full max-w-[45em] border-t pt-4">
                 <Button
                   onClick={handleApply}
@@ -285,7 +297,9 @@ export function OpportunityDescription({
               </div>
             </div>
 
-            {!isOwner && isAthlete ? (
+            {!isOwner &&
+            isAthlete &&
+            (canApplyToOpportunity || isSubscribed) ? (
               <div className="border-t p-6">
                 <Button
                   onClick={handleApply}

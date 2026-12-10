@@ -2,6 +2,7 @@ package com.weunite.api.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -12,11 +13,13 @@ import com.weunite.api.opportunities.dto.SkillDTO;
 import com.weunite.api.opportunities.repository.SkillRepository;
 import com.weunite.api.users.domain.Athlete;
 import com.weunite.api.users.domain.AthleteProfile;
+import com.weunite.api.users.domain.ProfileMode;
 import com.weunite.api.users.dto.UpdateUserRequestDTO;
 import com.weunite.api.users.repository.AthleteProfileRepository;
 import com.weunite.api.users.service.AthleteProfileService;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -101,6 +104,46 @@ class AthleteProfileServiceTest {
     verify(skillRepository).findByName("Balance");
     verify(skillRepository, never()).findByName(" ");
     verify(athleteProfileRepository).save(any(AthleteProfile.class));
+  }
+
+  @Test
+  @DisplayName("Should keep professional and athlete skills separate when changing profile mode")
+  void updateProfessionalProfileSkillsSeparately() {
+    Athlete athlete = new Athlete();
+    Skill athleteSkill = new Skill("Drible");
+    athlete.setSkills(Set.of(athleteSkill));
+
+    when(skillRepository.findByName("Scouting")).thenReturn(null);
+    when(skillRepository.save(any(Skill.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    UpdateUserRequestDTO requestDTO =
+        new UpdateUserRequestDTO(
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            List.of(new SkillDTO(null, "Scouting")),
+            ProfileMode.PROFESSIONAL);
+
+    athleteProfileService.applyProfileUpdates(athlete, requestDTO);
+
+    assertEquals(ProfileMode.PROFESSIONAL, athlete.getProfileMode());
+    assertEquals(Set.of(athleteSkill), athlete.getSkills());
+    assertEquals("Scouting", athlete.getProfessionalSkills().iterator().next().getName());
+    assertTrue(
+        athlete
+            .getProfessionalSkills()
+            .iterator()
+            .next()
+            .getCategories()
+            .contains(com.weunite.api.opportunities.domain.SkillCategory.PROFESSIONAL));
+    verify(athleteProfileRepository, never()).save(any(AthleteProfile.class));
   }
 
   @Test

@@ -2,6 +2,7 @@ package com.weunite.api.opportunities.service;
 
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.opportunities.domain.Skill;
+import com.weunite.api.opportunities.domain.SkillCategory;
 import com.weunite.api.opportunities.dto.SkillDTO;
 import com.weunite.api.opportunities.dto.SkillRequestDTO;
 import com.weunite.api.opportunities.exception.SkillAlreadyExistsException;
@@ -49,6 +50,14 @@ public class SkillService {
     List<Skill> skills = skillRepository.findAll(Sort.by(Sort.Direction.ASC, "name"));
 
     return skillMapper.toSkillDTOList(skills);
+  }
+
+  public List<SkillDTO> getAllSkills(SkillCategory category) {
+    if (category == null) {
+      return getAllSkills();
+    }
+
+    return skillMapper.toSkillDTOList(skillRepository.findAllByCategory(category));
   }
 
   public List<SkillDTO> getSkillsAthlete(String username) {

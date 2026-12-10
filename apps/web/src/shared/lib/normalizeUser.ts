@@ -23,18 +23,21 @@ export const normalizeUser = (user?: UserLike | null): User | null => {
     return null;
   }
 
-  const skills = (user.skills ?? []).flatMap((skill, index) => {
-    if (!skill?.name) {
-      return [];
-    }
+  const normalizeSkills = (skills?: Array<Partial<UserSkill>> | null) =>
+    (skills ?? []).flatMap((skill, index) => {
+      if (!skill?.name) {
+        return [];
+      }
 
-    return [
-      {
-        id: Number(skill.id ?? index + 1),
-        name: skill.name,
-      },
-    ];
-  });
+      return [
+        {
+          id: Number(skill.id ?? index + 1),
+          name: skill.name,
+        },
+      ];
+    });
+
+  const skills = normalizeSkills(user.skills);
 
   return {
     ...user,
@@ -43,6 +46,12 @@ export const normalizeUser = (user?: UserLike | null): User | null => {
     username: user.username ?? "",
     email: user.email ?? "",
     role: normalizeRole(user.role),
+    profileMode:
+      user.profileMode === "PROFESSIONAL"
+        ? "PROFESSIONAL"
+        : user.profileMode === "ATHLETE"
+          ? "ATHLETE"
+          : undefined,
     bio: user.bio ?? undefined,
     isPrivate: Boolean(user.isPrivate),
     profileImg: user.profileImg ?? undefined,
@@ -56,5 +65,11 @@ export const normalizeUser = (user?: UserLike | null): User | null => {
     position: user.position ?? undefined,
     birthDate: user.birthDate ?? undefined,
     skills,
+    athleteSkills: user.athleteSkills
+      ? normalizeSkills(user.athleteSkills)
+      : undefined,
+    professionalSkills: user.professionalSkills
+      ? normalizeSkills(user.professionalSkills)
+      : undefined,
   };
 };

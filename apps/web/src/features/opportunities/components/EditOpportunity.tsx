@@ -170,7 +170,8 @@ export function EditOpportunity({
                     : "text-muted-foreground",
                 )}
               >
-                {descriptionLength}/{OPPORTUNITY_DESCRIPTION_MAX_LENGTH} caracteres
+                {descriptionLength}/{OPPORTUNITY_DESCRIPTION_MAX_LENGTH}{" "}
+                caracteres
                 {descriptionLength < OPPORTUNITY_DESCRIPTION_MIN_LENGTH
                   ? ` (mínimo ${OPPORTUNITY_DESCRIPTION_MIN_LENGTH})`
                   : ""}
@@ -239,7 +240,10 @@ export function EditOpportunity({
           </div>
 
           <div className="grid gap-1">
-            <Label htmlFor="opportunity-dateEnd" className="text-xs font-medium">
+            <Label
+              htmlFor="opportunity-dateEnd"
+              className="text-xs font-medium"
+            >
               Data limite <span className="text-destructive">*</span>
             </Label>
             <Controller
@@ -311,6 +315,9 @@ export function EditOpportunity({
                   <CreateSkill
                     selectedSkills={field.value || []}
                     onSkillsChange={field.onChange}
+                    skillCategory={
+                      opportunity?.type === "JOB" ? "PROFESSIONAL" : "ATHLETE"
+                    }
                   />
                   {(field.value?.length || 0) > 0 ? (
                     <SelectedSkills

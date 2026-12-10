@@ -304,6 +304,9 @@ export function CreateOpportunity({
                   <CreateSkill
                     selectedSkills={field.value}
                     onSkillsChange={field.onChange}
+                    skillCategory={
+                      opportunityType === "JOB" ? "PROFESSIONAL" : "ATHLETE"
+                    }
                   />
                   {field.value.length > 0 ? (
                     <SelectedSkills

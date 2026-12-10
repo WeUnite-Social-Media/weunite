@@ -7,6 +7,7 @@ import type {
   Subscriber,
   UpdateOpportunity,
 } from "@/shared/types/opportunity.types";
+import type { ProfileMode } from "@/shared/types/user.types";
 import { formatOpportunityDateForApi } from "@/features/opportunities/utils/opportunityDates";
 import { instance as axios } from "@/shared/api/http";
 import { AxiosError } from "axios";
@@ -237,9 +238,11 @@ export const getOpportunityRequest = async (opportunityId: number) => {
   }
 };
 
-export const getAvailableSkillsRequest = async () => {
+export const getAvailableSkillsRequest = async (category?: ProfileMode) => {
   try {
-    const response = await axios.get("/opportunities/skills");
+    const response = await axios.get("/opportunities/skills", {
+      params: category ? { category } : undefined,
+    });
     return {
       success: true,
       data: unwrapArrayResponse<Skill>(response.data),

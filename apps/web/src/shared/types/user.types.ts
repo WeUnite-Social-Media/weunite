@@ -1,4 +1,5 @@
 export type UserRole = "athlete" | "company" | "admin" | "basic";
+export type ProfileMode = "ATHLETE" | "PROFESSIONAL";
 
 export interface UserSkill {
   id: number;
@@ -12,6 +13,7 @@ export interface User {
   email: string;
   password?: string;
   role: UserRole;
+  profileMode?: ProfileMode;
   isAdmin?: boolean;
   cnpj?: string;
   bio?: string;
@@ -26,6 +28,8 @@ export interface User {
   position?: string;
   birthDate?: string;
   skills?: UserSkill[];
+  athleteSkills?: UserSkill[];
+  professionalSkills?: UserSkill[];
 }
 
 export interface GetUserByUsername {
@@ -46,4 +50,5 @@ export interface UpdateUser {
   position?: string;
   birthDate?: string;
   skills?: UserSkill[];
+  profileMode?: ProfileMode;
 }

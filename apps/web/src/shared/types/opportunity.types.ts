@@ -45,6 +45,7 @@ export interface Opportunity {
   title: string;
   description: string;
   location: string;
+  type?: OpportunityType;
   dateEnd: Date | string;
   skills?: Skill[];
   subscribers?: Subscriber[];

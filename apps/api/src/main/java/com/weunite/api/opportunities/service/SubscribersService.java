@@ -1,10 +1,12 @@
 package com.weunite.api.opportunities.service;
 
+import com.weunite.api.common.exception.BusinessRuleException;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.notifications.domain.NotificationType;
 import com.weunite.api.notifications.service.NotificationService;
 import com.weunite.api.opportunities.domain.Opportunity;
+import com.weunite.api.opportunities.domain.OpportunityType;
 import com.weunite.api.opportunities.domain.Subscriber;
 import com.weunite.api.opportunities.dto.SubscriberDTO;
 import com.weunite.api.opportunities.exception.OpportunityExpiredException;
@@ -13,6 +15,7 @@ import com.weunite.api.opportunities.mapper.SubscribersMapper;
 import com.weunite.api.opportunities.repository.OpportunityRepository;
 import com.weunite.api.opportunities.repository.SubscribersRepository;
 import com.weunite.api.users.domain.Athlete;
+import com.weunite.api.users.domain.ProfileMode;
 import com.weunite.api.users.exception.UserNotFoundException;
 import com.weunite.api.users.repository.AthleteRepository;
 import java.time.LocalDate;
@@ -52,6 +55,7 @@ public class SubscribersService {
         subscribersRepository.findByAthleteAndOpportunity(athlete, opportunity).orElse(null);
 
     if (existingSubscriber == null) {
+      validateProfileMode(athlete, opportunity);
       ensureOpportunityAcceptsSubscriptions(opportunity);
 
       Subscriber newSubscriber = new Subscriber(athlete, opportunity);
@@ -129,6 +133,20 @@ public class SubscribersService {
   private void ensureOpportunityAcceptsSubscriptions(Opportunity opportunity) {
     if (opportunity.getDateEnd() != null && opportunity.getDateEnd().isBefore(LocalDate.now())) {
       throw new OpportunityExpiredException();
+    }
+  }
+
+  private void validateProfileMode(Athlete athlete, Opportunity opportunity) {
+    boolean canApply =
+        athlete.getProfileMode() == ProfileMode.ATHLETE
+            ? opportunity.getType() == OpportunityType.TRYOUT
+            : opportunity.getType() == OpportunityType.JOB;
+
+    if (!canApply) {
+      throw new BusinessRuleException(
+          athlete.getProfileMode() == ProfileMode.ATHLETE
+              ? "O modo atleta permite candidaturas apenas para peneiras."
+              : "O modo profissional permite candidaturas apenas para vagas de emprego.");
     }
   }
 

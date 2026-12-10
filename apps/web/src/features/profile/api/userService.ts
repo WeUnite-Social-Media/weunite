@@ -21,6 +21,7 @@ export const updateUser = async (data: UpdateUser, username: string) => {
           position: data.position,
           birthDate: data.birthDate,
           skills: data.skills,
+          profileMode: data.profileMode,
         }),
       ],
       {

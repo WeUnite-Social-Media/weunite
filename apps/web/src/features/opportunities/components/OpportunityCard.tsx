@@ -10,6 +10,7 @@ import {
   useToggleSubscriber,
 } from "@/features/opportunities/state/useOpportunities";
 import { isOpportunityExpired } from "@/features/opportunities/utils/opportunityDates";
+import { isProfileModeCompatibleWithOpportunity } from "@/features/opportunities/utils/opportunityAccess";
 import { OpportunityDescription } from "./DescriptionOpportunity";
 import { EditOpportunity } from "./EditOpportunity";
 import {
@@ -94,6 +95,10 @@ export default function OpportunityCard({ opportunity }: OpportunityCardProps) {
 
   const isOwner = opportunity.company?.id === user?.id;
   const isAthlete = user?.role === "athlete";
+  const canApplyToOpportunity = isProfileModeCompatibleWithOpportunity(
+    user?.profileMode,
+    opportunity.type,
+  );
   const subscribersCount =
     opportunity.subscribersCount ?? opportunity.subscribers?.length ?? 0;
 
@@ -151,6 +156,7 @@ export default function OpportunityCard({ opportunity }: OpportunityCardProps) {
     if (
       !user?.id ||
       !isAthlete ||
+      (!canApplyToOpportunity && !isSubscribed) ||
       toggleSubscriber.isPending ||
       isSubscriptionClosed
     ) {
@@ -374,7 +380,9 @@ export default function OpportunityCard({ opportunity }: OpportunityCardProps) {
         <CardFooter className="mt-[-15px] flex flex-col">
           <div className="flex w-full items-center justify-between">
             <CardAction className="flex items-center gap-3">
-              {!isOwner && isAthlete ? (
+              {!isOwner &&
+              isAthlete &&
+              (canApplyToOpportunity || isSubscribed) ? (
                 <Button
                   size="sm"
                   variant={subscribeButtonVariant}

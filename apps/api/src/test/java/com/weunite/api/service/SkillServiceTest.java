@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.weunite.api.opportunities.domain.Skill;
+import com.weunite.api.opportunities.domain.SkillCategory;
 import com.weunite.api.opportunities.dto.SkillDTO;
 import com.weunite.api.opportunities.mapper.SkillMapper;
 import com.weunite.api.opportunities.repository.SkillRepository;
@@ -45,5 +46,20 @@ class SkillServiceTest {
     assertEquals("Finalizacao", result.get(0).name());
     verify(skillRepository).findAll(Sort.by(Sort.Direction.ASC, "name"));
     verify(skillMapper).toSkillDTOList(skills);
+  }
+
+  @Test
+  @DisplayName("Should return skills filtered by profile category")
+  void getAllSkillsFiltersByCategory() {
+    List<Skill> skills = List.of(new Skill("Scouting"));
+    List<SkillDTO> mappedSkills = List.of(new SkillDTO(1L, "Scouting"));
+
+    when(skillRepository.findAllByCategory(SkillCategory.PROFESSIONAL)).thenReturn(skills);
+    when(skillMapper.toSkillDTOList(skills)).thenReturn(mappedSkills);
+
+    List<SkillDTO> result = skillService.getAllSkills(SkillCategory.PROFESSIONAL);
+
+    assertEquals(mappedSkills, result);
+    verify(skillRepository).findAllByCategory(SkillCategory.PROFESSIONAL);
   }
 }

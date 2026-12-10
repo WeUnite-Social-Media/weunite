@@ -51,6 +51,14 @@ Main local URLs:
 - API: `http://localhost:8080/api`
 - PostgreSQL: `localhost:5432`
 
+## Athlete and Professional Profiles
+
+Personal accounts can switch between athlete and professional modes from
+**Edit profile**. Each mode keeps its own skills, and the active mode determines
+which skills appear on the profile. Athlete mode can apply to tryouts;
+professional mode can apply to employment opportunities. Club and company
+accounts remain separate.
+
 ## Windows Desktop App
 
 Download the prebuilt Windows executable from the

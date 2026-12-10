@@ -1,10 +1,12 @@
 package com.weunite.api.users.service;
 
 import com.weunite.api.opportunities.domain.Skill;
+import com.weunite.api.opportunities.domain.SkillCategory;
 import com.weunite.api.opportunities.dto.SkillDTO;
 import com.weunite.api.opportunities.repository.SkillRepository;
 import com.weunite.api.users.domain.Athlete;
 import com.weunite.api.users.domain.AthleteProfile;
+import com.weunite.api.users.domain.ProfileMode;
 import com.weunite.api.users.dto.UpdateUserRequestDTO;
 import com.weunite.api.users.repository.AthleteProfileRepository;
 import java.time.LocalDate;
@@ -25,17 +27,28 @@ public class AthleteProfileService {
   }
 
   public void applyProfileUpdates(Athlete athlete, UpdateUserRequestDTO requestDTO) {
-    athlete.setHeight(requestDTO.height());
-    athlete.setWeight(requestDTO.weight());
-    athlete.setFootDomain(blankToNull(requestDTO.footDomain()));
-    athlete.setPosition(blankToNull(requestDTO.position()));
-    athlete.setBirthDate(requestDTO.birthDate());
+    ProfileMode profileMode =
+        requestDTO.profileMode() != null ? requestDTO.profileMode() : athlete.getProfileMode();
+    athlete.setProfileMode(profileMode);
 
-    if (requestDTO.skills() != null) {
-      athlete.setSkills(resolveSkills(requestDTO.skills()));
+    if (profileMode == ProfileMode.ATHLETE) {
+      athlete.setHeight(requestDTO.height());
+      athlete.setWeight(requestDTO.weight());
+      athlete.setFootDomain(blankToNull(requestDTO.footDomain()));
+      athlete.setPosition(blankToNull(requestDTO.position()));
+      athlete.setBirthDate(requestDTO.birthDate());
+
+      if (requestDTO.skills() != null) {
+        athlete.setSkills(resolveSkills(requestDTO.skills(), SkillCategory.ATHLETE));
+      }
+
+      athleteProfileRepository.save(athlete.ensureProfile());
+      return;
     }
 
-    athleteProfileRepository.save(athlete.ensureProfile());
+    if (requestDTO.skills() != null) {
+      athlete.setProfessionalSkills(resolveSkills(requestDTO.skills(), SkillCategory.PROFESSIONAL));
+    }
   }
 
   public Double resolveHeight(Athlete athlete) {
@@ -63,7 +76,8 @@ public class AthleteProfileService {
     return profile != null ? profile.getBirthDate() : null;
   }
 
-  private LinkedHashSet<Skill> resolveSkills(List<SkillDTO> requestedSkills) {
+  private LinkedHashSet<Skill> resolveSkills(
+      List<SkillDTO> requestedSkills, SkillCategory category) {
     LinkedHashSet<Skill> resolvedSkills = new LinkedHashSet<>();
 
     for (SkillDTO requestedSkill : requestedSkills) {
@@ -74,11 +88,14 @@ public class AthleteProfileService {
 
       Skill existingSkill = skillRepository.findByName(skillName);
       if (existingSkill != null) {
+        existingSkill.addCategory(category);
         resolvedSkills.add(existingSkill);
         continue;
       }
 
-      resolvedSkills.add(skillRepository.save(new Skill(skillName)));
+      Skill newSkill = new Skill(skillName);
+      newSkill.addCategory(category);
+      resolvedSkills.add(skillRepository.save(newSkill));
     }
 
     return resolvedSkills;

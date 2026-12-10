@@ -14,11 +14,14 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Loader2, Plus, Search, X } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import type { Skill } from "@/shared/types/opportunity.types";
+import type { ProfileMode } from "@/shared/types/user.types";
 import { getAvailableSkillsRequest } from "@/features/opportunities/api/opportunityService";
 
 interface CreateSkillProps {
   selectedSkills: string[];
   onSkillsChange: (skills: string[]) => void;
+  skillCategory?: ProfileMode;
+  skillContext?: "profile" | "opportunity";
 }
 
 const SKILLS_PER_PAGE = 10;
@@ -26,6 +29,8 @@ const SKILLS_PER_PAGE = 10;
 export default function CreateSkill({
   selectedSkills,
   onSkillsChange,
+  skillCategory = "ATHLETE",
+  skillContext = "opportunity",
 }: CreateSkillProps) {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -47,7 +52,7 @@ export default function CreateSkill({
       setIsLoading(true);
       setLoadError(null);
 
-      const response = await getAvailableSkillsRequest();
+      const response = await getAvailableSkillsRequest(skillCategory);
 
       if (!isMounted) {
         return;
@@ -69,7 +74,7 @@ export default function CreateSkill({
     return () => {
       isMounted = false;
     };
-  }, [open]);
+  }, [open, skillCategory]);
 
   const filteredSkills = useMemo(
     () =>
@@ -187,7 +192,9 @@ export default function CreateSkill({
         <DialogHeader>
           <DialogTitle>Selecionar Habilidades</DialogTitle>
           <p className="text-sm text-muted-foreground">
-            Selecione ate 5 habilidades para esta oportunidade
+            {skillContext === "profile"
+              ? `Selecione ate 5 habilidades de ${skillCategory === "ATHLETE" ? "atleta" : "profissional"} para o seu perfil`
+              : `Selecione ate 5 habilidades para esta ${skillCategory === "ATHLETE" ? "peneira" : "vaga de emprego"}`}
           </p>
         </DialogHeader>
 

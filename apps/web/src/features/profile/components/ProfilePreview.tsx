@@ -103,7 +103,11 @@ export default function ProfilePreview({
   }
 
   const initials = getInitials(athlete.name || athlete.username || "Atleta");
-  const age = calculateAge(athlete.birthDate);
+  const isProfessional =
+    athlete.role === "athlete" && athlete.profileMode === "PROFESSIONAL";
+  const isAthlete =
+    athlete.role === "athlete" && athlete.profileMode !== "PROFESSIONAL";
+  const age = isAthlete ? calculateAge(athlete.birthDate) : null;
   const hasSkills = Boolean(athlete.skills?.length);
 
   return (
@@ -126,6 +130,9 @@ export default function ProfilePreview({
               <p className="truncate text-sm text-muted-foreground">
                 @{athlete.username}
               </p>
+              <Badge variant="outline" className="mt-1">
+                {isProfessional ? "Perfil profissional" : "Perfil de atleta"}
+              </Badge>
             </div>
           </div>
         </DialogHeader>
@@ -137,46 +144,50 @@ export default function ProfilePreview({
 
           <Separator />
 
-          <div className="space-y-3">
-            <h3 className="text-sm font-medium text-foreground">
-              Caracteristicas
-            </h3>
+          {isAthlete ? (
+            <div className="space-y-3">
+              <h3 className="text-sm font-medium text-foreground">
+                Caracteristicas
+              </h3>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <PreviewInfoItem
-                icon={<Calendar className="h-4 w-4" />}
-                label="Idade"
-                value={age !== null ? `${age} anos` : "N/A"}
-              />
-              <PreviewInfoItem
-                icon={<Target className="h-4 w-4" />}
-                label="Posicao"
-                value={athlete.position || "N/A"}
-              />
-              <PreviewInfoItem
-                icon={<Footprints className="h-4 w-4" />}
-                label="Pe dominante"
-                value={athlete.footDomain || "N/A"}
-              />
-              <PreviewInfoItem
-                icon={<Ruler className="h-4 w-4" />}
-                label="Altura"
-                value={athlete.height ? `${athlete.height}m` : "N/A"}
-              />
-              <PreviewInfoItem
-                icon={<Weight className="h-4 w-4" />}
-                label="Peso"
-                value={athlete.weight ? `${athlete.weight}kg` : "N/A"}
-              />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <PreviewInfoItem
+                  icon={<Calendar className="h-4 w-4" />}
+                  label="Idade"
+                  value={age !== null ? `${age} anos` : "N/A"}
+                />
+                <PreviewInfoItem
+                  icon={<Target className="h-4 w-4" />}
+                  label="Posicao"
+                  value={athlete.position || "N/A"}
+                />
+                <PreviewInfoItem
+                  icon={<Footprints className="h-4 w-4" />}
+                  label="Pe dominante"
+                  value={athlete.footDomain || "N/A"}
+                />
+                <PreviewInfoItem
+                  icon={<Ruler className="h-4 w-4" />}
+                  label="Altura"
+                  value={athlete.height ? `${athlete.height}m` : "N/A"}
+                />
+                <PreviewInfoItem
+                  icon={<Weight className="h-4 w-4" />}
+                  label="Peso"
+                  value={athlete.weight ? `${athlete.weight}kg` : "N/A"}
+                />
+              </div>
             </div>
-          </div>
+          ) : null}
 
           {hasSkills ? (
             <>
               <Separator />
               <div className="space-y-3">
                 <h3 className="text-sm font-medium text-foreground">
-                  Habilidades
+                  {isProfessional
+                    ? "Habilidades profissionais"
+                    : "Habilidades de atleta"}
                 </h3>
 
                 <div className="flex flex-wrap gap-2">

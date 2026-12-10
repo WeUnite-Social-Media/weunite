@@ -25,9 +25,22 @@ public class Skill {
   @Column(unique = true, nullable = false)
   private String name;
 
+  @ElementCollection
+  @CollectionTable(name = "skill_categories", joinColumns = @JoinColumn(name = "skill_id"))
+  @Column(name = "category", nullable = false, length = 20)
+  @Enumerated(EnumType.STRING)
+  private Set<SkillCategory> categories = new HashSet<>();
+
   @ManyToMany(mappedBy = "skills")
   private Set<Opportunity> opportunities = new HashSet<>();
 
   @ManyToMany(mappedBy = "skills")
   private Set<Athlete> athlete = new HashSet<>();
+
+  @ManyToMany(mappedBy = "professionalSkills")
+  private Set<Athlete> professionalAthletes = new HashSet<>();
+
+  public void addCategory(SkillCategory category) {
+    categories.add(category);
+  }
 }
