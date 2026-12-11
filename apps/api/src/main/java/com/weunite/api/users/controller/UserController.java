@@ -29,15 +29,17 @@ public class UserController {
   }
 
   @GetMapping("/username/{username}")
-  public ResponseEntity<ResponseDTO<UserDTO>> getUser(@PathVariable String username) {
+  public ResponseEntity<ResponseDTO<UserDTO>> getUser(
+      @AuthenticationPrincipal Jwt jwt, @PathVariable String username) {
     ResponseDTO<UserDTO> userDTO = userService.getUser(username);
-    return ResponseEntity.ok(userDTO);
+    return ResponseEntity.ok(hidePrivateFields(jwt, userDTO));
   }
 
   @GetMapping("/id/{id}")
-  public ResponseEntity<ResponseDTO<UserDTO>> getUserById(@PathVariable Long id) {
+  public ResponseEntity<ResponseDTO<UserDTO>> getUserById(
+      @AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
     ResponseDTO<UserDTO> userDTO = userService.getUser(id);
-    return ResponseEntity.ok(userDTO);
+    return ResponseEntity.ok(hidePrivateFields(jwt, userDTO));
   }
 
   @DeleteMapping("/delete/{username}")
@@ -70,8 +72,55 @@ public class UserController {
   }
 
   @GetMapping("/search")
-  public ResponseEntity<ResponseDTO<List<UserDTO>>> searchUsers(@RequestParam String query) {
+  public ResponseEntity<ResponseDTO<List<UserDTO>>> searchUsers(
+      @AuthenticationPrincipal Jwt jwt, @RequestParam String query) {
     ResponseDTO<List<UserDTO>> response = userService.searchUsers(query);
-    return ResponseEntity.ok(response);
+    if (response == null || response.data() == null) {
+      return ResponseEntity.ok(response);
+    }
+
+    Long viewerId = authenticatedUserService.getUserIdOrNull(jwt);
+    List<UserDTO> users = response.data().stream().map(user -> forViewer(viewerId, user)).toList();
+    return ResponseEntity.ok(new ResponseDTO<>(response.message(), users));
+  }
+
+  // These lookups are public, so only the account owner gets the e-mail address back. The field
+  // stays in the payload (as an empty string) because the mobile client requires it.
+  private ResponseDTO<UserDTO> hidePrivateFields(Jwt jwt, ResponseDTO<UserDTO> response) {
+    if (response == null || response.data() == null) {
+      return response;
+    }
+
+    Long viewerId = authenticatedUserService.getUserIdOrNull(jwt);
+    return new ResponseDTO<>(response.message(), forViewer(viewerId, response.data()));
+  }
+
+  private static UserDTO forViewer(Long viewerId, UserDTO user) {
+    if (viewerId != null && String.valueOf(viewerId).equals(user.id())) {
+      return user;
+    }
+
+    return new UserDTO(
+        user.id(),
+        user.name(),
+        user.username(),
+        user.role(),
+        user.profileMode(),
+        user.bio(),
+        "",
+        user.profileImg(),
+        user.bannerImg(),
+        user.isPrivate(),
+        user.createdAt(),
+        user.updatedAt(),
+        user.cnpj(),
+        user.height(),
+        user.weight(),
+        user.footDomain(),
+        user.position(),
+        user.birthDate(),
+        user.skills(),
+        user.athleteSkills(),
+        user.professionalSkills());
   }
 }
