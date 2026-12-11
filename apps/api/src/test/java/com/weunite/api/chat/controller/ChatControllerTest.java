@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.weunite.api.chat.domain.Message;
 import com.weunite.api.chat.dto.MarkMessagesAsReadRequestDTO;
 import com.weunite.api.chat.dto.SendMessageRequestDTO;
+import com.weunite.api.chat.repository.ConversationRepository;
 import com.weunite.api.chat.service.MessageService;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.security.service.AuthenticatedUserService;
@@ -39,6 +40,7 @@ class ChatControllerTest {
   @Mock private SimpMessagingTemplate messagingTemplate;
   @Mock private AuthenticatedUserService authenticatedUserService;
   @Mock private CloudinaryService cloudinaryService;
+  @Mock private ConversationRepository conversationRepository;
 
   @InjectMocks private ChatController chatController;
 
@@ -50,6 +52,7 @@ class ChatControllerTest {
         new MockMultipartFile("file", "photo.png", "image/png", "image-content".getBytes());
 
     when(authenticatedUserService.requireMatchingUserId(jwt, 5L)).thenReturn(5L);
+    when(conversationRepository.isParticipant(11L, 5L)).thenReturn(true);
     when(cloudinaryService.uploadChatAttachment(file, 11L, 5L))
         .thenReturn("https://cdn.example/chat/photo.png");
 
@@ -69,6 +72,7 @@ class ChatControllerTest {
     MockMultipartFile file = new MockMultipartFile("file", "empty.txt", "text/plain", new byte[0]);
 
     when(authenticatedUserService.requireMatchingUserId(jwt, 5L)).thenReturn(5L);
+    when(conversationRepository.isParticipant(11L, 5L)).thenReturn(true);
 
     ResponseEntity<?> response = chatController.uploadFile(jwt, file, 11L, 5L);
 
@@ -82,6 +86,7 @@ class ChatControllerTest {
   void uploadFileRejectsDisallowedTypes() {
     Jwt jwt = mock(Jwt.class);
     when(authenticatedUserService.requireMatchingUserId(jwt, 5L)).thenReturn(5L);
+    when(conversationRepository.isParticipant(11L, 5L)).thenReturn(true);
 
     MockMultipartFile svg =
         new MockMultipartFile("file", "x.svg", "image/svg+xml", "<svg onload=a()/>".getBytes());
@@ -95,6 +100,23 @@ class ChatControllerTest {
       assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
       assertEquals(Map.of("error", "Tipo de arquivo nao permitido"), response.getBody());
     }
+    verifyNoInteractions(cloudinaryService);
+  }
+
+  @Test
+  @DisplayName("Should reject chat uploads to conversations the sender is not part of")
+  void uploadFileRejectsNonParticipants() {
+    Jwt jwt = mock(Jwt.class);
+    MockMultipartFile file =
+        new MockMultipartFile("file", "photo.png", "image/png", "image-content".getBytes());
+
+    when(authenticatedUserService.requireMatchingUserId(jwt, 5L)).thenReturn(5L);
+    when(conversationRepository.isParticipant(11L, 5L)).thenReturn(false);
+
+    ResponseEntity<?> response = chatController.uploadFile(jwt, file, 11L, 5L);
+
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    assertEquals(Map.of("error", "Voce nao participa desta conversa"), response.getBody());
     verifyNoInteractions(cloudinaryService);
   }
 

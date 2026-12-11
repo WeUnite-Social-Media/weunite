@@ -3,6 +3,7 @@ package com.weunite.api.chat.controller;
 import com.weunite.api.chat.dto.MarkMessagesAsReadRequestDTO;
 import com.weunite.api.chat.dto.MessageDTO;
 import com.weunite.api.chat.dto.SendMessageRequestDTO;
+import com.weunite.api.chat.repository.ConversationRepository;
 import com.weunite.api.chat.security.StompSessionUser;
 import com.weunite.api.chat.service.MessageService;
 import com.weunite.api.common.exception.UnauthorizedException;
@@ -60,6 +61,7 @@ public class ChatController {
   private final SimpMessagingTemplate messagingTemplate;
   private final AuthenticatedUserService authenticatedUserService;
   private final CloudinaryService cloudinaryService;
+  private final ConversationRepository conversationRepository;
 
   @MessageMapping("/chat.sendMessage")
   public void sendMessage(
@@ -173,6 +175,10 @@ public class ChatController {
       @RequestParam("senderId") Long senderId) {
     try {
       authenticatedUserService.requireMatchingUserId(jwt, senderId);
+
+      if (!conversationRepository.isParticipant(conversationId, senderId)) {
+        throw new UnauthorizedException("Voce nao participa desta conversa");
+      }
 
       if (file.isEmpty()) {
         return ResponseEntity.badRequest().body(Map.of("error", "Arquivo vazio"));
