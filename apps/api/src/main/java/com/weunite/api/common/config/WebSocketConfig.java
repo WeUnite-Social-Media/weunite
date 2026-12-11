@@ -1,7 +1,9 @@
 package com.weunite.api.common.config;
 
 import com.weunite.api.chat.security.StompAuthorizationInterceptor;
+import com.weunite.api.users.repository.UserRepository;
 import java.util.Arrays;
+import java.time.Instant;
 import java.util.Collections;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,6 +31,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
   @Autowired private JwtDecoder jwtDecoder;
 
   @Autowired private StompAuthorizationInterceptor stompAuthorizationInterceptor;
+
+  @Autowired private UserRepository userRepository;
 
   @Value("${app.cors.allowed-origins}")
   private String[] allowedOrigins;
@@ -69,6 +73,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                   }
 
                   Long userId = extractUserId(jwt);
+
+                  if (userId != null && userRepository.isBlocked(userId, Instant.now())) {
+                    throw new IllegalArgumentException("Conta banida ou suspensa");
+                  }
 
                   Authentication auth =
                       new UsernamePasswordAuthenticationToken(

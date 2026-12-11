@@ -52,6 +52,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
   boolean existsByUsername(String username);
 
+  /**
+   * True when the account is banned or currently suspended (an open-ended suspension counts), the
+   * same rule the admin moderation listing uses.
+   */
+  @Query(
+      "SELECT COUNT(u) > 0 FROM User u WHERE u.id = :id AND (u.isBanned = true "
+          + "OR (u.isSuspended = true AND (u.suspendedUntil IS NULL OR u.suspendedUntil > :now)))")
+  boolean isBlocked(@Param("id") Long id, @Param("now") Instant now);
+
   @Query("SELECT COUNT(u) > 0 FROM User u WHERE u.accountCredentials.email.value = :email")
   boolean existsByEmail(@Param("email") String email);
 
