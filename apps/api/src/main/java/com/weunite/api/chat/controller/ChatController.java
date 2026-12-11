@@ -3,15 +3,20 @@ package com.weunite.api.chat.controller;
 import com.weunite.api.chat.dto.MarkMessagesAsReadRequestDTO;
 import com.weunite.api.chat.dto.MessageDTO;
 import com.weunite.api.chat.dto.SendMessageRequestDTO;
+import com.weunite.api.chat.security.StompSessionUser;
 import com.weunite.api.chat.service.MessageService;
+import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.security.service.AuthenticatedUserService;
 import com.weunite.api.common.storage.service.CloudinaryService;
 import jakarta.validation.Valid;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -30,24 +35,49 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api")
 public class ChatController {
 
+  private static final Logger logger = LoggerFactory.getLogger(ChatController.class);
+
   private final MessageService messageService;
   private final SimpMessagingTemplate messagingTemplate;
   private final AuthenticatedUserService authenticatedUserService;
   private final CloudinaryService cloudinaryService;
 
   @MessageMapping("/chat.sendMessage")
-  public void sendMessage(@Payload @Valid SendMessageRequestDTO request) {
+  public void sendMessage(
+      @Payload @Valid SendMessageRequestDTO request, SimpMessageHeaderAccessor headerAccessor) {
+    Long authenticatedUserId = requireSessionUserId(headerAccessor);
+    requireSameUser(authenticatedUserId, request.senderId());
+
     MessageDTO messageDTO = messageService.sendMessage(request);
 
     messagingTemplate.convertAndSend("/topic/conversation/" + request.conversationId(), messageDTO);
   }
 
   @MessageMapping("/chat.markAsRead")
-  public void markAsRead(@Payload @Valid MarkMessagesAsReadRequestDTO request) {
+  public void markAsRead(
+      @Payload @Valid MarkMessagesAsReadRequestDTO request,
+      SimpMessageHeaderAccessor headerAccessor) {
+    Long authenticatedUserId = requireSessionUserId(headerAccessor);
+    requireSameUser(authenticatedUserId, request.userId());
+
     messageService.markMessagesAsRead(request.conversationId(), request.userId());
 
     messagingTemplate.convertAndSend(
         "/topic/conversation/" + request.conversationId() + "/read", request.userId());
+  }
+
+  private Long requireSessionUserId(SimpMessageHeaderAccessor headerAccessor) {
+    Long userId = StompSessionUser.findUserId(headerAccessor);
+    if (userId == null) {
+      throw new UnauthorizedException("Usuario autenticado nao encontrado na sessao websocket");
+    }
+    return userId;
+  }
+
+  private void requireSameUser(Long authenticatedUserId, Long requestedUserId) {
+    if (!authenticatedUserId.equals(requestedUserId)) {
+      throw new UnauthorizedException("Acao nao permitida para outro usuario");
+    }
   }
 
   @DeleteMapping("/messages/{messageId}")
@@ -114,8 +144,11 @@ public class ChatController {
       String fileType = contentType != null && contentType.startsWith("image/") ? "IMAGE" : "FILE";
 
       return ResponseEntity.ok(Map.of("fileUrl", fileUrl, "fileType", fileType));
-    } catch (Exception e) {
+    } catch (UnauthorizedException e) {
       return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+    } catch (Exception e) {
+      logger.warn("Falha ao enviar anexo do chat", e);
+      return ResponseEntity.badRequest().body(Map.of("error", "Nao foi possivel enviar o arquivo"));
     }
   }
 }

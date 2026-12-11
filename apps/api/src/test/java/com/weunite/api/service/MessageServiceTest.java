@@ -238,4 +238,31 @@ public class MessageServiceTest {
 
     assertEquals(List.of(expectedMessage), result);
   }
+
+  @Test
+  @DisplayName("Should reject marking messages as read for a user outside the conversation")
+  void markMessagesAsReadRejectsNonParticipant() {
+    when(conversationRepository.isParticipant(1L, 99L)).thenReturn(false);
+
+    assertThrows(UnauthorizedException.class, () -> messageService.markMessagesAsRead(1L, 99L));
+
+    verifyNoInteractions(messageRepository);
+  }
+
+  @Test
+  @DisplayName("Should mark unread messages as read for a conversation participant")
+  void markMessagesAsReadSuccess() {
+    Message unread = new Message();
+    unread.setRead(false);
+
+    when(conversationRepository.isParticipant(1L, 10L)).thenReturn(true);
+    when(messageRepository.findUnreadMessagesByConversationAndUser(1L, 10L))
+        .thenReturn(List.of(unread));
+
+    messageService.markMessagesAsRead(1L, 10L);
+
+    assertTrue(unread.isRead());
+    assertNotNull(unread.getReadAt());
+    verify(messageRepository).saveAll(List.of(unread));
+  }
 }

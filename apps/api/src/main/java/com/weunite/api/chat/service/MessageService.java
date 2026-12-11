@@ -126,6 +126,10 @@ public class MessageService {
 
   @Transactional
   public void markMessagesAsRead(Long conversationId, Long userId) {
+    if (!conversationRepository.isParticipant(conversationId, userId)) {
+      throw new UnauthorizedException("User is not a participant of this conversation");
+    }
+
     List<Message> unreadMessages =
         messageRepository.findUnreadMessagesByConversationAndUser(conversationId, userId);
     Instant now = Instant.now();

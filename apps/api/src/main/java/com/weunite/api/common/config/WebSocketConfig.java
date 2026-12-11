@@ -1,7 +1,10 @@
 package com.weunite.api.common.config;
 
+import com.weunite.api.chat.security.StompAuthorizationInterceptor;
+import java.util.Arrays;
 import java.util.Collections;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -25,6 +28,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
   @Autowired private JwtDecoder jwtDecoder;
 
+  @Autowired private StompAuthorizationInterceptor stompAuthorizationInterceptor;
+
+  @Value("${app.cors.allowed-origins}")
+  private String[] allowedOrigins;
+
   @Override
   public void configureMessageBroker(MessageBrokerRegistry config) {
     config.enableSimpleBroker("/topic", "/queue");
@@ -34,12 +42,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
   @Override
   public void registerStompEndpoints(StompEndpointRegistry registry) {
-    registry.addEndpoint("/ws").setAllowedOriginPatterns("*").withSockJS();
+    registry.addEndpoint("/ws").setAllowedOriginPatterns(resolvedAllowedOrigins()).withSockJS();
   }
 
   @Override
   public void configureClientInboundChannel(ChannelRegistration registration) {
-    registration.interceptors(
+    ChannelInterceptor authenticationInterceptor =
         new ChannelInterceptor() {
           @Override
           public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -126,6 +134,20 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
               return null;
             }
           }
-        });
+        };
+
+    // Authentication (CONNECT) first, then authorization of SUBSCRIBE/SEND frames.
+    registration.interceptors(authenticationInterceptor, stompAuthorizationInterceptor);
+  }
+
+  private String[] resolvedAllowedOrigins() {
+    if (allowedOrigins == null) {
+      return new String[0];
+    }
+
+    return Arrays.stream(allowedOrigins)
+        .map(String::trim)
+        .filter(origin -> !origin.isEmpty() && !"*".equals(origin))
+        .toArray(String[]::new);
   }
 }

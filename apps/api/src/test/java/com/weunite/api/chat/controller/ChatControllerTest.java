@@ -1,14 +1,23 @@
 package com.weunite.api.chat.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.weunite.api.chat.domain.Message;
+import com.weunite.api.chat.dto.MarkMessagesAsReadRequestDTO;
+import com.weunite.api.chat.dto.SendMessageRequestDTO;
 import com.weunite.api.chat.service.MessageService;
+import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.security.service.AuthenticatedUserService;
 import com.weunite.api.common.storage.service.CloudinaryService;
+import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +27,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -65,5 +75,63 @@ class ChatControllerTest {
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     assertEquals(Map.of("error", "Arquivo vazio"), response.getBody());
     verifyNoInteractions(cloudinaryService);
+  }
+
+  private SimpMessageHeaderAccessor sessionOf(Long userId) {
+    SimpMessageHeaderAccessor accessor = SimpMessageHeaderAccessor.create();
+    Map<String, Object> attributes = new HashMap<>();
+    if (userId != null) {
+      attributes.put("userId", userId);
+    }
+    accessor.setSessionAttributes(attributes);
+    return accessor;
+  }
+
+  @Test
+  @DisplayName("Should reject a websocket message whose senderId is not the authenticated user")
+  void sendMessageRejectsSpoofedSender() {
+    SendMessageRequestDTO spoofed =
+        new SendMessageRequestDTO(11L, 99L, "hi", Message.MessageType.TEXT);
+
+    assertThrows(
+        UnauthorizedException.class, () -> chatController.sendMessage(spoofed, sessionOf(5L)));
+
+    verifyNoInteractions(messageService);
+    verifyNoInteractions(messagingTemplate);
+  }
+
+  @Test
+  @DisplayName("Should reject a websocket message from a session without authenticated user")
+  void sendMessageRejectsAnonymousSession() {
+    SendMessageRequestDTO request =
+        new SendMessageRequestDTO(11L, 5L, "hi", Message.MessageType.TEXT);
+
+    assertThrows(
+        UnauthorizedException.class, () -> chatController.sendMessage(request, sessionOf(null)));
+
+    verifyNoInteractions(messageService);
+  }
+
+  @Test
+  @DisplayName("Should publish the message when sender matches the authenticated session user")
+  void sendMessagePublishesForAuthenticatedSender() {
+    SendMessageRequestDTO request =
+        new SendMessageRequestDTO(11L, 5L, "hi", Message.MessageType.TEXT);
+
+    chatController.sendMessage(request, sessionOf(5L));
+
+    verify(messageService).sendMessage(request);
+    verify(messagingTemplate).convertAndSend(eq("/topic/conversation/11"), (Object) any());
+  }
+
+  @Test
+  @DisplayName("Should reject markAsRead on behalf of another user")
+  void markAsReadRejectsOtherUser() {
+    MarkMessagesAsReadRequestDTO request = new MarkMessagesAsReadRequestDTO(11L, 99L);
+
+    assertThrows(
+        UnauthorizedException.class, () -> chatController.markAsRead(request, sessionOf(5L)));
+
+    verify(messageService, never()).markMessagesAsRead(any(), any());
   }
 }
