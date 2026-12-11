@@ -10,7 +10,7 @@
     "dev:local:api": "turbo run dev --filter=@weunite/api",
     "dev:local:mobile": "turbo run dev --filter=@weunite/mobile",
     "dev:local:check-db": "node scripts/dev-infra-local.cjs",
-    "dev:local:jwt-keys": "node scripts/generate-dev-jwt-keys.2cjs",
+    "dev:local:jwt-keys": "node scripts/generate-dev-jwt-keys.cjs",
     "dev:docker": "docker compose --env-file .env -f infra/docker/compose.dev.yml --profile api --profile web up --build",
     "dev:docker:web-api-db": "docker compose --env-file .env -f infra/docker/compose.dev.yml --profile api --profile web up --build",
     "dev:docker:db": "docker compose --env-file .env -f infra/docker/compose.dev.yml up -d db",

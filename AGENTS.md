@@ -14,7 +14,7 @@ This repository uses `AGENTS.md` files as local operating notes for humans and c
 
 - `apps/web`: Vite + React web app.
 - `apps/api`: Spring Boot API, auth, reporting, moderation, chat, and domain logic.
-- `apps/mobile`: Expo mobile shell that will grow into the mobile client.
+- `apps/mobile`: Flutter mobile client.
 - `docs`: stable repo-level runbooks and architecture notes.
 - `packages/contracts`: shared TypeScript contracts for web and mobile.
 - `packages/eslint-config`: shared flat ESLint configs.

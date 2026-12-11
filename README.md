@@ -6,7 +6,7 @@ WeUnite is a social platform for athletes, companies, opportunities, and communi
 
 - `apps/web`: Vite + React web client.
 - `apps/api`: Spring Boot API for auth, domain logic, persistence, moderation, reporting, chat, and WebSocket flows.
-- `apps/mobile`: Expo mobile shell.
+- `apps/mobile`: Flutter mobile app.
 - `packages/contracts`: shared TypeScript contracts for web and mobile.
 - `packages/eslint-config`: shared ESLint flat configs.
 - `packages/typescript-config`: shared TypeScript configs.

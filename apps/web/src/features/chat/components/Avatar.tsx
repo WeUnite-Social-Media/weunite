@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 interface AvatarProps {
   avatar: string;
   avatarColor: string;
@@ -13,6 +15,10 @@ export const Avatar = ({
   size = "md",
   className = "",
 }: AvatarProps) => {
+  // Guarda a URL que falhou, assim uma nova URL volta a ser tentada
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
+  const imageFailed = failedAvatar === avatar;
+
   // Detecta se o avatar é uma URL de imagem
   const isImageUrl =
     avatar.startsWith("http") ||
@@ -31,27 +37,26 @@ export const Avatar = ({
   if (isImageUrl) {
     return (
       <div className={`${sizeClass} rounded-full overflow-hidden ${className}`}>
-        <img
-          src={avatar}
-          alt={name}
-          className="w-full h-full object-cover"
-          onError={(e) => {
-            // Fallback para iniciais se a imagem falhar
-            const target = e.target as HTMLImageElement;
-            target.style.display = "none";
-            if (target.parentElement) {
-              target.parentElement.innerHTML = `
-                <div class="${avatarColor} w-full h-full flex items-center justify-center font-medium">
-                  ${name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")
-                    .toUpperCase()}
-                </div>
-              `;
-            }
-          }}
-        />
+        {imageFailed ? (
+          // Fallback para iniciais se a imagem falhar (renderizado pelo React,
+          // sem innerHTML, para que o nome nunca seja interpretado como HTML)
+          <div
+            className={`${avatarColor} w-full h-full flex items-center justify-center font-medium`}
+          >
+            {name
+              .split(" ")
+              .map((n) => n[0] ?? "")
+              .join("")
+              .toUpperCase()}
+          </div>
+        ) : (
+          <img
+            src={avatar}
+            alt={name}
+            className="w-full h-full object-cover"
+            onError={() => setFailedAvatar(avatar)}
+          />
+        )}
       </div>
     );
   }
