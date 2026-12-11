@@ -15,6 +15,7 @@ import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.security.service.JwtService;
 import com.weunite.api.users.domain.User;
 import com.weunite.api.users.dto.CreateUserRequestDTO;
+import com.weunite.api.users.exception.UserNotFoundException;
 import com.weunite.api.users.service.UserService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -40,6 +41,9 @@ public class AuthService {
   private final JwtService jwtService;
   private final EmailService emailService;
 
+  // Hash used to spend the same time on unknown usernames as on wrong passwords.
+  private String timingDummyHash;
+
   public AuthService(
       UserService userService,
       PasswordEncoder passwordEncoder,
@@ -55,7 +59,7 @@ public class AuthService {
 
   @Transactional
   public ResponseDTO<AuthDTO> login(LoginRequestDTO requestDTO) {
-    User user = userService.findUserEntityByUsername(requestDTO.username());
+    User user = findUserForLogin(requestDTO.username(), requestDTO.password());
 
     if (!passwordEncoder.matches(requestDTO.password(), user.getPassword())) {
       throw new UnauthorizedException("Usuário ou senha inválidos");
@@ -84,7 +88,7 @@ public class AuthService {
 
   @Transactional
   public ResponseDTO<AuthDTO> verifyEmail(VerifyEmailRequestDTO requestDTO, String email) {
-    User user = userService.findUserEntityByEmail(email);
+    User user = findUserByEmailOrInvalidToken(email);
 
     if (!tokenMatches(user.getVerificationToken(), requestDTO.verificationToken())) {
       throw new InvalidTokenException();
@@ -101,7 +105,13 @@ public class AuthService {
 
   @Transactional
   public ResponseDTO<AuthDTO> sendResetPassword(SendResetPasswordRequestDTO requestDTO) {
-    User user = userService.findUserEntityByEmail(requestDTO.email());
+    User user;
+    try {
+      user = userService.findUserEntityByEmail(requestDTO.email());
+    } catch (UserNotFoundException exception) {
+      // Same answer as for an existing account, so the endpoint cannot be used to list e-mails.
+      return authMapper.toResponseDTO("Código enviado!");
+    }
 
     if (!user.isEmailVerified()) {
       throw new NotVerifiedEmailException("Verifique seu e-mail para redefinir a senha");
@@ -116,7 +126,7 @@ public class AuthService {
   @Transactional
   public ResponseDTO<AuthDTO> verifyResetPasswordToken(
       VerifyResetTokenRequestDTO requestDTO, String email) {
-    User user = userService.findUserEntityByEmail(email);
+    User user = findUserByEmailOrInvalidToken(email);
 
     if (!tokenMatches(user.getVerificationToken(), requestDTO.verificationToken())
         || isTokenExpired(user)) {
@@ -143,6 +153,32 @@ public class AuthService {
 
     emailService.sendPasswordResetSuccessEmail(user.getEmail());
     return authMapper.toResponseDTO("Senha redefinida!");
+  }
+
+  private User findUserForLogin(String username, String rawPassword) {
+    try {
+      return userService.findUserEntityByUsername(username);
+    } catch (UserNotFoundException exception) {
+      // Same work and same answer as a wrong password: neither the message nor the response time
+      // reveals whether the username exists.
+      passwordEncoder.matches(rawPassword, timingDummyHash());
+      throw new UnauthorizedException("Usuário ou senha inválidos");
+    }
+  }
+
+  private String timingDummyHash() {
+    if (timingDummyHash == null) {
+      timingDummyHash = passwordEncoder.encode("weunite-timing-dummy");
+    }
+    return timingDummyHash;
+  }
+
+  private User findUserByEmailOrInvalidToken(String email) {
+    try {
+      return userService.findUserEntityByEmail(email);
+    } catch (UserNotFoundException exception) {
+      throw new InvalidTokenException();
+    }
   }
 
   private static boolean tokenMatches(String storedToken, String providedToken) {
