@@ -26,7 +26,9 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(Exception.class)
   public ResponseEntity<ErrorResponse> handleException(Exception ex) {
     logger.error(ex.getMessage(), ex);
-    ErrorResponse response = new ErrorResponse(ex.getMessage(), "INTERNAL_SERVER_ERROR");
+    // The details are logged above; never send internal exception messages to the client.
+    ErrorResponse response =
+        new ErrorResponse("Erro interno do servidor", "INTERNAL_SERVER_ERROR");
     return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
   }
 

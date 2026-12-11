@@ -77,6 +77,27 @@ class ChatControllerTest {
     verifyNoInteractions(cloudinaryService);
   }
 
+  @Test
+  @DisplayName("Should reject active content such as SVG or HTML as chat attachment")
+  void uploadFileRejectsDisallowedTypes() {
+    Jwt jwt = mock(Jwt.class);
+    when(authenticatedUserService.requireMatchingUserId(jwt, 5L)).thenReturn(5L);
+
+    MockMultipartFile svg =
+        new MockMultipartFile("file", "x.svg", "image/svg+xml", "<svg onload=a()/>".getBytes());
+    MockMultipartFile html =
+        new MockMultipartFile("file", "x.html", "text/html", "<script>a()</script>".getBytes());
+    MockMultipartFile disguised =
+        new MockMultipartFile("file", "x.html", "image/png", "<script>a()</script>".getBytes());
+
+    for (MockMultipartFile file : new MockMultipartFile[] {svg, html, disguised}) {
+      ResponseEntity<?> response = chatController.uploadFile(jwt, file, 11L, 5L);
+      assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+      assertEquals(Map.of("error", "Tipo de arquivo nao permitido"), response.getBody());
+    }
+    verifyNoInteractions(cloudinaryService);
+  }
+
   private SimpMessageHeaderAccessor sessionOf(Long userId) {
     SimpMessageHeaderAccessor accessor = SimpMessageHeaderAccessor.create();
     Map<String, Object> attributes = new HashMap<>();

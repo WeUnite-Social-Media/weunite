@@ -9,7 +9,9 @@ import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.security.service.AuthenticatedUserService;
 import com.weunite.api.common.storage.service.CloudinaryService;
 import jakarta.validation.Valid;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,6 +38,23 @@ import org.springframework.web.multipart.MultipartFile;
 public class ChatController {
 
   private static final Logger logger = LoggerFactory.getLogger(ChatController.class);
+
+  // SVG and other active content are deliberately not allowed: they can carry scripts.
+  private static final Set<String> ALLOWED_ATTACHMENT_EXTENSIONS =
+      Set.of(
+          "jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "avif", "bmp", "pdf", "doc", "docx",
+          "xls", "xlsx", "ppt", "pptx", "txt");
+
+  private static final Set<String> ALLOWED_DOCUMENT_CONTENT_TYPES =
+      Set.of(
+          "application/pdf",
+          "text/plain",
+          "application/msword",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.ms-excel",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "application/vnd.ms-powerpoint",
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation");
 
   private final MessageService messageService;
   private final SimpMessagingTemplate messagingTemplate;
@@ -64,6 +83,31 @@ public class ChatController {
 
     messagingTemplate.convertAndSend(
         "/topic/conversation/" + request.conversationId() + "/read", request.userId());
+  }
+
+  private static boolean isAllowedAttachment(MultipartFile file) {
+    String contentType = file.getContentType();
+    String filename = file.getOriginalFilename();
+
+    if (contentType == null || filename == null) {
+      return false;
+    }
+
+    int extensionStart = filename.lastIndexOf('.');
+    if (extensionStart < 0) {
+      return false;
+    }
+
+    String extension = filename.substring(extensionStart + 1).toLowerCase(Locale.ROOT);
+    if (!ALLOWED_ATTACHMENT_EXTENSIONS.contains(extension)) {
+      return false;
+    }
+
+    String normalizedContentType = contentType.toLowerCase(Locale.ROOT).split(";")[0].trim();
+    boolean isImage =
+        normalizedContentType.startsWith("image/") && !normalizedContentType.contains("svg");
+
+    return isImage || ALLOWED_DOCUMENT_CONTENT_TYPES.contains(normalizedContentType);
   }
 
   private Long requireSessionUserId(SimpMessageHeaderAccessor headerAccessor) {
@@ -137,6 +181,10 @@ public class ChatController {
       if (file.getSize() > 10 * 1024 * 1024) {
         return ResponseEntity.badRequest()
             .body(Map.of("error", "Arquivo muito grande. Maximo 10MB"));
+      }
+
+      if (!isAllowedAttachment(file)) {
+        return ResponseEntity.badRequest().body(Map.of("error", "Tipo de arquivo nao permitido"));
       }
 
       String fileUrl = cloudinaryService.uploadChatAttachment(file, conversationId, senderId);
