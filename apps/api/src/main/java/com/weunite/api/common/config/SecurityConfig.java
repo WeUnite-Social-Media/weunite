@@ -1,10 +1,12 @@
 package com.weunite.api.common.config;
 
 import com.weunite.api.common.security.filter.AccountStatusFilter;
+import com.weunite.api.common.security.filter.RateLimitFilter;
 import com.weunite.api.users.repository.UserRepository;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -25,7 +27,10 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
   @Bean
-  public SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository userRepository)
+  public SecurityFilterChain securityFilterChain(
+      HttpSecurity http,
+      UserRepository userRepository,
+      @Value("${app.rate-limit.trust-forwarded-for:false}") boolean trustForwardedFor)
       throws Exception {
     http.cors(Customizer.withDefaults())
         .csrf(csrf -> csrf.disable())
@@ -217,6 +222,9 @@ public class SecurityConfig {
         .oauth2ResourceServer(
             oauth2 ->
                 oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(new JwtAuthenticationConverter())))
+        // Throttle brute-forceable auth endpoints before anything else runs.
+        .addFilterBefore(
+            new RateLimitFilter(trustForwardedFor), BearerTokenAuthenticationFilter.class)
         // A banned or suspended account must lose access even while its JWT is still valid.
         .addFilterAfter(
             new AccountStatusFilter(userRepository), BearerTokenAuthenticationFilter.class)
