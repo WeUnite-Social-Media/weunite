@@ -16,6 +16,8 @@ import com.weunite.api.common.security.service.JwtService;
 import com.weunite.api.users.domain.User;
 import com.weunite.api.users.dto.CreateUserRequestDTO;
 import com.weunite.api.users.service.UserService;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -84,11 +86,7 @@ public class AuthService {
   public ResponseDTO<AuthDTO> verifyEmail(VerifyEmailRequestDTO requestDTO, String email) {
     User user = userService.findUserEntityByEmail(email);
 
-    if (user.getVerificationToken() == null) {
-      throw new InvalidTokenException();
-    }
-
-    if (!user.getVerificationToken().equals(requestDTO.verificationToken())) {
+    if (!tokenMatches(user.getVerificationToken(), requestDTO.verificationToken())) {
       throw new InvalidTokenException();
     }
 
@@ -120,7 +118,8 @@ public class AuthService {
       VerifyResetTokenRequestDTO requestDTO, String email) {
     User user = userService.findUserEntityByEmail(email);
 
-    if (!user.getVerificationToken().equals(requestDTO.verificationToken())) {
+    if (!tokenMatches(user.getVerificationToken(), requestDTO.verificationToken())
+        || isTokenExpired(user)) {
       throw new InvalidTokenException();
     }
 
@@ -132,12 +131,33 @@ public class AuthService {
       ResetPasswordRequestDTO requestDTO, String verificationToken) {
     User user = userService.findUserByVerificationToken(verificationToken);
 
+    // The code alone identifies the account here, so it must be fresh and belong to a verified
+    // account (a signup code must never be able to set a password).
+    if (!user.isEmailVerified() || isTokenExpired(user)) {
+      throw new InvalidTokenException();
+    }
+
     user.setPassword(passwordEncoder.encode(requestDTO.newPassword()));
     user.setVerificationToken(null);
     user.setVerificationTokenExpires(null);
 
     emailService.sendPasswordResetSuccessEmail(user.getEmail());
     return authMapper.toResponseDTO("Senha redefinida!");
+  }
+
+  private static boolean tokenMatches(String storedToken, String providedToken) {
+    if (storedToken == null || providedToken == null) {
+      return false;
+    }
+
+    return MessageDigest.isEqual(
+        storedToken.getBytes(StandardCharsets.UTF_8),
+        providedToken.getBytes(StandardCharsets.UTF_8));
+  }
+
+  private static boolean isTokenExpired(User user) {
+    Instant expiresAt = user.getVerificationTokenExpires();
+    return expiresAt == null || Instant.now().isAfter(expiresAt);
   }
 
   private void ensureUserCanLogin(User user) {

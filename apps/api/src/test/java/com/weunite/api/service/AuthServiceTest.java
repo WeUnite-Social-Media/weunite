@@ -497,6 +497,7 @@ class AuthServiceTest {
     mockUser.setUsername("testuser");
     mockUser.setName("Test User");
     mockUser.setVerificationToken(verificationToken);
+    mockUser.setVerificationTokenExpires(Instant.now().plusSeconds(300));
 
     ResponseDTO<AuthDTO> expectedResponse = new ResponseDTO<>("Código verificado!", null);
 
@@ -572,7 +573,9 @@ class AuthServiceTest {
     mockUser.setUsername("testuser");
     mockUser.setName("Test User");
     mockUser.setPassword("oldEncodedPassword");
+    mockUser.setEmailVerified(true);
     mockUser.setVerificationToken(verificationToken);
+    mockUser.setVerificationTokenExpires(Instant.now().plusSeconds(300));
 
     ResponseDTO<AuthDTO> expectedResponse = new ResponseDTO<>("Senha redefinida!", null);
 
@@ -611,6 +614,84 @@ class AuthServiceTest {
 
     assertNotNull(exception);
     verify(userService).findUserByVerificationToken(invalidToken);
+    verifyNoInteractions(passwordEncoder, emailService, authMapper);
+  }
+
+  @Test
+  @DisplayName("Should reject the reset code check when the user has no pending token")
+  void verifyResetPasswordTokenWithoutPendingToken() {
+    String email = "test@example.com";
+    VerifyResetTokenRequestDTO requestDTO = new VerifyResetTokenRequestDTO("123456");
+
+    User mockUser = new User();
+    mockUser.setEmail(email);
+
+    when(userService.findUserEntityByEmail(email)).thenReturn(mockUser);
+
+    assertThrows(
+        InvalidTokenException.class, () -> authService.verifyResetPasswordToken(requestDTO, email));
+    verifyNoInteractions(authMapper);
+  }
+
+  @Test
+  @DisplayName("Should reject the reset code check when the token is expired")
+  void verifyResetPasswordTokenWithExpiredToken() {
+    String email = "test@example.com";
+    VerifyResetTokenRequestDTO requestDTO = new VerifyResetTokenRequestDTO("123456");
+
+    User mockUser = new User();
+    mockUser.setEmail(email);
+    mockUser.setVerificationToken("123456");
+    mockUser.setVerificationTokenExpires(Instant.now().minusSeconds(1));
+
+    when(userService.findUserEntityByEmail(email)).thenReturn(mockUser);
+
+    assertThrows(
+        InvalidTokenException.class, () -> authService.verifyResetPasswordToken(requestDTO, email));
+    verifyNoInteractions(authMapper);
+  }
+
+  @Test
+  @DisplayName("Should not reset the password when the token is expired")
+  void resetPasswordWithExpiredToken() {
+    String verificationToken = "123456";
+    ResetPasswordRequestDTO requestDTO = new ResetPasswordRequestDTO("newPassword123@");
+
+    User mockUser = new User();
+    mockUser.setEmail("test@example.com");
+    mockUser.setPassword("oldEncodedPassword");
+    mockUser.setEmailVerified(true);
+    mockUser.setVerificationToken(verificationToken);
+    mockUser.setVerificationTokenExpires(Instant.now().minusSeconds(1));
+
+    when(userService.findUserByVerificationToken(verificationToken)).thenReturn(mockUser);
+
+    assertThrows(
+        InvalidTokenException.class, () -> authService.resetPassword(requestDTO, verificationToken));
+
+    assertEquals("oldEncodedPassword", mockUser.getPassword());
+    verifyNoInteractions(passwordEncoder, emailService, authMapper);
+  }
+
+  @Test
+  @DisplayName("Should not reset the password with a signup code of an unverified account")
+  void resetPasswordWithUnverifiedAccount() {
+    String verificationToken = "123456";
+    ResetPasswordRequestDTO requestDTO = new ResetPasswordRequestDTO("newPassword123@");
+
+    User mockUser = new User();
+    mockUser.setEmail("test@example.com");
+    mockUser.setPassword("oldEncodedPassword");
+    mockUser.setEmailVerified(false);
+    mockUser.setVerificationToken(verificationToken);
+    mockUser.setVerificationTokenExpires(Instant.now().plusSeconds(300));
+
+    when(userService.findUserByVerificationToken(verificationToken)).thenReturn(mockUser);
+
+    assertThrows(
+        InvalidTokenException.class, () -> authService.resetPassword(requestDTO, verificationToken));
+
+    assertEquals("oldEncodedPassword", mockUser.getPassword());
     verifyNoInteractions(passwordEncoder, emailService, authMapper);
   }
 }
