@@ -8,12 +8,28 @@ part 'feed_models.g.dart';
 
 /// Subset of `FeedPostSummaryDTO` (openapi:
 /// components.schemas.FeedPostSummaryDTO), returned by `GET /posts/get`.
+/// `mediaType` of `FeedPostSummaryDTO` and `PostDTO` (API enum
+/// `PostMediaType`). Omitted for text-only posts; an unknown value fails the
+/// parse like any other malformed field.
+enum PostMediaTypeDto {
+  @JsonValue('IMAGE')
+  image,
+  @JsonValue('VIDEO')
+  video;
+
+  PostMediaType toDomain() => switch (this) {
+        PostMediaTypeDto.image => PostMediaType.image,
+        PostMediaTypeDto.video => PostMediaType.video,
+      };
+}
+
 @JsonSerializable()
 class FeedPostSummaryDto {
   const FeedPostSummaryDto({
     required this.id,
     this.text,
     this.imageUrl,
+    this.mediaType,
     required this.likesCount,
     required this.commentsCount,
     required this.likedByViewer,
@@ -28,6 +44,7 @@ class FeedPostSummaryDto {
   final int id;
   final String? text;
   final String? imageUrl;
+  final PostMediaTypeDto? mediaType;
   final int likesCount;
   final int commentsCount;
   final bool likedByViewer;
@@ -43,6 +60,7 @@ class FeedPostSummaryDto {
       authorUsername: user.username,
       authorAvatar: user.profileImg,
       mediaUrl: imageUrl,
+      mediaType: mediaType?.toDomain(),
       createdAt: createdAt,
       likesCount: likesCount,
       commentsCount: commentsCount,
@@ -73,6 +91,7 @@ class PostDetailDto {
     required this.id,
     this.text,
     this.imageUrl,
+    this.mediaType,
     required this.likes,
     required this.comments,
     required this.createdAt,
@@ -86,6 +105,7 @@ class PostDetailDto {
   final int id;
   final String? text;
   final String? imageUrl;
+  final PostMediaTypeDto? mediaType;
   final List<PostLikeDto> likes;
   final List<Object?> comments;
   final DateTime createdAt;
@@ -100,6 +120,7 @@ class PostDetailDto {
       authorUsername: user.username,
       authorAvatar: user.profileImg,
       mediaUrl: imageUrl,
+      mediaType: mediaType?.toDomain(),
       createdAt: createdAt,
       likesCount: likes.length,
       commentsCount: comments.length,

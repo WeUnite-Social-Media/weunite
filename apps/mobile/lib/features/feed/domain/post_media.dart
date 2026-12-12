@@ -3,9 +3,10 @@
 /// galleries hand back (`.3gp`, `.m4v`, `.mkv`).
 const _videoExtensions = {'mp4', 'mov', 'webm', 'm4v', '3gp', 'mkv'};
 
-/// Whether a post's media URL points to a video. `FeedPostSummaryDTO` has no
-/// `mediaType`, so, like apps/web, this falls back to the URL: Cloudinary
-/// serves videos from `/video/upload/`, and the extension covers the rest.
+/// Whether a post's media URL points to a video, for posts whose API answer
+/// has no `mediaType` (see `Post.hasVideo`). Like apps/web, it looks at the
+/// URL: Cloudinary serves videos from `/video/upload/`, and the extension
+/// covers the rest.
 bool isVideoUrl(String url) {
   final normalized = url.toLowerCase();
   if (normalized.contains('/video/upload/')) {
