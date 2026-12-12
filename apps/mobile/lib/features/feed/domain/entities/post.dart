@@ -2,6 +2,9 @@ import 'package:equatable/equatable.dart';
 
 import '../post_media.dart';
 
+/// What a post's [Post.mediaUrl] holds, as the API stored it at upload time.
+enum PostMediaType { image, video }
+
 class Post extends Equatable {
   const Post({
     required this.id,
@@ -12,6 +15,7 @@ class Post extends Equatable {
     this.authorId,
     this.authorAvatar,
     this.mediaUrl,
+    this.mediaType,
     this.likesCount = 0,
     this.commentsCount = 0,
     this.likedByViewer = false,
@@ -26,17 +30,32 @@ class Post extends Equatable {
   final int? authorId;
   final String? authorAvatar;
   final String? mediaUrl;
+
+  /// The API's `mediaType`; null for text-only posts and for answers from an
+  /// API that doesn't send it yet.
+  final PostMediaType? mediaType;
   final DateTime createdAt;
   final int likesCount;
   final int commentsCount;
   final bool likedByViewer;
 
-  /// Whether [mediaUrl] is a video rather than an image (see [isVideoUrl]).
-  bool get hasVideo => mediaUrl != null && isVideoUrl(mediaUrl!);
+  /// Whether [mediaUrl] is a video rather than an image. The API's
+  /// [mediaType] decides; without it, the URL does (see [isVideoUrl]).
+  bool get hasVideo {
+    if (mediaUrl == null) {
+      return false;
+    }
+    return switch (mediaType) {
+      PostMediaType.video => true,
+      PostMediaType.image => false,
+      null => isVideoUrl(mediaUrl!),
+    };
+  }
 
   Post copyWith({
     String? content,
     String? mediaUrl,
+    PostMediaType? mediaType,
     int? likesCount,
     int? commentsCount,
     bool? likedByViewer,
@@ -50,6 +69,7 @@ class Post extends Equatable {
       authorId: authorId,
       authorAvatar: authorAvatar,
       mediaUrl: mediaUrl ?? this.mediaUrl,
+      mediaType: mediaType ?? this.mediaType,
       likesCount: likesCount ?? this.likesCount,
       commentsCount: commentsCount ?? this.commentsCount,
       likedByViewer: likedByViewer ?? this.likedByViewer,
@@ -65,6 +85,7 @@ class Post extends Equatable {
         authorId,
         authorAvatar,
         mediaUrl,
+        mediaType,
         createdAt,
         likesCount,
         commentsCount,

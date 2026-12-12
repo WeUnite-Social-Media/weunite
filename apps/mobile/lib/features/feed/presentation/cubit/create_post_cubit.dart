@@ -97,6 +97,10 @@ class CreatePostCubit extends Cubit<CreatePostState> {
   /// API returns; the post on screen already has them right, so only text
   /// and media are taken from the answer.
   Post _keepViewerState(Post before, Post saved) {
-    return before.copyWith(content: saved.content, mediaUrl: saved.mediaUrl);
+    return before.copyWith(
+      content: saved.content,
+      mediaUrl: saved.mediaUrl,
+      mediaType: saved.mediaType,
+    );
   }
 }

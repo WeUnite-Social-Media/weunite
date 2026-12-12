@@ -42,6 +42,7 @@ const Map<String, Object?> feedPostSummaryJson = {
   'id': '10',
   'text': 'Treino aberto hoje',
   'imageUrl': 'https://example.com/post.png',
+  'mediaType': 'IMAGE',
   'likesCount': 3,
   'commentsCount': 1,
   'likedByViewer': true,
