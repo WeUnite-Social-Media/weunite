@@ -15,9 +15,14 @@ typedef StompClientFactory = StompClient Function(StompConfig config);
 /// ...) can share one `Set`; [RealtimeClient.subscribe] restores the type on
 /// the returned stream.
 class _Subscription {
-  _Subscription(this.destination, this.parse, this.onReconnect);
+  _Subscription(this.destination, this.parse, this.onReconnect, this.receipt);
 
   final String destination;
+
+  /// Sent as the `receipt` header of every SUBSCRIBE for this subscription;
+  /// the API echoes it as the `receipt-id` of the ERROR when it refuses the
+  /// topic, which is how [RealtimeClient] knows which one to drop.
+  final String receipt;
 
   /// Parses a raw STOMP frame body into the event to emit, or `null` to
   /// ignore a malformed/unrelated payload.
@@ -45,10 +50,13 @@ class _Subscription {
 /// reconnect.
 ///
 /// A SUBSCRIBE the API refuses (a topic that isn't the user's) comes back as
-/// a STOMP ERROR frame without a `receipt-id`, and the server then closes the
-/// socket. Resubscribing everything would hit the same ERROR on every
-/// reconnect, so the client works out which subscription was refused and
-/// drops it (closing its stream), while the others are resubscribed:
+/// a STOMP ERROR frame, and the server then closes the socket. Resubscribing
+/// everything would hit the same ERROR on every reconnect, so the client
+/// drops the refused subscription (closing its stream) and resubscribes the
+/// others. Every SUBSCRIBE carries a `receipt` header, which the API echoes
+/// as the ERROR's `receipt-id`, so normally the refused one is known exactly.
+/// For an ERROR without a `receipt-id` (an older API) it falls back to
+/// working it out:
 /// - if only one unproven subscription was live, it is the one;
 /// - if several were, the next session subscribes the proven ones at once and
 ///   the unproven ones one at a time, each after the previous one's probation
@@ -98,6 +106,7 @@ class RealtimeClient {
   bool _isolating = false;
   final List<_Subscription> _probeQueue = [];
   _Subscription? _probing;
+  int _nextReceipt = 0;
   final Set<_Subscription> _subscriptions = {};
   final _connectionChanges = StreamController<bool>.broadcast(sync: true);
 
@@ -147,7 +156,7 @@ class RealtimeClient {
         reconnectDelay: Duration.zero,
         stompConnectHeaders: {'Authorization': 'Bearer $token'},
         onConnect: (_) => _handleConnected(client),
-        onStompError: (_) => _handleStompError(client),
+        onStompError: (frame) => _handleStompError(client, frame),
         onWebSocketError: (error) {
           _log('[WS] socket error type=${error.runtimeType}');
           _handleConnectionLost(client);
@@ -223,12 +232,25 @@ class RealtimeClient {
     }
   }
 
-  void _handleStompError(StompClient client) {
+  void _handleStompError(StompClient client, StompFrame frame) {
     if (!identical(client, _client)) {
       return;
     }
     _log('[WS] STOMP error frame received');
     _sessionHadError = true;
+
+    final receiptId = frame.headers['receipt-id'];
+    if (receiptId != null) {
+      final refused =
+          _subscriptions.where((sub) => sub.receipt == receiptId).firstOrNull;
+      if (refused != null) {
+        _reject(refused);
+      }
+      // A receipt that matches nothing (already cancelled, or a frame that
+      // isn't a SUBSCRIBE) blames no subscription.
+      return;
+    }
+
     final suspects = [
       for (final sub in _subscriptions)
         if (sub.unsubscribe != null && !sub.proven) sub,
@@ -260,6 +282,7 @@ class RealtimeClient {
       sub.unsubscribe?.call();
       sub.unsubscribe = _client!.subscribe(
         destination: sub.destination,
+        headers: {'receipt': sub.receipt},
         callback: (frame) {
           _markProven(sub);
           final body = frame.body;
@@ -349,6 +372,7 @@ class RealtimeClient {
       destination,
       (body) => parse(body),
       onReconnect == null ? null : () => onReconnect(),
+      'subscribe-${_nextReceipt++}',
     );
     sub.controller.onListen = () {
       _subscriptions.add(sub);
