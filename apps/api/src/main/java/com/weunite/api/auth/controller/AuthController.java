@@ -3,6 +3,7 @@ package com.weunite.api.auth.controller;
 import com.weunite.api.auth.dto.*;
 import com.weunite.api.auth.dto.AuthDTO;
 import com.weunite.api.auth.dto.ResetPasswordWithCodeRequestDTO;
+import com.weunite.api.auth.dto.VerifyCodeRequestDTO;
 import com.weunite.api.auth.service.AuthRateLimiter;
 import com.weunite.api.auth.service.AuthService;
 import com.weunite.api.common.exception.BaseException;
@@ -61,6 +62,22 @@ public class AuthController {
     return ResponseEntity.status(HttpStatus.OK).body(loginRequest);
   }
 
+  /** Verifies the e-mail with the code sent to it; the code only counts for that e-mail's user. */
+  @PostMapping("/verify-email")
+  public ResponseEntity<ResponseDTO<AuthDTO>> verifyEmailByBody(
+      @RequestBody @Valid VerifyCodeRequestDTO verifyCodeRequestDTO, HttpServletRequest request) {
+    rateLimiter.requireCodeAttemptAllowed(verifyCodeRequestDTO.email(), request.getRemoteAddr());
+    ResponseDTO<AuthDTO> verifyEmailResponseDTO =
+        authService.verifyEmail(
+            new VerifyEmailRequestDTO(verifyCodeRequestDTO.code()), verifyCodeRequestDTO.email());
+    return ResponseEntity.status(HttpStatus.OK).body(verifyEmailResponseDTO);
+  }
+
+  /**
+   * @deprecated carries the e-mail in the path. Use {@code POST /verify-email}. Remove once web and
+   *     mobile migrate (see auth/AGENTS.md).
+   */
+  @Deprecated
   @PostMapping("/verify-email/{email}")
   public ResponseEntity<ResponseDTO<AuthDTO>> verifyEmail(
       @RequestBody VerifyEmailRequestDTO verifyEmailRequestDTO,
@@ -83,6 +100,23 @@ public class AuthController {
     return ResponseEntity.status(HttpStatus.OK).body(sendResetPasswordResponseDTO);
   }
 
+  /** Checks a password-reset code for the user of {@code email} (the code is not consumed). */
+  @PostMapping("/verify-reset-token")
+  public ResponseEntity<ResponseDTO<AuthDTO>> verifyResetTokenByBody(
+      @RequestBody @Valid VerifyCodeRequestDTO verifyCodeRequestDTO, HttpServletRequest request) {
+    rateLimiter.requireCodeAttemptAllowed(verifyCodeRequestDTO.email(), request.getRemoteAddr());
+    ResponseDTO<AuthDTO> verifyResetTokenResponseDTO =
+        authService.verifyResetPasswordToken(
+            new VerifyResetTokenRequestDTO(verifyCodeRequestDTO.code()),
+            verifyCodeRequestDTO.email());
+    return ResponseEntity.status(HttpStatus.OK).body(verifyResetTokenResponseDTO);
+  }
+
+  /**
+   * @deprecated carries the e-mail in the path. Use {@code POST /verify-reset-token}. Remove once
+   *     web and mobile migrate (see auth/AGENTS.md).
+   */
+  @Deprecated
   @PostMapping("/verify-reset-token/{email}")
   public ResponseEntity<ResponseDTO<AuthDTO>> verifyResetToken(
       @RequestBody VerifyResetTokenRequestDTO verifyResetTokenRequestDTO,
