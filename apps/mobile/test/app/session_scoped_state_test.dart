@@ -15,6 +15,7 @@ import 'package:weunite_mobile/features/feed/domain/entities/comment_liker.dart'
 import 'package:weunite_mobile/features/feed/domain/entities/post.dart';
 import 'package:weunite_mobile/features/feed/domain/repositories/feed_repository.dart';
 import 'package:weunite_mobile/features/notifications/domain/entities/app_notification.dart';
+import 'package:weunite_mobile/features/notifications/domain/entities/notification_page.dart';
 import 'package:weunite_mobile/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity.dart';
 import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity_candidate.dart';
@@ -412,7 +413,8 @@ class _FakeProfileRepository implements ProfileRepository {
 
 class _EmptyNotificationRepository implements NotificationRepository {
   @override
-  Future<List<AppNotification>> getNotifications() async => const [];
+  Future<NotificationPage> getNotificationsPage({required int page}) async =>
+      const NotificationPage(items: [], hasNext: false);
 
   @override
   Future<int> getUnreadCount() async => 0;

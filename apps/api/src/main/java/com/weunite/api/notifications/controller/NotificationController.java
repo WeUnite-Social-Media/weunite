@@ -2,6 +2,7 @@ package com.weunite.api.notifications.controller;
 
 import com.weunite.api.common.security.service.AuthenticatedUserService;
 import com.weunite.api.notifications.dto.NotificationDTO;
+import com.weunite.api.notifications.dto.NotificationPageDTO;
 import com.weunite.api.notifications.dto.UnreadNotificationCountDTO;
 import com.weunite.api.notifications.service.NotificationService;
 import java.util.List;
@@ -29,6 +30,18 @@ public class NotificationController {
     Long authenticatedUserId = authenticatedUserService.requireMatchingUserId(jwt, userId);
     List<NotificationDTO> notifications =
         notificationService.getUserNotifications(authenticatedUserId);
+    return ResponseEntity.ok(notifications);
+  }
+
+  @GetMapping("/user/{userId}/page")
+  public ResponseEntity<NotificationPageDTO> getUserNotificationsPage(
+      @AuthenticationPrincipal Jwt jwt,
+      @PathVariable Long userId,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "20") int size) {
+    Long authenticatedUserId = authenticatedUserService.requireMatchingUserId(jwt, userId);
+    NotificationPageDTO notifications =
+        notificationService.getUserNotificationsPage(authenticatedUserId, page, size);
     return ResponseEntity.ok(notifications);
   }
 

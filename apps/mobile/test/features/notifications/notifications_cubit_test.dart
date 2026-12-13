@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/core/error/app_exception.dart';
 import 'package:weunite_mobile/features/notifications/domain/entities/app_notification.dart';
 import 'package:weunite_mobile/features/notifications/domain/entities/notification_filter.dart';
+import 'package:weunite_mobile/features/notifications/domain/entities/notification_page.dart';
 import 'package:weunite_mobile/features/notifications/domain/entities/notification_type.dart';
 import 'package:weunite_mobile/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:weunite_mobile/features/notifications/presentation/cubit/notifications_cubit.dart';
@@ -45,10 +46,26 @@ class _FakeNotificationRepository implements NotificationRepository {
 
   final _controller = StreamController<AppNotification>.broadcast();
 
+  /// Server-side pages over [notifications] (newest first), like the API.
+  int pageSize = kNotificationPageSize;
+  final pageCalls = <int>[];
+  Object? pageError;
+  Completer<void>? pageGate;
+
   @override
-  Future<List<AppNotification>> getNotifications() async {
+  Future<NotificationPage> getNotificationsPage({required int page}) async {
+    pageCalls.add(page);
+    await pageGate?.future;
     if (loadError != null) throw loadError!;
-    return notifications;
+    if (page > 0 && pageError != null) throw pageError!;
+    final start = page * pageSize;
+    final end = (start + pageSize).clamp(0, notifications.length);
+    return NotificationPage(
+      items: start >= notifications.length
+          ? const []
+          : notifications.sublist(start, end),
+      hasNext: end < notifications.length,
+    );
   }
 
   @override
@@ -90,6 +107,110 @@ void main() {
 
   setUp(() => repository = _FakeNotificationRepository());
   tearDown(() => repository.dispose());
+
+  group('NotificationsCubit pages', () {
+    List<AppNotification> numbered(int count) => [
+          // Newest first, like the API: id 100 is the newest.
+          for (var i = 0; i < count; i++) _notification(id: 100 - i),
+        ];
+
+    test('load asks for page 0 and remembers whether there is more', () async {
+      repository
+        ..pageSize = 2
+        ..notifications = numbered(5);
+      final cubit = NotificationsCubit(repository);
+
+      await cubit.load();
+
+      expect(repository.pageCalls, [0]);
+      expect(cubit.state.notifications.map((n) => n.id), [100, 99]);
+      expect(cubit.state.hasMore, isTrue);
+      expect(cubit.state.nextPage, 1);
+      await cubit.close();
+    });
+
+    test('loadMore appends the next pages until hasNext is false', () async {
+      repository
+        ..pageSize = 2
+        ..notifications = numbered(5);
+      final cubit = NotificationsCubit(repository);
+      await cubit.load();
+
+      await cubit.loadMore();
+      await cubit.loadMore();
+      expect(cubit.state.notifications.map((n) => n.id), [100, 99, 98, 97, 96]);
+      expect(cubit.state.hasMore, isFalse);
+
+      await cubit.loadMore();
+      expect(
+        repository.pageCalls,
+        [0, 1, 2],
+        reason: 'no request past the end',
+      );
+      await cubit.close();
+    });
+
+    test(
+        'a realtime notification goes on top and the shifted next page is '
+        'deduplicated by id', () async {
+      repository
+        ..pageSize = 2
+        ..notifications = numbered(4);
+      final cubit = NotificationsCubit(repository);
+      await cubit.load();
+
+      // The server now has 101 on top, so page 1 is [99, 98]: 99 again.
+      final pushed = _notification(id: 101);
+      repository
+        ..notifications = [pushed, ...repository.notifications]
+        ..pushRealtime(pushed);
+      await pumpEventQueue();
+      expect(cubit.state.notifications.first.id, 101);
+
+      await cubit.loadMore();
+
+      expect(cubit.state.notifications.map((n) => n.id), [101, 100, 99, 98]);
+      await cubit.close();
+    });
+
+    test('a page answer that lands after a refresh is dropped', () async {
+      repository
+        ..pageSize = 2
+        ..notifications = numbered(4);
+      final cubit = NotificationsCubit(repository);
+      await cubit.load();
+
+      final gate = Completer<void>();
+      repository.pageGate = gate;
+      final more = cubit.loadMore();
+      final refresh = cubit.load();
+      gate.complete();
+      await Future.wait([more, refresh]);
+
+      expect(cubit.state.notifications.map((n) => n.id), [100, 99]);
+      expect(cubit.state.nextPage, 1);
+      expect(cubit.state.isLoadingMore, isFalse);
+      await cubit.close();
+    });
+
+    test('a failed loadMore keeps the list and shows an action error',
+        () async {
+      repository
+        ..pageSize = 2
+        ..notifications = numbered(4)
+        ..pageError = const AppException('Sem conexao');
+      final cubit = NotificationsCubit(repository);
+      await cubit.load();
+
+      await cubit.loadMore();
+
+      expect(cubit.state.notifications.map((n) => n.id), [100, 99]);
+      expect(cubit.state.actionErrorMessage, 'Sem conexao');
+      expect(cubit.state.isLoadingMore, isFalse);
+      expect(cubit.state.hasMore, isTrue, reason: 'can retry');
+      await cubit.close();
+    });
+  });
 
   group('NotificationsCubit.load', () {
     test('loads the list and the unread count together', () async {

@@ -34,6 +34,18 @@ const _$NotificationTypeDtoEnumMap = {
   NotificationTypeDto.unknown: 'unknown',
 };
 
+NotificationPageDto _$NotificationPageDtoFromJson(Map<String, dynamic> json) =>
+    NotificationPageDto(
+      content: (json['content'] as List<dynamic>)
+          .map((e) => NotificationDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      page: (json['page'] as num).toInt(),
+      size: (json['size'] as num).toInt(),
+      totalElements: (json['totalElements'] as num).toInt(),
+      totalPages: (json['totalPages'] as num).toInt(),
+      hasNext: json['hasNext'] as bool,
+    );
+
 UnreadCountDto _$UnreadCountDtoFromJson(Map<String, dynamic> json) =>
     UnreadCountDto(
       unreadCount: (json['unreadCount'] as num).toInt(),

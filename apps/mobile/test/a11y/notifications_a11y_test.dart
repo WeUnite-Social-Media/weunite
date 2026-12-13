@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/core/theme/app_theme.dart';
 import 'package:weunite_mobile/features/feed/domain/repositories/feed_repository.dart';
 import 'package:weunite_mobile/features/notifications/domain/entities/app_notification.dart';
+import 'package:weunite_mobile/features/notifications/domain/entities/notification_page.dart';
 import 'package:weunite_mobile/features/notifications/domain/entities/notification_type.dart';
 import 'package:weunite_mobile/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:weunite_mobile/features/notifications/presentation/cubit/notifications_cubit.dart';
@@ -72,8 +73,14 @@ AppNotification _notification(int id, {required bool isRead}) =>
 
 class _Notifications implements NotificationRepository {
   @override
-  Future<List<AppNotification>> getNotifications() async =>
-      [_notification(1, isRead: false), _notification(2, isRead: true)];
+  Future<NotificationPage> getNotificationsPage({required int page}) async =>
+      NotificationPage(
+        items: [
+          _notification(1, isRead: false),
+          _notification(2, isRead: true),
+        ],
+        hasNext: false,
+      );
 
   @override
   Future<int> getUnreadCount() async => 1;
