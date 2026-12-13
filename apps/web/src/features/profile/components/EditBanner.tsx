@@ -172,7 +172,7 @@ export default function EditBanner({ isOpen, onOpenChange }: EditBannerProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Alterar foto de capa</DialogTitle>
         </DialogHeader>
@@ -198,6 +198,7 @@ export default function EditBanner({ isOpen, onOpenChange }: EditBannerProps) {
               id="banner-file-input"
               type="file"
               accept="image/*"
+              aria-label="Selecionar foto de capa"
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0] ?? null;
@@ -205,24 +206,27 @@ export default function EditBanner({ isOpen, onOpenChange }: EditBannerProps) {
               }}
             />
             <Button
+              type="button"
               variant="outline"
               onClick={() =>
                 document.getElementById("banner-file-input")?.click()
               }
               className="flex-1"
             >
-              <ImageUp className="h-4 w-4 mr-2" />
+              <ImageUp className="h-4 w-4 mr-2" aria-hidden="true" />
               {selectedFile ? "Alterar imagem" : "Selecionar imagem"}
             </Button>
 
             {user?.bannerImg && (
               <Button
+                type="button"
                 variant="outline"
+                aria-label="Remover foto de capa"
                 onClick={handleDelete}
                 disabled={deleteProfileBanner.isPending}
                 className="text-red-600 hover:text-red-700 hover:border-red-300"
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
               </Button>
             )}
           </div>
