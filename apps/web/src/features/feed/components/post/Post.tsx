@@ -48,6 +48,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import Comments from "@/features/feed/components/post/Comments/Comments";
 import { EditPost } from "@/features/feed/components/post/EditPost";
+import PostMedia from "@/features/feed/components/post/PostMedia";
 import { useToggleLike } from "@/features/feed/state/useLikes";
 import { useDeletePost } from "@/features/feed/state/usePosts";
 import { ReportModal } from "@/features/reporting/components/ReportModal";
@@ -80,9 +81,27 @@ export default function Post({ post }: { post: PostCard }) {
   const toggleLike = useToggleLike();
   const deletePost = useDeletePost();
 
-  const likesCount = getLikesCount(post);
+  const serverLikesCount = getLikesCount(post);
+  const serverIsLiked = isPostLikedByViewer(post, user?.id);
+  // Optimistic like: shown right away, until the refetched post differs from
+  // the snapshot it was based on (server caught up) or the request fails.
+  const [optimisticLike, setOptimisticLike] = useState<{
+    isLiked: boolean;
+    likesCount: number;
+    baseIsLiked: boolean;
+    baseLikesCount: number;
+  } | null>(null);
+  const isOptimisticLikeCurrent =
+    optimisticLike !== null &&
+    optimisticLike.baseIsLiked === serverIsLiked &&
+    optimisticLike.baseLikesCount === serverLikesCount;
+  const likesCount = isOptimisticLikeCurrent
+    ? optimisticLike.likesCount
+    : serverLikesCount;
+  const isLiked = isOptimisticLikeCurrent
+    ? optimisticLike.isLiked
+    : serverIsLiked;
   const commentsCount = getCommentsCount(post);
-  const isLiked = isPostLikedByViewer(post, user?.id);
   const isOwner = post.user.id === user?.id;
 
   const [isEditPostOpen, setIsEditPostOpen] = useState(false);
@@ -101,7 +120,23 @@ export default function Post({ post }: { post: PostCard }) {
   const handleLikeClick = () => {
     if (!user?.id) return;
 
-    toggleLike.mutate({ postId: post.id, userId: user.id, commentId: "" });
+    const nextIsLiked = !isLiked;
+    setOptimisticLike({
+      isLiked: nextIsLiked,
+      likesCount: Math.max(0, likesCount + (nextIsLiked ? 1 : -1)),
+      baseIsLiked: serverIsLiked,
+      baseLikesCount: serverLikesCount,
+    });
+
+    toggleLike.mutate(
+      { postId: post.id, userId: user.id, commentId: "" },
+      {
+        onError: () => setOptimisticLike(null),
+        onSuccess: (result) => {
+          if (!result.success) setOptimisticLike(null);
+        },
+      },
+    );
   };
 
   const handleDelete = () => {
@@ -287,13 +322,7 @@ export default function Post({ post }: { post: PostCard }) {
           onClick={handlePostClick}
         >
           <div className="flex w-full items-center justify-center">
-            {post.imageUrl ? (
-              <img
-                src={post.imageUrl}
-                alt="Post media"
-                className="mb-2 rounded-sm"
-              />
-            ) : null}
+            <PostMedia mediaUrl={post.imageUrl} mediaType={post.mediaType} />
           </div>
 
           {postText ? (

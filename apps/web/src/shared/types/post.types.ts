@@ -31,6 +31,7 @@ export interface Post {
   id: string;
   text: string;
   imageUrl: string | null;
+  mediaType?: "IMAGE" | "VIDEO" | null;
   likes: Like[];
   comments: Comment[];
   reposts?: Array<{
@@ -48,6 +49,7 @@ export interface FeedPostSummary {
   id: string;
   text: string | null;
   imageUrl: string | null;
+  mediaType?: "IMAGE" | "VIDEO" | null;
   likesCount: number;
   commentsCount: number;
   likedByViewer: boolean;

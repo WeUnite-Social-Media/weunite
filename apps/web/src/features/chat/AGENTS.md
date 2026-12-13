@@ -25,6 +25,7 @@ This feature owns the web chat experience in `apps/web/src/features/chat`.
 - `api/chatService.ts`
 - `state/useChat.ts`
 - `hooks/useWebSocket.ts`
+- `hooks/useConversationListRealtime.ts`: subscribes to every conversation topic so the list refreshes for messages sent from other clients.
 - `hooks/useOnlineStatus.ts`
 
 ## Validation

@@ -76,7 +76,9 @@ export const useCreateOpportunity = () => {
 
         queryClient.invalidateQueries({ queryKey: opportunityKeys.lists() });
       } else {
-        toast.error(result.message || "Erro ao criar oportunidade");
+        toast.error(
+          result.error || result.message || "Erro ao criar oportunidade",
+        );
       }
     },
     onError: () => {
@@ -102,7 +104,9 @@ export const useUpdateOpportunity = () => {
 
         queryClient.invalidateQueries({ queryKey: opportunityKeys.lists() });
       } else {
-        toast.error(result.message || "Erro ao atualizar oportunidade");
+        toast.error(
+          result.error || result.message || "Erro ao atualizar oportunidade",
+        );
       }
     },
     onError: () => {
@@ -128,7 +132,9 @@ export const useDeleteOpportunity = () => {
 
         queryClient.invalidateQueries({ queryKey: opportunityKeys.lists() });
       } else {
-        toast.error(result.message || "Erro ao deletar oportunidade");
+        toast.error(
+          result.error || result.message || "Erro ao deletar oportunidade",
+        );
       }
     },
     onError: () => {

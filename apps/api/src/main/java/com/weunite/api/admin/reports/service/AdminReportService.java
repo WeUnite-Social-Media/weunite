@@ -117,6 +117,7 @@ public class AdminReportService {
                         null,
                         List.of(),
                         List.of(),
+                        List.of(),
                         placeholderTimestamp,
                         placeholderTimestamp,
                         new UserDTO(
@@ -407,7 +408,9 @@ public class AdminReportService {
                         null,
                         List.of(),
                         placeholderTimestamp,
-                        placeholderTimestamp);
+                        placeholderTimestamp,
+                        null,
+                        null);
               }
 
               List<ReportDTO> reportDTOs = reportMapper.toReportDTOList(allReports);

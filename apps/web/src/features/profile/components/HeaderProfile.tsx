@@ -12,6 +12,7 @@ import EditBanner from "@/features/profile/components/EditBanner";
 import EditProfile from "@/features/profile/components/EditProfile";
 import Followers from "@/features/profile/components/Followers";
 import Following from "@/features/profile/components/Following";
+import MutualFollowers from "@/features/profile/components/MutualFollowers";
 import { useFollowAction } from "@/features/profile/hooks/useFollowAction";
 import { useUserProfile } from "@/features/profile/hooks/useUserProfile";
 import {
@@ -25,7 +26,7 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { useBreakpoints } from "@/shared/hooks/useBreakpoints";
-import { useTheme } from "@/shared/providers/ThemeProvider";
+import { useTheme } from "@/shared/providers/theme-context";
 import { getInitials } from "@/shared/utils/getInitials";
 
 interface HeaderProfileProps {
@@ -181,16 +182,7 @@ export default function HeaderProfile({ profileUsername }: HeaderProfileProps) {
 
   const renderProfileActions = () => {
     if (isOwnProfile) {
-      return (
-        <Button
-          variant="outline"
-          className="flex items-center gap-2"
-          onClick={handleEditProfileOpen}
-        >
-          <Pencil className="h-4 w-4" />
-          Editar perfil
-        </Button>
-      );
+      return;
     }
 
     return (
@@ -358,6 +350,8 @@ export default function HeaderProfile({ profileUsername }: HeaderProfileProps) {
                 <span className="hover:cursor-pointer">Seguidores</span>
               </div>
             </div>
+
+            {!isOwnProfile && <MutualFollowers targetUserId={displayUserId} />}
           </div>
         </div>
       </>
@@ -464,6 +458,8 @@ export default function HeaderProfile({ profileUsername }: HeaderProfileProps) {
               <span className="hover:cursor-pointer">Seguidores</span>
             </div>
           </div>
+
+          {!isOwnProfile && <MutualFollowers targetUserId={displayUserId} />}
         </div>
       </div>
     </>

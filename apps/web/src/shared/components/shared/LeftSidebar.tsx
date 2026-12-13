@@ -40,9 +40,9 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarTrigger,
-  useSidebar,
 } from "@/shared/components/ui/sidebar";
-import { useTheme } from "@/shared/providers/ThemeProvider";
+import { useSidebar } from "@/shared/components/ui/sidebar-context";
+import { useTheme } from "@/shared/providers/theme-context";
 import { useBreakpoints } from "@/shared/hooks/useBreakpoints";
 import { getInitials } from "@/shared/utils/getInitials";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
@@ -125,10 +125,13 @@ export function LeftSidebar() {
   ];
 
   useEffect(() => {
-    if (isSearchOpen && state === "expanded") {
+    if (
+      (isSearchOpen && state === "expanded") ||
+      (isNotificationsOpen && state === "expanded")
+    ) {
       setOpen(false);
     }
-  }, [isSearchOpen, setOpen, state]);
+  }, [isSearchOpen, isNotificationsOpen, setOpen, state]);
 
   useEffect(() => {
     if (!isOnboardingTourOpen) {

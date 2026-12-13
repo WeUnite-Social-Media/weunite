@@ -7,6 +7,7 @@ import {
 } from "@/features/opportunities/schemas/opportunity/opportunityFieldConstraints";
 import { updateOpportunitySchema } from "@/features/opportunities/schemas/opportunity/updateOpportunity.schema";
 import { useUpdateOpportunity } from "@/features/opportunities/state/useOpportunities";
+import { parseOpportunityDate } from "@/features/opportunities/utils/opportunityDates";
 import { Calendar } from "@/shared/components/ui/calendar";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -75,7 +76,9 @@ export function EditOpportunity({
       title: opportunity.title || "",
       description: opportunity.description || "",
       location: opportunity.location || "",
-      dateEnd: opportunity.dateEnd ? new Date(opportunity.dateEnd) : undefined,
+      dateEnd: opportunity.dateEnd
+        ? parseOpportunityDate(opportunity.dateEnd)
+        : undefined,
       skills: opportunity.skills?.map((skill) => skill.name) || [],
     });
   }, [form, open, opportunity]);

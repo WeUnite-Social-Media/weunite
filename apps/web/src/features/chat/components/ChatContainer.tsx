@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { ChatHeader } from "@/features/chat/components/ChatHeader";
 import { MessageList } from "@/features/chat/components/MessageList";
 import { MessageInput } from "@/features/chat/components/MessageInput";
@@ -13,6 +13,7 @@ import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { useOnlineStatus } from "@/features/chat/hooks/useOnlineStatus";
 import { useChatStore } from "@/features/chat/stores/useChatStore";
 import { formatBrazilTime } from "@/shared/utils/formatBrazilTime";
+import type { MessageType } from "@/shared/types/chat.types";
 
 interface Conversation {
   id: number;
@@ -63,7 +64,12 @@ export const ChatContainer = ({
   const { isConnected, subscribeToConversation, sendMessage } = useWebSocket();
   const highlightedMessageId = useChatStore((state) => state.pendingMessageId);
 
-  const messages = messagesData?.success ? messagesData.data || [] : [];
+  // Memoized so the auto-scroll effect below only reruns when the messages
+  // really change, not on every render while there is no data yet.
+  const messages = useMemo(
+    () => (messagesData?.success ? messagesData.data || [] : []),
+    [messagesData],
+  );
   const targetMessageId = pendingMessageId || highlightedMessageId;
   const shouldAutoScrollToBottom = !targetMessageId;
 
@@ -164,7 +170,7 @@ export const ChatContainer = ({
     }, 1500);
   };
 
-  const handleSendMessage = (text: string) => {
+  const handleSendMessage = (text: string, type: MessageType = "TEXT") => {
     if (!activeConversation?.id || !userId || !isConnected) return;
 
     triggerHapticFeedback("light");
@@ -173,7 +179,7 @@ export const ChatContainer = ({
       conversationId: activeConversation.id,
       senderId: Number(userId),
       content: text,
-      type: "TEXT",
+      type,
     });
   };
 

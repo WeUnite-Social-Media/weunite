@@ -32,12 +32,15 @@ public interface CommentMapper {
   @Mapping(target = "comments", source = "comment.comments", qualifiedByName = "mapCommentsToList")
   @Mapping(target = "createdAt", source = "comment.createdAt")
   @Mapping(target = "updatedAt", source = "comment.updatedAt")
+  @Mapping(target = "likesCount", ignore = true)
+  @Mapping(target = "likedByViewer", ignore = true)
   CommentDTO toCommentDTO(Comment comment);
 
   @Named("mapPostWithoutLikesFromComment")
   @Mapping(target = "id", source = "post.id", resultType = String.class)
   @Mapping(target = "text", source = "post.text")
   @Mapping(target = "imageUrl", source = "post.imageUrl")
+  @Mapping(target = "mediaType", source = "post.mediaType")
   @Mapping(target = "likes", ignore = true)
   @Mapping(target = "comments", ignore = true)
   @Mapping(target = "reposts", ignore = true)
@@ -61,6 +64,8 @@ public interface CommentMapper {
   @Mapping(target = "comments", ignore = true) // Avoid circular reference
   @Mapping(target = "createdAt", source = "comment.createdAt")
   @Mapping(target = "updatedAt", source = "comment.updatedAt")
+  @Mapping(target = "likesCount", ignore = true)
+  @Mapping(target = "likedByViewer", ignore = true)
   CommentDTO mapParentComment(Comment comment);
 
   @Named("mapVisibleParentComment")

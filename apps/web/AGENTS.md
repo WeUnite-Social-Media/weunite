@@ -38,6 +38,7 @@ This package owns the Vite + React web client in `apps/web`.
 
 - `pnpm --filter @weunite/web lint`
 - `pnpm --filter @weunite/web typecheck`
+- `pnpm --filter @weunite/web test` (Vitest, `src/**/*.test.ts`, runs in `America/Sao_Paulo`)
 - `pnpm --filter @weunite/web build`
 
 ## Keep this file updated when

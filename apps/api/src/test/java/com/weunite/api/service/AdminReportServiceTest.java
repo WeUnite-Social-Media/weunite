@@ -118,7 +118,18 @@ class AdminReportServiceTest {
 
     PostDTO mappedPostDTO =
         new PostDTO(
-            "10", "post text", null, List.of(), List.of(), List.of(), null, null, null, null, null);
+            "10",
+            "post text",
+            null,
+            null,
+            List.of(),
+            List.of(),
+            List.of(),
+            null,
+            null,
+            null,
+            null,
+            null);
     ReportDTO pendingReportDTO =
         new ReportDTO("1", null, "POST", existingPostId, "reason", "pending", null);
     ReportDTO deletedReportDTO =
@@ -249,7 +260,8 @@ class AdminReportServiceTest {
     deletedCommentReport.setStatus(Report.ReportStatus.RESOLVED);
 
     CommentDTO mappedCommentDTO =
-        new CommentDTO("50", null, null, "Comment text", null, null, List.of(), null, null);
+        new CommentDTO(
+            "50", null, null, "Comment text", null, null, List.of(), null, null, null, null);
     ReportDTO pendingReportDTO =
         new ReportDTO("5", null, "COMMENT", existingCommentId, "reason", "pending", null);
     ReportDTO deletedReportDTO =

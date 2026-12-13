@@ -4,6 +4,7 @@ import { ConversationList } from "@/features/chat/components/ConversationList";
 import { useBreakpoints } from "@/shared/hooks/useBreakpoints";
 import { useGetUserConversations } from "@/features/chat/state/useChat";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
+import { useConversationListRealtime } from "@/features/chat/hooks/useConversationListRealtime";
 import { useChatStore } from "@/features/chat/stores/useChatStore";
 import { getUserById } from "@/features/profile/api/userService";
 import type { User } from "@/shared/types/user.types";
@@ -46,6 +47,15 @@ export const ChatLayout = () => {
   const { data: conversationsData } = useGetUserConversations(
     Number(userId) || 0,
   );
+
+  const conversationIds = useMemo(
+    () =>
+      conversationsData?.success
+        ? (conversationsData.data ?? []).map((conv) => conv.id)
+        : [],
+    [conversationsData],
+  );
+  useConversationListRealtime(Number(userId) || 0, conversationIds);
 
   useEffect(() => {
     const loadUsersData = async () => {
