@@ -16,6 +16,7 @@ import {
 } from "@/features/opportunities/state/useOpportunities";
 import {
   compareOpportunityDeadlineAsc,
+  formatOpportunityDeadline,
   isOpportunityExpired,
 } from "@/features/opportunities/utils/opportunityDates";
 import { Badge } from "@/shared/components/ui/badge";
@@ -338,10 +339,7 @@ export function MyOpportunities() {
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Calendar className="h-4 w-4" />
                     <span>
-                      Prazo:{" "}
-                      {new Date(opportunity.dateEnd).toLocaleDateString(
-                        "pt-BR",
-                      )}
+                      Prazo: {formatOpportunityDeadline(opportunity.dateEnd)}
                     </span>
                   </div>
 
