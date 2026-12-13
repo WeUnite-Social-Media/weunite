@@ -1,3 +1,4 @@
+import '../../../../core/images/optimized_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -78,7 +79,13 @@ class _Avatar extends StatelessWidget {
       backgroundColor: AppColors.background,
       child: CircleAvatar(
         radius: MutualFollowersRow._avatarRadius,
-        backgroundImage: image == null ? null : NetworkImage(image),
+        backgroundImage: image == null
+            ? null
+            : resizedNetworkImage(
+                context,
+                image,
+                logicalWidth: MutualFollowersRow._avatarRadius * 2,
+              ),
         child: image == null
             ? Text(
                 profile.name.trim().isEmpty

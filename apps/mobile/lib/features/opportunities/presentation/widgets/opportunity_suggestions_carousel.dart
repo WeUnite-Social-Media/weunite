@@ -1,3 +1,4 @@
+import '../../../../core/images/optimized_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -89,7 +90,11 @@ class _OpportunitySuggestionCard extends StatelessWidget {
                             radius: 14,
                             backgroundImage: opportunity.companyAvatar == null
                                 ? null
-                                : NetworkImage(opportunity.companyAvatar!),
+                                : resizedNetworkImage(
+                                    context,
+                                    opportunity.companyAvatar!,
+                                    logicalWidth: 28,
+                                  ),
                             child: opportunity.companyAvatar == null
                                 ? Text(
                                     _initial(opportunity.companyName),

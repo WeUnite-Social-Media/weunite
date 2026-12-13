@@ -1,3 +1,4 @@
+import '../../../../core/images/optimized_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -87,7 +88,11 @@ class _FollowListView extends StatelessWidget {
                     leading: CircleAvatar(
                       backgroundImage: user.profileImg == null
                           ? null
-                          : NetworkImage(user.profileImg!),
+                          : resizedNetworkImage(
+                              context,
+                              user.profileImg!,
+                              logicalWidth: 40,
+                            ),
                       child: user.profileImg == null
                           ? Text(_initial(user.name))
                           : null,
