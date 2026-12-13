@@ -55,6 +55,7 @@ export function SendResetPassword() {
       <Card className="w-[380px] max-w-full">
         <CardHeader className="space-y-2">
           <button
+            type="button"
             className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
             onClick={() => navigate("/auth")}
           >
@@ -78,17 +79,20 @@ export function SendResetPassword() {
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormLabel>E-mail</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <AtSign className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <div className="relative">
+                      <AtSign
+                        className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <FormControl>
                         <Input
                           type="email"
                           placeholder="weunite@exemplo.com"
                           className="pl-8"
                           {...field}
                         />
-                      </div>
-                    </FormControl>
+                      </FormControl>
+                    </div>
                     <FormDescription className="text-sm">
                       Você receberá um código de verificação
                     </FormDescription>
@@ -106,7 +110,10 @@ export function SendResetPassword() {
                 }
               >
                 {form.formState.isSubmitting ? (
-                  <Loader2 className="animate-spin" />
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                    <span className="sr-only">Enviando...</span>
+                  </>
                 ) : (
                   "Confirmar"
                 )}

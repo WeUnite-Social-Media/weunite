@@ -92,6 +92,7 @@ export function VerifyResetToken() {
       <Card className="w-[380px] max-w-full">
         <CardHeader className="space-y-2">
           <button
+            type="button"
             className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
             onClick={() => navigate("/auth/send-reset-password")}
           >
@@ -115,7 +116,12 @@ export function VerifyResetToken() {
                 render={({ field }) => (
                   <FormItem className="w-full flex flex-col items-center">
                     <FormControl>
-                      <InputOTP maxLength={6} {...field} className="w-full">
+                      <InputOTP
+                        maxLength={6}
+                        aria-label="Código de verificação"
+                        {...field}
+                        className="w-full"
+                      >
                         <InputOTPGroup className="justify-center">
                           <InputOTPSlot
                             index={0}
@@ -159,7 +165,10 @@ export function VerifyResetToken() {
                 }
               >
                 {form.formState.isSubmitting ? (
-                  <Loader2 className="animate-spin" />
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                    <span className="sr-only">Verificando...</span>
+                  </>
                 ) : (
                   "Verificar código"
                 )}

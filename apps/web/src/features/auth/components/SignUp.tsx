@@ -101,17 +101,20 @@ export function SignUp({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Nome</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <User className="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground" />
+                      <div className="relative">
+                        <User
+                          className="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <FormControl>
                           <Input
                             type="text"
                             placeholder="João da Silva"
                             className="pl-8"
                             {...field}
                           />
-                        </div>
-                      </FormControl>
+                        </FormControl>
+                      </div>
                       <FormMessage className="text-xs" />
                     </FormItem>
                   )}
@@ -123,17 +126,20 @@ export function SignUp({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Username</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <UserCircle className="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground" />
+                      <div className="relative">
+                        <UserCircle
+                          className="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <FormControl>
                           <Input
                             type="text"
                             placeholder="JoaoSilva"
                             className="pl-8"
                             {...field}
                           />
-                        </div>
-                      </FormControl>
+                        </FormControl>
+                      </div>
                       <FormMessage className="text-xs" />
                     </FormItem>
                   )}
@@ -145,17 +151,20 @@ export function SignUp({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Email</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <AtSign className="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground" />
+                      <div className="relative">
+                        <AtSign
+                          className="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <FormControl>
                           <Input
                             type="email"
                             placeholder="joaosilva@provedor.com"
                             className="pl-8"
                             {...field}
                           />
-                        </div>
-                      </FormControl>
+                        </FormControl>
+                      </div>
                       <FormMessage className="text-xs" />
                     </FormItem>
                   )}
@@ -167,28 +176,35 @@ export function SignUp({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Senha</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <KeyRound className="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground" />
+                      <div className="relative">
+                        <KeyRound
+                          className="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <FormControl>
                           <Input
                             type={showPassword ? "text" : "password"}
                             placeholder="**********"
                             className="pl-8"
                             {...field}
                           />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute top-2.5 right-3 transition-transform duration-300 ease-in-out"
-                          >
-                            {showPassword ? (
-                              <EyeOff className="h-4 w-4 animate-pulse text-muted-foreground" />
-                            ) : (
-                              <Eye className="h-4 w-4 animate-pulse text-muted-foreground" />
-                            )}
-                          </button>
-                        </div>
-                      </FormControl>
+                        </FormControl>
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          aria-label={
+                            showPassword ? "Ocultar senha" : "Mostrar senha"
+                          }
+                          aria-pressed={showPassword}
+                          className="absolute top-2.5 right-3 transition-transform duration-300 ease-in-out"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4 animate-pulse text-muted-foreground" />
+                          ) : (
+                            <Eye className="h-4 w-4 animate-pulse text-muted-foreground" />
+                          )}
+                        </button>
+                      </div>
                       <FormMessage className="text-xs" />
                     </FormItem>
                   )}
@@ -196,7 +212,10 @@ export function SignUp({
 
                 <div className="flex flex-col space-y-3">
                   <div>
-                    <Progress value={progress} />
+                    <Progress
+                      value={progress}
+                      aria-label="Segurança da senha"
+                    />
                     <span className="text-xs">Segurança da senha</span>
                   </div>
                 </div>
@@ -229,7 +248,10 @@ export function SignUp({
 
                   <Button type="submit" disabled={loading || !acceptedTerms}>
                     {loading ? (
-                      <Loader2 className="animate-spin" />
+                      <>
+                        <Loader2 className="animate-spin" aria-hidden="true" />
+                        <span className="sr-only">Cadastrando...</span>
+                      </>
                     ) : (
                       "Cadastrar"
                     )}
