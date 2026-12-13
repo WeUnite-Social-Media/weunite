@@ -5,10 +5,13 @@ const { cwd, exit } = require("node:process");
 const path = require("node:path");
 
 const isWindows = platform() === "win32";
-const wrapper = isWindows ? "mvnw.cmd" : "./mvnw";
+// Explicit relative paths: with NoDefaultCurrentDirectoryInExePath set (some
+// terminals and agent shells set it), cmd.exe no longer looks in the current
+// directory for a bare "mvnw.cmd".
+const wrapper = isWindows ? ".\\mvnw.cmd" : "./mvnw";
 const command = isWindows ? "cmd.exe" : "sh";
 const args = isWindows
-  ? ["/c", "mvnw.cmd", ...process.argv.slice(2)]
+  ? ["/c", wrapper, ...process.argv.slice(2)]
   : [wrapper, ...process.argv.slice(2)];
 
 function mergeOptionValue(currentValue, nextOptions) {
