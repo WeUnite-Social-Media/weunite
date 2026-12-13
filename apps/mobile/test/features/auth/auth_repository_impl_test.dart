@@ -4,9 +4,12 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/core/error/app_exception.dart';
+import 'package:weunite_mobile/core/session/current_user_provider.dart';
+import 'package:weunite_mobile/core/session/session_events.dart';
 import 'package:weunite_mobile/core/storage/token_storage.dart';
 import 'package:weunite_mobile/features/auth/data/auth_remote_data_source.dart';
 import 'package:weunite_mobile/features/auth/data/auth_repository_impl.dart';
+import 'package:weunite_mobile/features/auth/presentation/cubit/auth_cubit.dart';
 
 import '../../fixtures/api_payloads.dart';
 
@@ -117,6 +120,39 @@ void main() {
           ),
         ),
       );
+    });
+  });
+
+  group('session expiry', () {
+    test(
+        'an expired session (a 401 elsewhere) also forgets the signed-in '
+        'user, so nothing keeps acting as them', () async {
+      final tokenStorage = _FakeTokenStorage();
+      final repository = AuthRepositoryImpl(
+        remoteDataSource: AuthRemoteDataSource(
+          _dio({'/api/auth/login': responseDto(authJson)}),
+        ),
+        tokenStorage: tokenStorage,
+      );
+      final sessionEvents = SessionEvents();
+      addTearDown(sessionEvents.dispose);
+      final cubit = AuthCubit(repository, sessionEvents);
+      addTearDown(cubit.close);
+      final currentUser = AuthCurrentUserProvider(repository);
+
+      await cubit.login(username: 'matheus', password: 'secret');
+      expect(currentUser.currentUserId, 7);
+
+      // What ApiClient does on a 401: drop the stored token, then notify.
+      await tokenStorage.clear();
+      sessionEvents.notifyExpired();
+      await pumpEventQueue();
+
+      expect(cubit.state.status, AuthStatus.unauthenticated);
+      expect(repository.currentUser, isNull);
+      expect(currentUser.currentUserId, isNull);
+      expect(currentUser.isAthlete, isFalse);
+      expect(currentUser.requireUserId, throwsA(isA<AppException>()));
     });
   });
 }
