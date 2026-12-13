@@ -62,7 +62,9 @@ export const useCreateComment = () => {
           queryKey: postKeys.lists(),
         });
       } else {
-        toast.error(result.message || "Erro ao criar comentário.");
+        toast.error(
+          result.error || result.message || "Erro ao criar comentário.",
+        );
       }
     },
     onError: () => {
@@ -97,11 +99,13 @@ export const useUpdateComments = () => {
           queryKey: commentKeys.listByUser(userId),
         });
       } else {
-        toast.error(result.message || "Erro ao atualizar comentário");
+        toast.error(
+          result.error || result.message || "Erro ao atualizar comentário",
+        );
       }
     },
     onError: () => {
-      toast.error("Erro inesperado ao atualizar postagem");
+      toast.error("Erro inesperado ao atualizar comentário");
     },
   });
 };
@@ -182,7 +186,9 @@ export const useDeleteComment = () => {
           queryKey: commentKeys.listByUser(userId),
         });
       } else {
-        toast.error(result.message || "Erro ao deletar comentário");
+        toast.error(
+          result.error || result.message || "Erro ao deletar comentário",
+        );
       }
     },
     onError: () => {
