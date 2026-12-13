@@ -74,6 +74,41 @@ Main local URLs:
 - WebSocket: `http://localhost:8080/ws`
 - PostgreSQL: `localhost:5432`
 
+## Athlete and Professional Profiles
+
+Personal accounts can switch between athlete and professional modes from
+**Edit profile**. Each mode keeps its own skills, and the active mode determines
+which skills appear on the profile. Athlete mode can apply to tryouts;
+professional mode can apply to employment opportunities. Club and company
+accounts remain separate.
+
+## Windows Desktop App
+
+Download the prebuilt Windows executable from the
+[latest GitHub Release](https://github.com/WeUnite-Social-Media/weunite/releases/latest).
+Docker Desktop is required to run it; see the guide below for first-launch and
+configuration details.
+
+Build the portable desktop executable from the repository root:
+
+```powershell
+pnpm install
+pnpm desktop:build
+```
+
+After the build, open `apps/desktop/release/WeUnite-1.0.7-Windows.exe`. It runs
+in its own window, so you do not need to open a browser or enter a localhost URL.
+Docker Desktop is required; the app attempts to start it if its engine is
+stopped. On first launch, select the repository's `.env` if the app does not
+find it automatically. The file is read locally and is not bundled into the
+executable.
+
+The first startup downloads the PostgreSQL image and builds the API; allow up to
+20 minutes after Docker is ready. Later startups should be faster. The database
+persists in a local Docker volume. Email verification and image uploads still
+require working SMTP and Cloudinary settings. For details and troubleshooting,
+see the [Windows Desktop App Guide](apps/desktop/README.md).
+
 ## Run Mobile
 
 The app always needs the API running (see above; `corepack pnpm dev:local:api` or `corepack pnpm dev:docker:api-db` is enough). It does not use `.env`: the API address is passed at build time through two variables, `WEUNITE_API_URL` (REST) and `WEUNITE_WS_URL` (chat and notifications), usually from a JSON file in `apps/mobile/config/`:

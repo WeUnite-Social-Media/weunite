@@ -1,0 +1,124 @@
+# Changelog — WeUnite
+
+Cada versão é um patch. Cada patch lista as atualizações específicas, a branch onde
+elas foram feitas e como foram verificadas. O app desktop (`.exe`) leva a versão do
+último patch. Datas no fuso de São Paulo.
+
+> **Verificação.** Web: `typecheck`, `lint`, testes (Vitest), `build` e `pnpm audit`
+> rodados em ambiente limpo. API: sem erro de sintaxe e sem import faltando
+> (checagem por script), mas **o Maven não roda no ambiente do Claude**; a suíte
+> completa (`.\mvnw.cmd test` em `apps\api`) precisa ser rodada na máquina do projeto.
+> Mobile (Flutter): nada compilado aqui, ver "Pendências".
+
+---
+
+## 1.0.7 — 2026-12-13
+
+**Anexos de post só aceitam imagem ou vídeo** · branch `fix/post-upload-allowlist`
+
+- `createPost` e `updatePost` enviavam qualquer arquivo ao Cloudinary
+  (`resource_type=auto`), limitado só pelo teto de 10 MB. Agora há uma lista de tipos
+  permitidos (JPG, PNG, GIF, WEBP, AVIF, HEIC/HEIF, BMP; MP4, WEBM, MOV) conferida
+  **antes** do upload. PDF, SVG, HTML e tipo ausente respondem 400.
+- O tipo é o declarado pelo cliente: é uma lista de permissão, não prova do formato
+  real. Validar os bytes do arquivo é um próximo passo possível.
+- Testes novos em `PostServiceTest` (recusa e aceite de vídeo).
+
+## 1.0.6 — 2026-12-13
+
+**Acessibilidade, notificações e qualidade da API (trabalho do Matheus)** ·
+branches `integrate/web-polish` e `integrate/api-quality`
+
+- Web: acessibilidade em feed, comentários, chat, perfil, login/cadastro e oportunidades;
+  remoção de `console.log`; notificações com rolagem infinita e testes.
+  Conflito resolvido em oportunidades mantendo os textos por modo de perfil
+  (atleta x profissional) e adicionando o `aria-label` de busca.
+- API: notificações paginadas, listas de conversa e comentários sem consultas N+1
+  (`default_batch_fetch_size=50`), listagens paginadas em memória, datas de
+  oportunidade e estatísticas do admin no fuso de São Paulo, validação e regras de
+  denúncia, comentário apagado no detalhe.
+- JWT de usuário banido, suspenso ou removido deixa de valer no decoder (cache de 10 s).
+  Convive com o `AccountStatusFilter` da 1.0.3, que cobre também a conexão WebSocket.
+  Na prática o decoder barra primeiro; os dois são redundantes de propósito.
+- Mantido `spring.flyway.baseline-on-migrate=false` (a `main` tinha `true`).
+
+## 1.0.5 — 2026-12-13
+
+**Autenticação: reset de senha por e-mail, 403 em recusas e códigos únicos** ·
+branches `integrate/auth-reset-by-email`, `integrate/auth-unique-codes`,
+`integrate/403-and-private-lists`
+
+- `POST /api/auth/reset-password`, `/verify-email` e `/verify-reset-token` agora levam
+  e-mail e código no corpo; o código só vale para o dono daquele e-mail. As rotas antigas
+  (com o código na URL) ficam marcadas como `@Deprecated` até web e mobile migrarem.
+  Isso resolve a pendência "reset identifica a conta só pelo código" da 1.0.3.
+- `AuthRateLimiter` (por e-mail e por IP) nos endpoints de código, em cima do
+  `RateLimitFilter` da 1.0.3, que ganhou 3 regras para as rotas novas.
+- Código de 6 dígitos de reset/verificação passa a ser único entre usuários
+  (resolve a pendência de colisão da 1.0.3).
+- Recusas de regra de negócio com token válido respondem **403** em vez de 401, porque
+  web e mobile tratam 401 como sessão expirada e deslogam o usuário. Nossas recusas
+  novas (chat) seguem a mesma regra. Conta banida/suspensa continua 401 de propósito.
+- Listas de seguidores e curtidas respeitam conta privada (`PrivateAccountGuard`).
+- Web: telas de reset e verificação sem e-mail e código na URL.
+- Corrigido no merge: `MessageService` ficou sem o import de `UnauthorizedException`
+  (erro de compilação que o merge automático teria deixado).
+
+## 1.0.4 — 2026-12-13
+
+**Integração da `main` (Matheus) com a branch de segurança** · branches
+`integrate/main-into-security`, `integrate/user-email-privacy`
+
+- Traz o que foi para a `main` desde 27/09: code splitting por rota, Vitest, tratamento
+  de 401, limpeza do cache no logout, correções de comentários e notificações em tempo
+  real, posts com vídeo, seguidores em comum, cache do Maven no CI.
+- **Migration:** a `main` tinha `V8__add_post_media_type` e a nossa `V8__add_opportunity_type`
+  (o Flyway não sobe com duas V8). A da `main` virou **`V10__add_post_media_type`**.
+  Bancos que já aplicaram a V8 antiga da `main` precisam ser recriados ou passar por
+  `flyway repair` (só ambiente de desenvolvimento do Matheus).
+- Vitest `3.2.7` → `4.1.12`: o `pnpm audit` acusava 5 avisos (2 críticos, via
+  `tinypool`) na versão anterior; agora 0.
+- E-mail de usuário só aparece para o próprio, para admin e para o clube dono da
+  oportunidade (`UserEmailSerializer`), em **todas** as respostas que embutem o
+  `UserDTO`. Substitui a correção por controller da 1.0.3, que só cobria 3 endpoints.
+- `apps/mobile` **não foi mesclado** (155 arquivos Dart). Ver "Pendências".
+
+## 1.0.3 — 2026-12-11
+
+**Endurecimento de segurança** · branch `fix/security-hardening`
+
+- Chat: STOMP `SUBSCRIBE`/`SEND` autorizados por participante; remetente amarrado à
+  sessão; `markAsRead` e upload de anexo exigem participação na conversa.
+- Autenticação: código de reset com expiração e comparação em tempo constante; conta
+  não verificada não redefine senha; login e recuperação não revelam se o usuário ou
+  e-mail existe.
+- Contas banidas ou suspensas barradas em toda requisição e na conexão WebSocket.
+- Limite de tentativas nos endpoints de autenticação (`RateLimitFilter`).
+- Swagger e actuator fechados; erro 500 genérico; lista de tipos permitidos no upload
+  do chat; Postgres de desenvolvimento só em `127.0.0.1`.
+- Spring Boot `3.4.5` → `3.4.13` (última 3.4.x gratuita).
+- Chave JWT de teste trocada (a antiga estava versionada); executável desktop não leva
+  mais as fontes de teste da API.
+- Web: avatar sem `innerHTML`.
+
+---
+
+## 1.0.2 e anteriores
+
+Versões `1.0.0`, `1.0.1` e `1.0.2` do app desktop (pasta `apps/desktop/release`, tags
+`v1.0.0` a `v1.0.2`): app Windows local com Docker, ícone, separação de vagas de
+emprego e peneiras. O `.exe` 1.0.2 **ainda contém** a chave JWT de teste antiga; use a
+1.0.7 ou superior.
+
+## Pendências (precisam de você ou de uma máquina com as ferramentas)
+
+- Rodar `.\mvnw.cmd test` em `apps\api` (suíte completa da API).
+- Mobile: mesclar os 155 arquivos Dart da `main` e as branches `support/mobile-*`
+  e `fix/combo-*`, rodando `flutter analyze` e `flutter test`. O mobile ainda chama os
+  endpoints antigos de reset/verificação (continuam funcionando, `@Deprecated`).
+- Gerar o `.exe` (`corepack pnpm desktop:build`, no Windows).
+- Trocar a senha de QA do commit `7c21bf6`; tirar o repositório e o `.env` do OneDrive.
+- `.exe` sem assinatura (aviso do SmartScreen) e CSP com `unsafe-inline` nos estilos.
+- Data de nascimento, altura e peso seguem públicos no perfil (decisão de produto).
+- CI usa `pnpm install --no-frozen-lockfile`; `apps/api/package-lock.json` veio da `main`
+  e provavelmente não deveria existir.
