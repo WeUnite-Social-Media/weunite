@@ -334,22 +334,14 @@ class AuthServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw UserNotFoundException when user is not found by email")
+  @DisplayName("Should answer an unknown email like an invalid code when verifying email")
   void verifyEmailWithUserNotFound() {
-    String email = "nonexistent@example.com";
-    String verificationToken = "123456";
+    when(userService.findUserEntityByEmail("nobody@example.com"))
+        .thenThrow(new UserNotFoundException());
 
-    VerifyEmailRequestDTO verifyEmailRequestDTO = new VerifyEmailRequestDTO(verificationToken);
-
-    when(userService.findUserEntityByEmail(email)).thenThrow(new UserNotFoundException());
-
-    UserNotFoundException exception =
-        assertThrows(
-            UserNotFoundException.class,
-            () -> authService.verifyEmail(verifyEmailRequestDTO, email));
-
-    assertNotNull(exception);
-    verify(userService).findUserEntityByEmail(email);
+    assertThrows(
+        InvalidTokenException.class,
+        () -> authService.verifyEmail(new VerifyEmailRequestDTO("123456"), "nobody@example.com"));
     verifyNoInteractions(jwtService, emailService, authMapper);
   }
 
@@ -442,45 +434,36 @@ class AuthServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw UserNotFoundException when user does not exist")
+  @DisplayName("Should answer an unknown email with the same success as a known one")
   void sendResetPasswordWithNonExistentUser() {
-    SendResetPasswordRequestDTO requestDTO =
-        new SendResetPasswordRequestDTO("nonexistent@example.com");
-
-    when(userService.findUserEntityByEmail("nonexistent@example.com"))
+    ResponseDTO<AuthDTO> expectedResponse = new ResponseDTO<>("Código enviado!", null);
+    when(userService.findUserEntityByEmail("nobody@example.com"))
         .thenThrow(new UserNotFoundException());
+    when(authMapper.toResponseDTO("Código enviado!")).thenReturn(expectedResponse);
 
-    UserNotFoundException exception =
-        assertThrows(UserNotFoundException.class, () -> authService.sendResetPassword(requestDTO));
+    ResponseDTO<AuthDTO> result =
+        authService.sendResetPassword(new SendResetPasswordRequestDTO("nobody@example.com"));
 
-    assertNotNull(exception);
-    verify(userService).findUserEntityByEmail("nonexistent@example.com");
-    verifyNoInteractions(emailService, authMapper);
+    assertEquals("Código enviado!", result.message());
+    verifyNoInteractions(emailService);
     verify(userService, never()).generateAndSetToken(any(User.class));
   }
 
   @Test
-  @DisplayName("Should throw NotVerifiedEmailException when user email is not verified")
+  @DisplayName("Should answer an unverified email with the same success, without sending a code")
   void sendResetPasswordWithUnverifiedEmail() {
-    SendResetPasswordRequestDTO requestDTO =
-        new SendResetPasswordRequestDTO("unverified@example.com");
+    User user = new User();
+    user.setEmail("unverified@example.com");
+    user.setEmailVerified(false);
+    ResponseDTO<AuthDTO> expectedResponse = new ResponseDTO<>("Código enviado!", null);
+    when(userService.findUserEntityByEmail("unverified@example.com")).thenReturn(user);
+    when(authMapper.toResponseDTO("Código enviado!")).thenReturn(expectedResponse);
 
-    User mockUser = new User();
-    mockUser.setId(1L);
-    mockUser.setEmail("unverified@example.com");
-    mockUser.setUsername("testuser");
-    mockUser.setName("Test User");
-    mockUser.setEmailVerified(false);
+    ResponseDTO<AuthDTO> result =
+        authService.sendResetPassword(new SendResetPasswordRequestDTO("unverified@example.com"));
 
-    when(userService.findUserEntityByEmail("unverified@example.com")).thenReturn(mockUser);
-
-    NotVerifiedEmailException exception =
-        assertThrows(
-            NotVerifiedEmailException.class, () -> authService.sendResetPassword(requestDTO));
-
-    assertEquals("Verifique seu e-mail para redefinir a senha", exception.getMessage());
-    verify(userService).findUserEntityByEmail("unverified@example.com");
-    verifyNoInteractions(emailService, authMapper);
+    assertEquals("Código enviado!", result.message());
+    verifyNoInteractions(emailService);
     verify(userService, never()).generateAndSetToken(any(User.class));
   }
 
@@ -513,21 +496,16 @@ class AuthServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw UserNotFoundException when user does not exist")
+  @DisplayName("Should answer an unknown email like an invalid code when verifying a reset code")
   void verifyResetPasswordTokenWithNonExistentUser() {
-    String email = "nonexistent@example.com";
-    String verificationToken = "123456";
-    VerifyResetTokenRequestDTO requestDTO = new VerifyResetTokenRequestDTO(verificationToken);
+    when(userService.findUserEntityByEmail("nobody@example.com"))
+        .thenThrow(new UserNotFoundException());
 
-    when(userService.findUserEntityByEmail(email)).thenThrow(new UserNotFoundException());
-
-    UserNotFoundException exception =
-        assertThrows(
-            UserNotFoundException.class,
-            () -> authService.verifyResetPasswordToken(requestDTO, email));
-
-    assertNotNull(exception);
-    verify(userService).findUserEntityByEmail(email);
+    assertThrows(
+        InvalidTokenException.class,
+        () ->
+            authService.verifyResetPasswordToken(
+                new VerifyResetTokenRequestDTO("123456"), "nobody@example.com"));
     verifyNoInteractions(authMapper);
   }
 
