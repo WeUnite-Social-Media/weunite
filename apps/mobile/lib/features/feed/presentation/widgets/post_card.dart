@@ -196,13 +196,27 @@ class PostCard extends StatelessWidget {
                     ? Theme.of(context).colorScheme.error
                     : null,
               ),
-              Text('${post.likesCount}'),
+              // Flexible so big counts with large text shrink instead of
+              // pushing the row past a narrow screen.
+              Flexible(
+                child: Text(
+                  '${post.likesCount}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               const SizedBox(width: 16),
               IconButton(
                 onPressed: onComments,
                 icon: const Icon(Icons.mode_comment_outlined),
               ),
-              Text('${post.commentsCount}'),
+              Flexible(
+                child: Text(
+                  '${post.commentsCount}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
         ],

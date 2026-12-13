@@ -107,14 +107,17 @@ class ProfileHeader extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 12),
-              Row(
+              // Wrap, not Row: with large text on a narrow phone the two
+              // counters don't fit side by side, so the second one drops
+              // to the next line.
+              Wrap(
+                spacing: 16,
                 children: [
                   _CountLink(
                     label: '${profile.followersCount} seguidores',
                     onTap: () =>
                         context.push('/profile/${profile.id}/followers'),
                   ),
-                  const SizedBox(width: 16),
                   _CountLink(
                     label: '${profile.followingCount} seguindo',
                     onTap: () =>
