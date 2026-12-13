@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_exception.dart';
+import '../../../../core/utils/paging.dart';
 import '../../../feed/domain/entities/post.dart';
 import '../../../feed/domain/post_events.dart';
 import '../../../feed/domain/repositories/feed_repository.dart';
@@ -86,7 +87,7 @@ class ProfilePostsCubit extends Cubit<ProfilePostsState> {
       emit(
         state.copyWith(
           isLoadingMore: false,
-          posts: [...state.posts, ...posts],
+          posts: appendNewById(state.posts, posts, (post) => post.id),
           page: nextPage,
           hasMore: posts.length >= kFeedPageSize,
         ),
