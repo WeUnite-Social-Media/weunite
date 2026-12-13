@@ -2,6 +2,7 @@ package com.weunite.api.auth.controller;
 
 import com.weunite.api.auth.dto.*;
 import com.weunite.api.auth.dto.AuthDTO;
+import com.weunite.api.auth.dto.ResetPasswordWithCodeRequestDTO;
 import com.weunite.api.auth.service.AuthRateLimiter;
 import com.weunite.api.auth.service.AuthService;
 import com.weunite.api.common.exception.BaseException;
@@ -93,6 +94,25 @@ public class AuthController {
     return ResponseEntity.status(HttpStatus.OK).body(verifyResetTokenResponseDTO);
   }
 
+  /**
+   * Resets the password with the code sent by e-mail. The code only counts for the user of {@code
+   * email}, and attempts are limited per e-mail and per IP like the other code checks.
+   */
+  @PostMapping("/reset-password")
+  public ResponseEntity<ResponseDTO<AuthDTO>> resetPasswordWithEmail(
+      @RequestBody @Valid ResetPasswordWithCodeRequestDTO resetPasswordRequestDTO,
+      HttpServletRequest request) {
+    rateLimiter.requireCodeAttemptAllowed(resetPasswordRequestDTO.email(), request.getRemoteAddr());
+    ResponseDTO<AuthDTO> resetPasswordResponseDTO =
+        authService.resetPasswordWithEmail(resetPasswordRequestDTO);
+    return ResponseEntity.status(HttpStatus.OK).body(resetPasswordResponseDTO);
+  }
+
+  /**
+   * @deprecated the code is the only key of this request. Use {@code POST /reset-password}. Remove
+   *     once web and mobile migrate (see auth/AGENTS.md).
+   */
+  @Deprecated
   @PostMapping("/reset-password/{verificationToken}")
   public ResponseEntity<ResponseDTO<AuthDTO>> resetPassword(
       @RequestBody @Valid ResetPasswordRequestDTO resetPasswordRequestDTO,
