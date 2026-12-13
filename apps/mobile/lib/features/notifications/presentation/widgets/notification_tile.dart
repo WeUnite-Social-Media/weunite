@@ -118,11 +118,16 @@ class NotificationTile extends StatelessWidget {
                     )
                   else ...[
                     if (unread)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 4, bottom: 4),
-                        child: CircleAvatar(
-                          radius: 4,
-                          backgroundColor: AppColors.primary,
+                      // The dot (and the tinted background) only show it;
+                      // this is what a screen reader reads with the item.
+                      Semantics(
+                        label: 'Nao lida',
+                        child: const Padding(
+                          padding: EdgeInsets.only(top: 4, bottom: 4),
+                          child: CircleAvatar(
+                            radius: 4,
+                            backgroundColor: AppColors.primary,
+                          ),
                         ),
                       ),
                     IconButton(
