@@ -30,46 +30,63 @@ class TermsAcceptanceField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox.square(
-              dimension: 24,
-              child: Checkbox(
-                value: value,
-                onChanged: (checked) => onChanged(checked ?? false),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GestureDetector(
-                    onTap: () => onChanged(!value),
-                    child: Text(
-                      'Aceito os termos para criar minha conta.',
-                      style: textTheme.bodySmall
-                          ?.copyWith(fontWeight: FontWeight.w500),
-                    ),
+        // For screen readers the whole row is one checkbox (about 50dp tall,
+        // so it meets the 48dp target) that toggles on activation; the small
+        // visual checkbox and its caption stay as they are for touch. The
+        // "Ler termos" link keeps its own node inside it.
+        Semantics(
+          container: true,
+          checked: value,
+          label: 'Aceito os termos para criar minha conta.',
+          onTap: () => onChanged(!value),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(
+                child: SizedBox.square(
+                  dimension: 24,
+                  child: Checkbox(
+                    value: value,
+                    onChanged: (checked) => onChanged(checked ?? false),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  const SizedBox(height: 2),
-                  GestureDetector(
-                    onTap: () => showTermsOfUseSheet(context),
-                    child: Text(
-                      'Ler termos e condições',
-                      style: textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        decoration: TextDecoration.underline,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ExcludeSemantics(
+                      child: GestureDetector(
+                        onTap: () => onChanged(!value),
+                        child: Text(
+                          'Aceito os termos para criar minha conta.',
+                          style: textTheme.bodySmall
+                              ?.copyWith(fontWeight: FontWeight.w500),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Semantics(
+                      link: true,
+                      child: GestureDetector(
+                        onTap: () => showTermsOfUseSheet(context),
+                        child: Text(
+                          'Ler termos e condições',
+                          style: textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         if (errorText != null)
           Padding(

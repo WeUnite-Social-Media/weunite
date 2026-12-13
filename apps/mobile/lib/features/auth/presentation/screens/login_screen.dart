@@ -178,14 +178,18 @@ class _SignUpLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: enabled ? onTap : null,
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              decoration: TextDecoration.underline,
-            ),
+    // An inline link in the "Cadastre-se como clube ou atleta" sentence.
+    return Semantics(
+      link: true,
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.underline,
+              ),
+        ),
       ),
     );
   }

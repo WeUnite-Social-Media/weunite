@@ -11,18 +11,29 @@ class AuthWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: 'We', style: TextStyle(color: AppColors.primary)),
+    // A logotype: read as one image, "Logo WeUnite". WCAG exempts logos
+    // from the text contrast rule, so its brand colors stay as they are.
+    return Semantics(
+      image: true,
+      label: 'Logo WeUnite',
+      child: const ExcludeSemantics(
+        child: Center(
+          child: Text.rich(
             TextSpan(
-              text: 'Unite',
-              style: TextStyle(color: AppColors.accentGreen),
+              children: [
+                TextSpan(
+                  text: 'We',
+                  style: TextStyle(color: AppColors.primary),
+                ),
+                TextSpan(
+                  text: 'Unite',
+                  style: TextStyle(color: AppColors.accentGreen),
+                ),
+              ],
             ),
-          ],
+            style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900),
+          ),
         ),
-        style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900),
       ),
     );
   }
