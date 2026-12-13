@@ -6,6 +6,7 @@ import com.weunite.api.auth.dto.ResetPasswordRequestDTO;
 import com.weunite.api.auth.dto.SendResetPasswordRequestDTO;
 import com.weunite.api.auth.dto.VerifyEmailRequestDTO;
 import com.weunite.api.auth.dto.VerifyResetTokenRequestDTO;
+import com.weunite.api.auth.exception.ExpiredTokenException;
 import com.weunite.api.auth.exception.InvalidTokenException;
 import com.weunite.api.auth.exception.NotVerifiedEmailException;
 import com.weunite.api.auth.mapper.AuthMapper;
@@ -17,11 +18,14 @@ import com.weunite.api.users.domain.User;
 import com.weunite.api.users.dto.CreateUserRequestDTO;
 import com.weunite.api.users.exception.UserNotFoundException;
 import com.weunite.api.users.service.UserService;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthService {
 
+  private static final String INVALID_CREDENTIALS_MESSAGE = "Usuário ou senha inválidos";
   private static final ZoneId BRAZIL_ZONE_ID = ZoneId.of("America/Sao_Paulo");
   private static final Locale BRAZIL_LOCALE = new Locale("pt", "BR");
   private static final DateTimeFormatter SUSPENSION_DATE_FORMATTER =
@@ -39,6 +44,12 @@ public class AuthService {
   private final AuthMapper authMapper;
   private final JwtService jwtService;
   private final EmailService emailService;
+
+  /**
+   * A valid hash of a random password, compared against when the username does not exist so that an
+   * unknown user costs as much time as a wrong password.
+   */
+  private volatile String unknownUserPasswordHash;
 
   public AuthService(
       UserService userService,
@@ -55,10 +66,18 @@ public class AuthService {
 
   @Transactional
   public ResponseDTO<AuthDTO> login(LoginRequestDTO requestDTO) {
-    User user = userService.findUserEntityByUsername(requestDTO.username());
+    User user;
+    try {
+      user = userService.findUserEntityByUsername(requestDTO.username());
+    } catch (UserNotFoundException exception) {
+      // Same answer and cost as a wrong password: the response must not reveal that the user
+      // does not exist.
+      passwordEncoder.matches(requestDTO.password(), unknownUserPasswordHash());
+      throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
+    }
 
     if (!passwordEncoder.matches(requestDTO.password(), user.getPassword())) {
-      throw new UnauthorizedException("Usuário ou senha inválidos");
+      throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
     }
 
     if (!user.isEmailVerified()) {
@@ -71,6 +90,15 @@ public class AuthService {
     Long expiresIn = jwtService.getDefaultTokenExpirationTime();
 
     return authMapper.toResponseDTO("Login realizado com sucesso!", user, jwtValue, expiresIn);
+  }
+
+  private String unknownUserPasswordHash() {
+    String hash = unknownUserPasswordHash;
+    if (hash == null) {
+      hash = passwordEncoder.encode(UUID.randomUUID().toString());
+      unknownUserPasswordHash = hash;
+    }
+    return hash;
   }
 
   @Transactional
@@ -86,13 +114,7 @@ public class AuthService {
   public ResponseDTO<AuthDTO> verifyEmail(VerifyEmailRequestDTO requestDTO, String email) {
     User user = findUserByEmailHidingAbsence(email);
 
-    if (user.getVerificationToken() == null) {
-      throw new InvalidTokenException();
-    }
-
-    if (!user.getVerificationToken().equals(requestDTO.verificationToken())) {
-      throw new InvalidTokenException();
-    }
+    requireValidToken(user, requestDTO.verificationToken());
 
     userService.verifyUserEmail(user);
 
@@ -123,9 +145,7 @@ public class AuthService {
       VerifyResetTokenRequestDTO requestDTO, String email) {
     User user = findUserByEmailHidingAbsence(email);
 
-    if (!user.getVerificationToken().equals(requestDTO.verificationToken())) {
-      throw new InvalidTokenException();
-    }
+    requireValidToken(user, requestDTO.verificationToken());
 
     return authMapper.toResponseDTO("Código verificado!");
   }
@@ -134,6 +154,7 @@ public class AuthService {
   public ResponseDTO<AuthDTO> resetPassword(
       ResetPasswordRequestDTO requestDTO, String verificationToken) {
     User user = userService.findUserByVerificationToken(verificationToken);
+    requireNotExpired(user);
 
     user.setPassword(passwordEncoder.encode(requestDTO.newPassword()));
     user.setVerificationToken(null);
@@ -154,6 +175,31 @@ public class AuthService {
   /** An unknown e-mail looks exactly like a wrong code, not like a missing account. */
   private User findUserByEmailHidingAbsence(String email) {
     return findUserByEmail(email).orElseThrow(InvalidTokenException::new);
+  }
+
+  /**
+   * The pending code must exist, match (compared in constant time) and still be inside its validity
+   * window.
+   */
+  private void requireValidToken(User user, String providedToken) {
+    String storedToken = user.getVerificationToken();
+    if (storedToken == null
+        || providedToken == null
+        || !MessageDigest.isEqual(
+            storedToken.getBytes(StandardCharsets.UTF_8),
+            providedToken.getBytes(StandardCharsets.UTF_8))) {
+      throw new InvalidTokenException();
+    }
+
+    requireNotExpired(user);
+  }
+
+  /** A code without an expiry is treated as expired: it could never have been issued by us. */
+  private void requireNotExpired(User user) {
+    Instant expires = user.getVerificationTokenExpires();
+    if (expires == null || !expires.isAfter(Instant.now())) {
+      throw new ExpiredTokenException();
+    }
   }
 
   private void ensureUserCanLogin(User user) {
