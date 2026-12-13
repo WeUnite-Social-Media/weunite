@@ -16,10 +16,17 @@ import type {
   SignUpCompany,
   VerifyCode,
 } from "@/shared/types/auth.types";
+import { isJwtExpired } from "@/features/auth/lib/jwt";
 import { normalizeUser } from "@/shared/lib/normalizeUser";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { User } from "@/shared/types/user.types";
+
+export const clearExpiredSessionOnRehydrate = (state?: AuthState) => {
+  if (state?.isAuthenticated && isJwtExpired(state.jwt)) {
+    state.logout();
+  }
+};
 
 export const useAuthStore = create<AuthState>()(
   persist(
@@ -170,6 +177,7 @@ export const useAuthStore = create<AuthState>()(
         jwt: state.jwt,
         isAuthenticated: state.isAuthenticated,
       }),
+      onRehydrateStorage: () => clearExpiredSessionOnRehydrate,
     },
   ),
 );
