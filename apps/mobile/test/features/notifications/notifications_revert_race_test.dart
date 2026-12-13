@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/core/error/app_exception.dart';
 import 'package:weunite_mobile/features/notifications/domain/entities/app_notification.dart';
+import 'package:weunite_mobile/features/notifications/domain/entities/notification_page.dart';
 import 'package:weunite_mobile/features/notifications/domain/entities/notification_type.dart';
 import 'package:weunite_mobile/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:weunite_mobile/features/notifications/presentation/cubit/notifications_cubit.dart';
@@ -118,8 +119,11 @@ class _GatedRepository implements NotificationRepository {
       .completeError(const AppException('Falhou'));
 
   @override
-  Future<List<AppNotification>> getNotifications() async =>
-      [_notification(1), _notification(2)];
+  Future<NotificationPage> getNotificationsPage({required int page}) async =>
+      NotificationPage(
+        items: [_notification(1), _notification(2)],
+        hasNext: false,
+      );
 
   @override
   Future<int> getUnreadCount() async => 2;
