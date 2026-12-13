@@ -22,13 +22,18 @@ import {
 } from "@/shared/components/ui/input-otp";
 import { useAuthMessages } from "@/features/auth/hooks/useAuthMessages";
 import { useResendTimer } from "@/features/auth/hooks/useResendTimer";
+import {
+  clearPendingEmail,
+  resolvePendingEmail,
+} from "@/features/auth/lib/pendingEmailSession";
 import { savePasswordResetSession } from "@/features/auth/lib/passwordResetSession";
 import { verifyResetTokenSchema } from "@/features/auth/schemas/recovery.schema";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import z from "zod";
 
@@ -41,8 +46,12 @@ export function VerifyResetToken() {
   });
   const { timer, canResend, startTimer } = useResendTimer();
   const { verifyResetToken } = useAuthStore();
-  const { email } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
+  // The e-mail comes from the router state, or from sessionStorage after a refresh.
+  const [email] = useState(() =>
+    resolvePendingEmail("verify-reset-token", location.state),
+  );
 
   async function onSubmit(values: z.infer<typeof verifyResetTokenSchema>) {
     if (email) {
@@ -52,19 +61,31 @@ export function VerifyResetToken() {
         // the URL, so they stay out of the browser history, proxy logs and the Referer.
         const session = { email, code: values.verificationToken };
         savePasswordResetSession(session);
+        clearPendingEmail("verify-reset-token");
         navigate("/auth/reset-password", { state: session });
       }
     } else {
-      toast.error("URL não existe");
-      navigate("/auth");
+      navigate("/auth/send-reset-password", { replace: true });
     }
   }
+
+  // Opened without the e-mail of a recovery in progress (direct access, old link): start over.
+  useEffect(() => {
+    if (!email) {
+      toast.error("Solicite um novo código para redefinir a senha");
+      navigate("/auth/send-reset-password", { replace: true });
+    }
+  }, [email, navigate]);
 
   const handleResendCode = () => {
     startTimer();
   };
 
   useAuthMessages();
+
+  if (!email) {
+    return null;
+  }
 
   return (
     <div className="flex items-center justify-center min-h-screen p-4">
