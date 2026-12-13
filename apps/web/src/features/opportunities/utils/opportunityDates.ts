@@ -1,3 +1,40 @@
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * The API sends `dateEnd` as a LocalDate ("2026-12-24"). `new Date()` reads
+ * that as midnight UTC, which in Brazil is still the day before: the deadline
+ * showed one day early, the opportunity closed on its last day, and every save
+ * from the edit form moved it back one more day. Date-only strings are read
+ * as the local calendar day instead.
+ */
+export const parseOpportunityDate = (value: Date | string): Date => {
+  if (value instanceof Date) {
+    return new Date(value);
+  }
+
+  const match = DATE_ONLY.exec(value);
+
+  if (match) {
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+
+  return new Date(value);
+};
+
+export const formatOpportunityDeadline = (value: Date | string) => {
+  const date = parseOpportunityDate(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return date.toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+};
+
 export const isDateOnOrAfterToday = (value: Date) => {
   const date = new Date(value);
   const today = new Date();
@@ -9,7 +46,7 @@ export const isDateOnOrAfterToday = (value: Date) => {
 };
 
 export const isOpportunityExpired = (value: Date | string) => {
-  const date = value instanceof Date ? value : new Date(value);
+  const date = parseOpportunityDate(value);
 
   if (Number.isNaN(date.getTime())) {
     return false;
@@ -31,7 +68,10 @@ export const compareOpportunityDeadlineAsc = <
     return firstExpired ? 1 : -1;
   }
 
-  return new Date(first.dateEnd).getTime() - new Date(second.dateEnd).getTime();
+  return (
+    parseOpportunityDate(first.dateEnd).getTime() -
+    parseOpportunityDate(second.dateEnd).getTime()
+  );
 };
 
 export const formatOpportunityDateForApi = (value: Date | string) => {
