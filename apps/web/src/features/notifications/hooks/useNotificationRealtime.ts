@@ -2,6 +2,10 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAppWebSocket } from "@/app/providers/useAppWebSocket";
 import { notificationKeys } from "@/features/notifications/state/useNotifications";
+import {
+  prependNotificationToPages,
+  type NotificationPagesData,
+} from "@/features/notifications/lib/notificationCache";
 import type {
   Notification,
   NotificationCount,
@@ -21,27 +25,12 @@ export const useNotificationRealtime = (userId?: number) => {
       try {
         const notification = JSON.parse(messageBody) as Notification;
 
-        queryClient.setQueryData<NotificationResponse<Notification[]>>(
+        // New notifications go on top of the first loaded page; the other pages are not
+        // refetched (the list is paginated, so a refetch would reload every page).
+        queryClient.setQueryData<NotificationPagesData>(
           notificationKeys.list(userId),
-          (currentData) => {
-            const currentNotifications =
-              currentData?.success && currentData.data ? currentData.data : [];
-
-            if (
-              currentNotifications.some(
-                (currentNotification) => currentNotification.id === notification.id,
-              )
-            ) {
-              return currentData;
-            }
-
-            return {
-              success: true,
-              data: [notification, ...currentNotifications],
-              message: currentData?.message ?? null,
-              error: null,
-            };
-          },
+          (currentData) =>
+            prependNotificationToPages(currentData, notification),
         );
 
         queryClient.setQueryData<NotificationResponse<NotificationCount>>(
@@ -65,10 +54,6 @@ export const useNotificationRealtime = (userId?: number) => {
           },
         );
 
-        queryClient.invalidateQueries({
-          queryKey: notificationKeys.list(userId),
-          refetchType: "active",
-        });
         queryClient.invalidateQueries({
           queryKey: notificationKeys.unreadCount(userId),
           refetchType: "active",
