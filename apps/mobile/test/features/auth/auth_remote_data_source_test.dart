@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/core/error/app_exception.dart';
 import 'package:weunite_mobile/features/auth/data/auth_remote_data_source.dart';
 
+import '../../fixtures/api_payloads.dart';
+
 /// What each auth call puts on the wire. The club sign-up test is the
 /// regression guard for the bug that made mobile registration impossible:
 /// `/auth/signup/company` was called without a password, and
@@ -108,9 +110,11 @@ void main() {
       expect(message, 'Código enviado!');
     });
 
-    test('puts the e-mail in the path when verifying the code', () async {
+    test(
+        'verifies the reset code with e-mail and code in the body of '
+        'POST /auth/verify-reset-token (no e-mail in the path)', () async {
       final adapter = _RecordingAdapter({
-        '/api/auth/verify-reset-token/joao%40provedor.com': {
+        '/api/auth/verify-reset-token': {
           'message': 'Código verificado!',
           'data': {},
         },
@@ -122,7 +126,10 @@ void main() {
         verificationToken: '123456',
       );
 
-      expect(adapter.lastBody!['verificationToken'], '123456');
+      expect(
+        adapter.lastBody,
+        {'email': 'joao@provedor.com', 'code': '123456'},
+      );
       expect(message, 'Código verificado!');
     });
 
@@ -144,12 +151,33 @@ void main() {
       expect(message, 'Senha redefinida!');
     });
 
+    test(
+        'verifies the e-mail with e-mail and code in the body of '
+        'POST /auth/verify-email and returns the session', () async {
+      final adapter = _RecordingAdapter({
+        '/api/auth/verify-email': responseDto(authJson),
+      });
+      final dataSource = AuthRemoteDataSource(_dio(adapter));
+
+      final session = await dataSource.verifyEmail(
+        email: 'joao@provedor.com',
+        verificationToken: '654321',
+      );
+
+      expect(
+        adapter.lastBody,
+        {'email': 'joao@provedor.com', 'code': '654321'},
+      );
+      expect(session.jwt, 'token');
+      expect(session.user.id, 7);
+    });
+
     test('an expired code surfaces the backend message', () async {
       final dataSource = AuthRemoteDataSource(
         _dio(
           _RecordingAdapter(
             {
-              '/api/auth/verify-reset-token/joao%40provedor.com': {
+              '/api/auth/verify-reset-token': {
                 'message': 'Token expirado',
               },
             },

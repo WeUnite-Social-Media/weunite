@@ -115,7 +115,7 @@ void main() {
     test('verifies email with the backend ResponseDTO session', () async {
       final dataSource = AuthRemoteDataSource(
         _dio({
-          '/api/auth/verify-email/matheus%40example.com': {
+          '/api/auth/verify-email': {
             'message': 'Email verificado com sucesso!',
             'data': {
               'jwt': 'jwt-token',
@@ -187,10 +187,10 @@ void main() {
     test('surfaces backend validation field messages', () async {
       final dataSource = AuthRemoteDataSource(
         _dio({
-          '/api/auth/verify-email/matheus%40example.com': const _FakeResponse(
+          '/api/auth/verify-email': const _FakeResponse(
             statusCode: 400,
             body: {
-              'verificationToken': 'O codigo deve conter 6 digitos',
+              'code': 'O codigo deve conter 6 digitos',
             },
           ),
         }),
