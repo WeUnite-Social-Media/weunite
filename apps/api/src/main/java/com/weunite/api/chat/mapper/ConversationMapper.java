@@ -57,9 +57,28 @@ public abstract class ConversationMapper {
       return null;
     }
 
+    return toLastMessageDTO(conversation.getId(), lastMessage);
+  }
+
+  /**
+   * List variant of {@link #toDTO}: the caller already resolved the last message and the unread
+   * count for all conversations in two queries, so nothing is loaded per conversation here.
+   */
+  public ConversationDTO toListItemDTO(
+      Conversation conversation, Message lastMessage, int unreadCount) {
+    return new ConversationDTO(
+        conversation.getId(),
+        mapParticipantIds(conversation.getParticipants()),
+        lastMessage == null ? null : toLastMessageDTO(conversation.getId(), lastMessage),
+        conversation.getCreatedAt(),
+        conversation.getUpdatedAt(),
+        unreadCount);
+  }
+
+  private MessageDTO toLastMessageDTO(Long conversationId, Message lastMessage) {
     return new MessageDTO(
         lastMessage.getId(),
-        conversation.getId(),
+        conversationId,
         lastMessage.getSender().getId(),
         lastMessage.getContent(),
         lastMessage.isRead(),
