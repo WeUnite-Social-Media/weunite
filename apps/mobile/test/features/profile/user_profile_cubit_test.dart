@@ -259,17 +259,30 @@ void main() {
   });
 
   group('Profile.age', () {
-    test('counts whole years, like the web "Sobre" section', () {
-      final birth = DateTime.now().subtract(const Duration(days: 365 * 20 + 5));
-      final profile = Profile(
-        id: 1,
-        name: 'A',
-        username: 'a',
-        role: 'ATHLETE',
-        birthDate: birth,
-      );
+    // Calendar dates, not `now - Duration(days: ...)`: subtracting a Duration
+    // crosses DST changes (Brazil had DST until 2019), so the result could
+    // land on tomorrow and the age came out one year short.
+    Profile born(DateTime birthDate) => Profile(
+          id: 1,
+          name: 'A',
+          username: 'a',
+          role: 'ATHLETE',
+          birthDate: birthDate,
+        );
 
-      expect(profile.age, 20);
+    test('counts whole years, like the web "Sobre" section', () {
+      final today = DateTime.now();
+      expect(born(DateTime(today.year - 20, today.month, today.day)).age, 20);
+      expect(born(DateTime(today.year - 20, 1, 1)).age, 20);
+    });
+
+    test('is one less until the birthday comes', () {
+      // Turns 20 tomorrow (on Dec 31, "tomorrow" is Jan 1 and the birth year
+      // shifts with it, so it is still 19 today).
+      final now = DateTime.now();
+      final tomorrow = DateTime(now.year, now.month, now.day + 1);
+      final birth = DateTime(tomorrow.year - 20, tomorrow.month, tomorrow.day);
+      expect(born(birth).age, 19);
     });
 
     test('is null without a birth date', () {
