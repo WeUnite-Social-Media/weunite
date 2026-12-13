@@ -44,7 +44,9 @@ export const useCreatePost = () => {
 
         queryClient.invalidateQueries({ queryKey: postKeys.lists() });
       } else {
-        toast.error(result.message || "Erro ao criar publicacao");
+        toast.error(
+          result.error || result.message || "Erro ao criar publicacao",
+        );
       }
     },
     onError: () => {
@@ -72,7 +74,9 @@ export const useUpdatePost = () => {
 
         queryClient.invalidateQueries({ queryKey: postKeys.lists() });
       } else {
-        toast.error(result.message || "Erro ao atualizar publicacao");
+        toast.error(
+          result.error || result.message || "Erro ao atualizar publicacao",
+        );
       }
     },
     onError: () => {
@@ -140,7 +144,9 @@ export const useDeletePost = () => {
 
         queryClient.invalidateQueries({ queryKey: postKeys.lists() });
       } else {
-        toast.error(result.message || "Erro ao deletar publicacao");
+        toast.error(
+          result.error || result.message || "Erro ao deletar publicacao",
+        );
       }
     },
     onError: () => {
