@@ -34,6 +34,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
           + "WHERE u.accountCredentials.email.value = :email")
   Optional<User> findByEmailWithRoles(@Param("email") String email);
 
+  @Query(
+      "SELECT COUNT(u) > 0 FROM User u "
+          + "WHERE u.accountCredentials.verificationToken = :verificationToken")
+  boolean existsByVerificationToken(@Param("verificationToken") String verificationToken);
+
   @Query("SELECT u FROM User u WHERE u.accountCredentials.verificationToken = :verificationToken")
   Optional<User> findByVerificationToken(@Param("verificationToken") String verificationToken);
 
