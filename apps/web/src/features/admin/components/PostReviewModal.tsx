@@ -42,7 +42,6 @@ export function PostReviewModal({
   const hidePostMutation = useMutation({
     mutationFn: (postId: string) => hidePostRequest(postId),
     onSuccess: () => {
-      console.log("Post ocultado com sucesso");
       queryClient.invalidateQueries({ queryKey: ["reported-posts"] });
       onOpenChange(false);
     },
@@ -54,7 +53,6 @@ export function PostReviewModal({
   const deletePostMutation = useMutation({
     mutationFn: (postId: string) => deletePostRequest(postId),
     onSuccess: () => {
-      console.log("Post deletado com sucesso");
       queryClient.invalidateQueries({ queryKey: ["reported-posts"] });
       onOpenChange(false);
     },
