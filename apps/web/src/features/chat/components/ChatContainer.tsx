@@ -72,8 +72,6 @@ export const ChatContainer = ({
   useEffect(() => {
     if (!activeConversation?.id || !userId) return;
 
-    console.log("📡 Inscrito no chat em tempo real:", activeConversation.id);
-
     const unsubscribe = subscribeToConversation(
       activeConversation.id,
       Number(userId),
@@ -90,7 +88,6 @@ export const ChatContainer = ({
 
     return () => {
       clearTimeout(timeoutId);
-      console.log("📴 Desinscrito do chat:", activeConversation.id);
       if (unsubscribe) unsubscribe();
     };
     // ✅ APENAS quando conversa ativa ou userId mudam, não quando mensagens chegam
@@ -105,10 +102,6 @@ export const ChatContainer = ({
 
     if (messageAreaRef.current) {
       messageAreaRef.current.scrollTop = messageAreaRef.current.scrollHeight;
-    }
-
-    if (messages.length > 0) {
-      console.log("📨 Total de mensagens:", messages.length);
     }
   }, [messages, shouldAutoScrollToBottom]);
 

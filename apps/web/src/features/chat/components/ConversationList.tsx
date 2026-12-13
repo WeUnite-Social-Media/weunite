@@ -63,15 +63,8 @@ export const ConversationList = memo(
 
     const startNewConversation = async (targetUserId: string) => {
       if (!userId) {
-        console.log("❌ userId não está definido");
         return;
       }
-
-      console.log("🚀 Iniciando criação de conversa:", {
-        userId,
-        targetUserId,
-        participantIds: [Number(userId), Number(targetUserId)],
-      });
 
       try {
         const result = await createConversation.mutateAsync({
@@ -79,11 +72,7 @@ export const ConversationList = memo(
           participantIds: [Number(userId), Number(targetUserId)],
         });
 
-        console.log("✅ Resultado da criação:", result);
-
         if (result.success && result.data) {
-          console.log("✅ Conversa criada com sucesso! ID:", result.data.id);
-
           // Limpa a busca primeiro
           setSearchQuery("");
 

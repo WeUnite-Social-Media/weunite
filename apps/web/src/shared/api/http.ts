@@ -59,8 +59,6 @@ instance.interceptors.response.use(
       !originalRequest._retry &&
       !originalRequest.url?.includes("/auth/login")
     ) {
-      console.log("⚠️ Token expirado, fazendo logout...");
-
       // Limpa o token e faz logout
       useAuthStore.getState().logout();
 
