@@ -8,6 +8,9 @@ class NotificationsState extends Equatable {
     this.query = '',
     this.isLoading = false,
     this.hasLoaded = false,
+    this.nextPage = 0,
+    this.hasMore = false,
+    this.isLoadingMore = false,
     this.loadErrorMessage,
     this.actionErrorMessage,
   });
@@ -18,6 +21,13 @@ class NotificationsState extends Equatable {
   final String query;
   final bool isLoading;
   final bool hasLoaded;
+
+  /// The 0-based page [NotificationsCubit.loadMore] asks for next.
+  final int nextPage;
+
+  /// The API said there is an older page ([NotificationPage.hasNext]).
+  final bool hasMore;
+  final bool isLoadingMore;
   final String? loadErrorMessage;
   final String? actionErrorMessage;
 
@@ -49,6 +59,9 @@ class NotificationsState extends Equatable {
     String? query,
     bool? isLoading,
     bool? hasLoaded,
+    int? nextPage,
+    bool? hasMore,
+    bool? isLoadingMore,
     ValueGetter<String?>? loadErrorMessage,
     ValueGetter<String?>? actionErrorMessage,
   }) {
@@ -59,6 +72,9 @@ class NotificationsState extends Equatable {
       query: query ?? this.query,
       isLoading: isLoading ?? this.isLoading,
       hasLoaded: hasLoaded ?? this.hasLoaded,
+      nextPage: nextPage ?? this.nextPage,
+      hasMore: hasMore ?? this.hasMore,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       loadErrorMessage:
           loadErrorMessage != null ? loadErrorMessage() : this.loadErrorMessage,
       actionErrorMessage: actionErrorMessage != null
@@ -75,6 +91,9 @@ class NotificationsState extends Equatable {
         query,
         isLoading,
         hasLoaded,
+        nextPage,
+        hasMore,
+        isLoadingMore,
         loadErrorMessage,
         actionErrorMessage,
       ];

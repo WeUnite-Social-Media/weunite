@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../../core/realtime/realtime_client.dart';
 import '../../../core/session/current_user_provider.dart';
 import '../domain/entities/app_notification.dart';
+import '../domain/entities/notification_page.dart';
 import '../domain/repositories/notification_repository.dart';
 import 'notification_models.dart';
 import 'notification_remote_data_source.dart';
@@ -21,10 +22,11 @@ class NotificationRepositoryImpl implements NotificationRepository {
   final CurrentUserProvider _currentUserProvider;
 
   @override
-  Future<List<AppNotification>> getNotifications() async {
+  Future<NotificationPage> getNotificationsPage({required int page}) async {
     final userId = _currentUserProvider.requireUserId();
-    final dtos = await _remoteDataSource.getNotifications(userId);
-    return dtos.map((dto) => dto.toEntity()).toList();
+    final dto =
+        await _remoteDataSource.getNotificationsPage(userId, page: page);
+    return dto.toEntity();
   }
 
   @override
