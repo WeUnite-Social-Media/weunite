@@ -110,7 +110,9 @@ public class CommentService {
   @Transactional(readOnly = true)
   public CommentDTO getCommentById(Long commentId) {
     Comment comment =
-        commentRepository.findById(commentId).orElseThrow(CommentNotFoundException::new);
+        commentRepository
+            .findByIdAndDeletedFalse(commentId)
+            .orElseThrow(CommentNotFoundException::new);
 
     return commentMapper.toCommentDTO(comment);
   }
