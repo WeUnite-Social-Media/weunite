@@ -49,6 +49,73 @@ void main() {
       await subscription.cancel();
     });
 
+    test(
+        'a 403 (ForbiddenException: a refusal with a valid token, e.g. '
+        'deleting a message of another user) keeps the session and surfaces '
+        'the message', () async {
+      await tokenStorage.saveTokens(accessToken: 'valid-token');
+      apiClient.dio.httpClientAdapter = _FakeAdapter(
+        403,
+        body: {
+          'message': 'Você não tem permissão para apagar esta mensagem',
+          'error': 'FORBIDDEN_EXCEPTION',
+          'timestamp': '2026-12-13T03:00:00Z',
+        },
+      );
+      final expiredEvents = <void>[];
+      final subscription = sessionEvents.onExpired.listen(expiredEvents.add);
+
+      Object? failure;
+      try {
+        await apiClient.dio.delete<dynamic>('/messages/55');
+      } catch (error) {
+        failure = error;
+      }
+      await Future<void>.delayed(Duration.zero);
+
+      expect(await tokenStorage.readAccessToken(), 'valid-token');
+      expect(expiredEvents, isEmpty);
+      final appException = mapDioError(failure!);
+      expect(
+        appException.message,
+        'Você não tem permissão para apagar esta mensagem',
+      );
+      expect(appException.statusCode, 403);
+      await subscription.cancel();
+    });
+
+    test(
+        'a 403 on /auth/login (banned or suspended account) surfaces the '
+        'API message and keeps nothing stale', () async {
+      apiClient.dio.httpClientAdapter = _FakeAdapter(
+        403,
+        body: {
+          'message': 'Sua conta foi banida permanentemente da plataforma',
+          'error': 'FORBIDDEN_EXCEPTION',
+        },
+      );
+      final expiredEvents = <void>[];
+      final subscription = sessionEvents.onExpired.listen(expiredEvents.add);
+
+      Object? failure;
+      try {
+        await apiClient.dio.post<dynamic>(
+          '/auth/login',
+          data: {'username': 'a', 'password': 'b'},
+        );
+      } catch (error) {
+        failure = error;
+      }
+      await Future<void>.delayed(Duration.zero);
+
+      expect(expiredEvents, isEmpty);
+      expect(
+        mapDioError(failure!).message,
+        'Sua conta foi banida permanentemente da plataforma',
+      );
+      await subscription.cancel();
+    });
+
     test('401 on /auth/login does not clear tokens nor emit onExpired',
         () async {
       await tokenStorage.saveTokens(accessToken: 'stale-token');
@@ -75,9 +142,13 @@ void main() {
 }
 
 class _FakeAdapter implements HttpClientAdapter {
-  _FakeAdapter(this.statusCode);
+  _FakeAdapter(
+    this.statusCode, {
+    this.body = const {'message': 'unauthorized'},
+  });
 
   final int statusCode;
+  final Object? body;
 
   @override
   Future<ResponseBody> fetch(
@@ -86,7 +157,7 @@ class _FakeAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     return ResponseBody.fromString(
-      jsonEncode({'message': 'unauthorized'}),
+      jsonEncode(body),
       statusCode,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
