@@ -122,6 +122,7 @@ class _CommentComposerState extends State<CommentComposer> {
         ),
         const SizedBox(width: 8),
         IconButton.filled(
+          tooltip: 'Enviar comentario',
           onPressed: isSubmitting ? null : () => _submit(context),
           icon: isSubmitting
               ? const SizedBox.square(
@@ -224,20 +225,24 @@ class CommentTile extends StatelessWidget {
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GestureDetector(
-          onTap: canOpenAuthor ? () => _openAuthor(context) : null,
-          child: CircleAvatar(
-            radius: _kCommentAvatarRadius,
-            backgroundImage: comment.authorAvatar == null
-                ? null
-                : resizedNetworkImage(
-                    context,
-                    comment.authorAvatar!,
-                    logicalWidth: _kCommentAvatarRadius * 2,
-                  ),
-            child: comment.authorAvatar == null
-                ? Text(_initials(comment.authorName))
-                : null,
+        // Same destination as the name next to it, which is what screen
+        // readers get (as a link), so the photo is left out of semantics.
+        ExcludeSemantics(
+          child: GestureDetector(
+            onTap: canOpenAuthor ? () => _openAuthor(context) : null,
+            child: CircleAvatar(
+              radius: _kCommentAvatarRadius,
+              backgroundImage: comment.authorAvatar == null
+                  ? null
+                  : resizedNetworkImage(
+                      context,
+                      comment.authorAvatar!,
+                      logicalWidth: _kCommentAvatarRadius * 2,
+                    ),
+              child: comment.authorAvatar == null
+                  ? Text(_initials(comment.authorName))
+                  : null,
+            ),
           ),
         ),
         const SizedBox(width: 12),
@@ -248,11 +253,15 @@ class CommentTile extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: GestureDetector(
-                      onTap: canOpenAuthor ? () => _openAuthor(context) : null,
-                      child: Text(
-                        comment.authorName,
-                        style: Theme.of(context).textTheme.titleSmall,
+                    child: Semantics(
+                      link: canOpenAuthor,
+                      child: GestureDetector(
+                        onTap:
+                            canOpenAuthor ? () => _openAuthor(context) : null,
+                        child: Text(
+                          comment.authorName,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
                       ),
                     ),
                   ),
@@ -262,6 +271,7 @@ class CommentTile extends StatelessWidget {
                   ),
                   PopupMenuButton<_CommentMenuAction>(
                     key: ValueKey('comment-menu-${comment.id}'),
+                    tooltip: 'Mais opcoes',
                     padding: EdgeInsets.zero,
                     iconSize: 18,
                     icon: const Icon(Icons.more_vert),
@@ -330,29 +340,52 @@ class _CommentLikeRow extends StatelessWidget {
     final liked = comment.likedByViewer;
     return Row(
       children: [
-        InkResponse(
-          key: ValueKey('comment-like-${comment.id}'),
-          onTap: () => context.read<CommentsCubit>().toggleLike(comment.id),
-          radius: 18,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-            child: Icon(
-              liked ? Icons.favorite : Icons.favorite_border,
-              size: 18,
-              color: liked ? Theme.of(context).colorScheme.error : null,
+        // 48dp targets (Material's minimum) around the same 18dp icon, and
+        // one semantics node that says what it is and whether it is on.
+        MergeSemantics(
+          child: Semantics(
+            button: true,
+            toggled: liked,
+            label: 'Curtir comentario',
+            child: InkResponse(
+              key: ValueKey('comment-like-${comment.id}'),
+              onTap: () => context.read<CommentsCubit>().toggleLike(comment.id),
+              radius: 18,
+              child: ConstrainedBox(
+                constraints: _kMinTapTarget,
+                child: Center(
+                  child: Icon(
+                    liked ? Icons.favorite : Icons.favorite_border,
+                    size: 18,
+                    color: liked ? Theme.of(context).colorScheme.error : null,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
-        InkWell(
-          key: ValueKey('comment-likes-count-${comment.id}'),
-          onTap: comment.likesCount > 0
-              ? () => showCommentLikesSheet(context, commentId: comment.id)
-              : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-            child: Text(
-              '${comment.likesCount}',
-              style: Theme.of(context).textTheme.labelMedium,
+        MergeSemantics(
+          child: Semantics(
+            button: comment.likesCount > 0,
+            label: comment.likesCount == 1
+                ? '1 curtida'
+                : '${comment.likesCount} curtidas',
+            excludeSemantics: true,
+            hint: comment.likesCount > 0 ? 'Ver quem curtiu' : null,
+            child: InkWell(
+              key: ValueKey('comment-likes-count-${comment.id}'),
+              onTap: comment.likesCount > 0
+                  ? () => showCommentLikesSheet(context, commentId: comment.id)
+                  : null,
+              child: ConstrainedBox(
+                constraints: _kMinTapTarget,
+                child: Center(
+                  child: Text(
+                    '${comment.likesCount}',
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -360,3 +393,5 @@ class _CommentLikeRow extends StatelessWidget {
     );
   }
 }
+
+const _kMinTapTarget = BoxConstraints(minWidth: 48, minHeight: 48);
