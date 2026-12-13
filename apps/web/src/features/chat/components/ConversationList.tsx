@@ -108,11 +108,13 @@ export const ConversationList = memo(
               type="text"
               value={searchQuery}
               onChange={handleSearch}
+              aria-label="Pesquisar usuários ou mensagens"
               className="pl-9"
               placeholder="Pesquisar usuários ou mensagens..."
             />
             <Search
               size={18}
+              aria-hidden="true"
               className="absolute left-3 top-2.5 text-muted-foreground"
             />
           </div>
@@ -175,13 +177,19 @@ export const ConversationList = memo(
                               )}
                             </div>
                             <button
+                              type="button"
+                              aria-label={`Iniciar conversa com ${userName}`}
                               className="p-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20"
                               disabled={createConversation.isPending}
                             >
                               {createConversation.isPending ? (
-                                <Loader2 size={16} className="animate-spin" />
+                                <Loader2
+                                  size={16}
+                                  className="animate-spin"
+                                  aria-hidden="true"
+                                />
                               ) : (
-                                <Plus size={16} />
+                                <Plus size={16} aria-hidden="true" />
                               )}
                             </button>
                           </div>
