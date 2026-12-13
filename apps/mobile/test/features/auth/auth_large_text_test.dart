@@ -62,7 +62,7 @@ void main() {
         GoRoute(
           path: '/reset-password',
           builder: (_, __) =>
-              const ResetPasswordScreen(verificationToken: '123456'),
+              const ResetPasswordScreen(email: _longEmail, code: '123456'),
         ),
         GoRoute(
           path: '/verify-email',
