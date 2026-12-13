@@ -248,6 +248,8 @@ export function CreateOpportunity({
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
+                        id="opportunity-dateEnd"
+                        type="button"
                         variant="outline"
                         className={cn(
                           "h-8 w-full justify-between text-left text-sm font-normal",
@@ -334,7 +336,7 @@ export function CreateOpportunity({
 
           <DialogFooter className="mt-4 flex-col-reverse gap-2 sm:flex-row">
             <DialogClose asChild>
-              <Button variant="outline" className="h-8 text-sm">
+              <Button type="button" variant="outline" className="h-8 text-sm">
                 Cancelar
               </Button>
             </DialogClose>

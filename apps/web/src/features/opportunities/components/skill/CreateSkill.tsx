@@ -1,6 +1,7 @@
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -180,10 +181,11 @@ export default function CreateSkill({
     >
       <DialogTrigger asChild>
         <Button
+          type="button"
           variant="outline"
           className="w-full justify-start border-none text-sm font-normal"
         >
-          <Plus className="mr-2 h-4 w-4" />
+          <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
           Adicionar Habilidades
         </Button>
       </DialogTrigger>
@@ -191,17 +193,21 @@ export default function CreateSkill({
       <DialogContent className="flex max-h-[80vh] w-[95vw] max-w-[600px] flex-col">
         <DialogHeader>
           <DialogTitle>Selecionar Habilidades</DialogTitle>
-          <p className="text-sm text-muted-foreground">
+          <DialogDescription>
             {skillContext === "profile"
               ? `Selecione ate 5 habilidades de ${skillCategory === "ATHLETE" ? "atleta" : "profissional"} para o seu perfil`
               : `Selecione ate 5 habilidades para esta ${skillCategory === "ATHLETE" ? "peneira" : "vaga de emprego"}`}
-          </p>
+          </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-1 flex-col gap-4 overflow-hidden">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transform text-muted-foreground" />
+            <Search
+              className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transform text-muted-foreground"
+              aria-hidden="true"
+            />
             <Input
+              aria-label="Buscar habilidades"
               placeholder="Buscar habilidades..."
               value={searchTerm}
               onChange={(event) => {
@@ -216,16 +222,20 @@ export default function CreateSkill({
               }}
               className="pl-10"
             />
-            <X
+            <button
+              type="button"
+              aria-label="Limpar busca"
               className={cn(
-                "absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 transform cursor-pointer text-muted-foreground",
+                "absolute right-3 top-1/2 -translate-y-1/2 transform cursor-pointer text-muted-foreground",
                 searchTerm ? "opacity-100" : "pointer-events-none opacity-0",
               )}
               onClick={() => {
                 setSearchTerm("");
                 setCurrentPage(1);
               }}
-            />
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
 
           {selectedSkills.length > 0 ? (
@@ -307,6 +317,7 @@ export default function CreateSkill({
                       }
                     >
                       <Checkbox
+                        aria-label={skill.name}
                         checked={isSelected}
                         disabled={isDisabled}
                         onCheckedChange={() => handleSkillToggle(skill.name)}
@@ -363,10 +374,11 @@ export default function CreateSkill({
         </div>
 
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
-          <Button variant="outline" onClick={handleCancel}>
+          <Button type="button" variant="outline" onClick={handleCancel}>
             Cancelar
           </Button>
           <Button
+            type="button"
             className="bg-third hover:bg-third-hover"
             onClick={() => setOpen(false)}
           >
