@@ -12,6 +12,7 @@ import com.weunite.api.auth.mapper.AuthMapper;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.mail.service.EmailService;
 import com.weunite.api.common.response.ResponseDTO;
+import com.weunite.api.common.security.service.EmailDisclosure;
 import com.weunite.api.common.security.service.JwtService;
 import com.weunite.api.users.domain.User;
 import com.weunite.api.users.dto.CreateUserRequestDTO;
@@ -59,6 +60,8 @@ public class AuthService {
 
   @Transactional
   public ResponseDTO<AuthDTO> login(LoginRequestDTO requestDTO) {
+    // The response is about the caller's own account (anonymous request): keep their e-mail.
+    EmailDisclosure.allowForCurrentRequest();
     User user = findUserForLogin(requestDTO.username(), requestDTO.password());
 
     if (!passwordEncoder.matches(requestDTO.password(), user.getPassword())) {
@@ -79,6 +82,7 @@ public class AuthService {
 
   @Transactional
   public ResponseDTO<AuthDTO> signUp(CreateUserRequestDTO requestDTO) {
+    EmailDisclosure.allowForCurrentRequest();
     User newUser = userService.createUser(requestDTO);
 
     emailService.sendVerificationEmailAsync(requestDTO.email(), newUser.getVerificationToken());
@@ -88,6 +92,7 @@ public class AuthService {
 
   @Transactional
   public ResponseDTO<AuthDTO> verifyEmail(VerifyEmailRequestDTO requestDTO, String email) {
+    EmailDisclosure.allowForCurrentRequest();
     User user = findUserByEmailOrInvalidToken(email);
 
     if (!tokenMatches(user.getVerificationToken(), requestDTO.verificationToken())) {

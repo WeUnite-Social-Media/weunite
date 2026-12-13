@@ -3,6 +3,7 @@ package com.weunite.api.opportunities.service;
 import com.weunite.api.common.exception.BusinessRuleException;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.response.ResponseDTO;
+import com.weunite.api.common.security.service.EmailDisclosure;
 import com.weunite.api.notifications.domain.NotificationType;
 import com.weunite.api.notifications.service.NotificationService;
 import com.weunite.api.opportunities.domain.Opportunity;
@@ -92,6 +93,9 @@ public class SubscribersService {
       throw new UnauthorizedException(
           "Voce nao possui autorizacao para visualizar os inscritos desta oportunidade.");
     }
+
+    // The club that owns the opportunity gets its applicants' contact e-mail.
+    EmailDisclosure.allowForCurrentRequest();
 
     List<Subscriber> subscribers =
         subscribersRepository

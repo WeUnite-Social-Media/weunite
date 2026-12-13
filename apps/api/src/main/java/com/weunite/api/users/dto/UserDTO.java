@@ -1,5 +1,6 @@
 package com.weunite.api.users.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.weunite.api.opportunities.dto.SkillDTO;
 import com.weunite.api.users.domain.ProfileMode;
 import java.time.Instant;
@@ -13,7 +14,7 @@ public record UserDTO(
     String role,
     ProfileMode profileMode,
     String bio,
-    String email,
+    @JsonSerialize(using = UserEmailSerializer.class) String email,
     String profileImg,
     String bannerImg,
     boolean isPrivate,
