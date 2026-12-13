@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
+import { isJwtExpired } from "@/features/auth/lib/jwt";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { instance as axios } from "@/shared/api/http";
 
@@ -18,7 +19,7 @@ const shouldEndSession = (error: AxiosError) => {
 export function useSessionGuard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { isAuthenticated, user, logout, setUser } = useAuthStore();
+  const { isAuthenticated, jwt, user, logout, setUser } = useAuthStore();
   const [state, setState] = useState<SessionGuardState>(
     isAuthenticated ? "checking" : "invalid",
   );
@@ -29,7 +30,7 @@ export function useSessionGuard() {
       return;
     }
 
-    if (!user?.id) {
+    if (!user?.id || isJwtExpired(jwt)) {
       queryClient.clear();
       logout();
       navigate("/auth/login", { replace: true });
@@ -72,7 +73,7 @@ export function useSessionGuard() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, user?.id, logout, navigate, queryClient, setUser]);
+  }, [isAuthenticated, jwt, user?.id, logout, navigate, queryClient, setUser]);
 
   return state;
 }

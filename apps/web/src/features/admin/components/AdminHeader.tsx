@@ -1,6 +1,6 @@
 import { AdminMobileSidebar } from "./AdminSidebar";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
-import { useTheme } from "@/shared/providers/ThemeProvider";
+import { useTheme } from "@/shared/providers/theme-context";
 import { Button } from "@/shared/components/ui/button";
 import { Moon, Sun } from "lucide-react";
 

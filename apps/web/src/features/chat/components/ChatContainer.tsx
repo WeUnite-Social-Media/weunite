@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { ChatHeader } from "@/features/chat/components/ChatHeader";
 import { MessageList } from "@/features/chat/components/MessageList";
 import { MessageInput } from "@/features/chat/components/MessageInput";
@@ -64,7 +64,12 @@ export const ChatContainer = ({
   const { isConnected, subscribeToConversation, sendMessage } = useWebSocket();
   const highlightedMessageId = useChatStore((state) => state.pendingMessageId);
 
-  const messages = messagesData?.success ? messagesData.data || [] : [];
+  // Memoized so the auto-scroll effect below only reruns when the messages
+  // really change, not on every render while there is no data yet.
+  const messages = useMemo(
+    () => (messagesData?.success ? messagesData.data || [] : []),
+    [messagesData],
+  );
   const targetMessageId = pendingMessageId || highlightedMessageId;
   const shouldAutoScrollToBottom = !targetMessageId;
 

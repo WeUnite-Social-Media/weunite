@@ -26,7 +26,7 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { useBreakpoints } from "@/shared/hooks/useBreakpoints";
-import { useTheme } from "@/shared/providers/ThemeProvider";
+import { useTheme } from "@/shared/providers/theme-context";
 import { getInitials } from "@/shared/utils/getInitials";
 
 interface HeaderProfileProps {
