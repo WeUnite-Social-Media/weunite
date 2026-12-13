@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
-import com.weunite.api.common.exception.UnauthorizedException;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.users.domain.Role;
 import com.weunite.api.users.domain.User;
 import com.weunite.api.users.repository.UserRepository;
@@ -52,9 +52,9 @@ class AuthenticatedUserServiceTest {
             .claim("id", "15")
             .build();
 
-    UnauthorizedException exception =
+    ForbiddenException exception =
         assertThrows(
-            UnauthorizedException.class,
+            ForbiddenException.class,
             () -> authenticatedUserService.requireMatchingUserId(jwt, 20L));
 
     assertEquals("Acao nao permitida para outro usuario", exception.getMessage());
@@ -101,9 +101,9 @@ class AuthenticatedUserServiceTest {
 
     when(userRepository.findById(15L)).thenReturn(Optional.of(user));
 
-    UnauthorizedException exception =
+    ForbiddenException exception =
         assertThrows(
-            UnauthorizedException.class,
+            ForbiddenException.class,
             () -> authenticatedUserService.requireMatchingUsername(jwt, "other-user"));
 
     assertEquals("Acao nao permitida para outro usuario", exception.getMessage());
@@ -127,9 +127,9 @@ class AuthenticatedUserServiceTest {
 
     when(userRepository.findByIdWithRoles(15L)).thenReturn(Optional.of(user));
 
-    UnauthorizedException exception =
+    ForbiddenException exception =
         assertThrows(
-            UnauthorizedException.class, () -> authenticatedUserService.requireAdminUserId(jwt));
+            ForbiddenException.class, () -> authenticatedUserService.requireAdminUserId(jwt));
 
     assertEquals("Acao restrita a administradores", exception.getMessage());
   }
