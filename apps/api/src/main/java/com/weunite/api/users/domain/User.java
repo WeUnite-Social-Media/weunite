@@ -10,6 +10,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.BatchSize;
 
 @Setter
 @Getter
@@ -82,6 +83,7 @@ public class User {
 
   @Column(nullable = false)
   @ManyToMany(fetch = FetchType.LAZY)
+  @BatchSize(size = 50)
   @JoinTable(
       name = "tb_user_roles",
       joinColumns = @JoinColumn(name = "user_id"),

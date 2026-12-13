@@ -9,6 +9,7 @@ import java.util.Set;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 
 @Getter
 @Setter
@@ -107,6 +108,7 @@ public class Opportunity {
   }
 
   @ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+  @BatchSize(size = 50)
   @JoinTable(
       name = "opportunity_skills",
       joinColumns = @JoinColumn(name = "opportunity_id"),
@@ -114,6 +116,7 @@ public class Opportunity {
   private Set<Skill> skills = new HashSet<>();
 
   @OneToMany(mappedBy = "opportunity", fetch = FetchType.LAZY)
+  @BatchSize(size = 50)
   private Set<Subscriber> subscribers = new HashSet<>();
 
   @ManyToOne(fetch = FetchType.LAZY)

@@ -41,14 +41,8 @@ public interface SavedOpportunityRepository extends JpaRepository<SavedOpportuni
   List<SavedOpportunity> findReadModelsByAthleteIdOrderBySavedAtDesc(
       @Param("athleteId") Long athleteId);
 
-  @EntityGraph(
-      attributePaths = {
-        "opportunity",
-        "opportunity.company",
-        "opportunity.company.role",
-        "opportunity.skills",
-        "opportunity.subscribers"
-      })
+  // To-one only: collections are batch-loaded (a collection fetch would page in memory).
+  @EntityGraph(attributePaths = {"opportunity", "opportunity.company"})
   @Query(
       "SELECT s FROM SavedOpportunity s "
           + "WHERE s.athlete.id = :athleteId "
