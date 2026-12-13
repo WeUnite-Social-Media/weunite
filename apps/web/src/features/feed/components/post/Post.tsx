@@ -56,7 +56,15 @@ import { getTimeAgo } from "@/shared/hooks/useGetTimeAgo";
 import type { PostCard } from "@/shared/types/post.types";
 import { getInitials } from "@/shared/utils/getInitials";
 
-const actions = [{ icon: Heart }, { icon: MessageCircle }, { icon: Repeat2 }];
+const actions = [
+  {
+    icon: Heart,
+    label: "Curtir publicação",
+    activeLabel: "Descurtir publicação",
+  },
+  { icon: MessageCircle, label: "Abrir comentários" },
+  { icon: Repeat2, label: "Repostar publicação" },
+];
 const POST_PREVIEW_LENGTH = 200;
 
 const getLikesCount = (post: PostCard) =>
@@ -210,7 +218,7 @@ export default function Post({ post }: { post: PostCard }) {
           >
             <AvatarImage
               src={post.user.profileImg ?? undefined}
-              alt="profile image"
+              alt={`Foto de perfil de ${post.user.username}`}
             />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
@@ -230,7 +238,13 @@ export default function Post({ post }: { post: PostCard }) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <EllipsisVertical className="ml-auto h-5 w-5 cursor-pointer text-muted-foreground transition-colors hover:text-primary" />
+              <button
+                type="button"
+                aria-label="Mais opções da publicação"
+                className="ml-auto cursor-pointer text-muted-foreground transition-colors hover:text-primary"
+              >
+                <EllipsisVertical className="h-5 w-5" aria-hidden="true" />
+              </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               {isOwner ? (
@@ -365,8 +379,16 @@ export default function Post({ post }: { post: PostCard }) {
           <div className="flex w-full justify-between">
             <CardAction className="flex items-center gap-3 hover:cursor-pointer">
               {actions.map((action, index) => (
-                <div
-                  key={index}
+                <button
+                  key={action.label}
+                  type="button"
+                  aria-label={
+                    index === 0 && isLiked && action.activeLabel
+                      ? action.activeLabel
+                      : action.label
+                  }
+                  aria-pressed={index === 0 ? isLiked : undefined}
+                  className="hover:cursor-pointer"
                   onClick={(event) => {
                     event.preventDefault();
 
@@ -378,20 +400,28 @@ export default function Post({ post }: { post: PostCard }) {
                   }}
                 >
                   <action.icon
+                    aria-hidden="true"
                     className={`h-5 w-5 transition-colors ${
                       index === 0 && isLiked
                         ? "fill-red-500 text-red-500"
                         : "text-muted-foreground"
                     }`}
                   />
-                </div>
+                </button>
               ))}
             </CardAction>
 
             <CardAction className="flex items-right gap-2 hover:cursor-pointer">
-              <div>
-                <Bookmark className="varient-ghost h-5 w-5 text-muted-foreground" />
-              </div>
+              <button
+                type="button"
+                aria-label="Salvar publicação"
+                className="hover:cursor-pointer"
+              >
+                <Bookmark
+                  aria-hidden="true"
+                  className="varient-ghost h-5 w-5 text-muted-foreground"
+                />
+              </button>
             </CardAction>
           </div>
         </CardFooter>
