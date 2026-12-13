@@ -1,9 +1,10 @@
 import '../entities/app_notification.dart';
+import '../entities/notification_page.dart';
 
 abstract class NotificationRepository {
-  /// `GET /notifications/user/{userId}` — a raw array, no envelope, already
-  /// ordered by `createdAt` desc, no pagination.
-  Future<List<AppNotification>> getNotifications();
+  /// `GET /notifications/user/{userId}/page` — [page] is 0-based,
+  /// [kNotificationPageSize] per page, newest first.
+  Future<NotificationPage> getNotificationsPage({required int page});
 
   /// `GET /notifications/user/{userId}/unread-count`.
   Future<int> getUnreadCount();

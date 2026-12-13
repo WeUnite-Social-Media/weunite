@@ -81,6 +81,32 @@ const Map<String, Object?> userStatusJson = {
   'timestamp': '2026-09-15T12:10:00',
 };
 
+/// `NotificationDTO` (openapi: components.schemas.NotificationDTO).
+const Map<String, Object?> notificationJson = {
+  'id': 1,
+  'userId': 7,
+  'type': 'POST_LIKE',
+  'actorId': 2,
+  'actorName': 'Bob',
+  'actorUsername': 'bob',
+  'actorProfileImg': null,
+  'relatedEntityId': 10,
+  'message': 'Bob curtiu seu post',
+  'isRead': false,
+  'createdAt': '2026-09-26T10:00:00Z',
+};
+
+/// `NotificationPageDTO` (openapi: components.schemas.NotificationPageDTO),
+/// the raw body of `GET /notifications/user/{userId}/page`.
+const Map<String, Object?> notificationPageJson = {
+  'content': [notificationJson],
+  'page': 0,
+  'size': 20,
+  'totalElements': 57,
+  'totalPages': 3,
+  'hasNext': true,
+};
+
 /// `ConversationDTO` (openapi: components.schemas.ConversationDTO).
 const Map<String, Object?> conversationJson = {
   'id': 30,
