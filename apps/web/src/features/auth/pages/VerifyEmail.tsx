@@ -22,12 +22,17 @@ import {
 } from "@/shared/components/ui/input-otp";
 import { useAuthMessages } from "@/features/auth/hooks/useAuthMessages";
 import { useResendTimer } from "@/features/auth/hooks/useResendTimer";
+import {
+  clearPendingEmail,
+  resolvePendingEmail,
+} from "@/features/auth/lib/pendingEmailSession";
 import { verifyResetTokenSchema } from "@/features/auth/schemas/recovery.schema";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import z from "zod";
 
@@ -40,8 +45,12 @@ export function VerifyEmail() {
   });
   const { timer, canResend, startTimer } = useResendTimer();
   const { verifyEmail } = useAuthStore();
-  const { email } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
+  // The e-mail comes from the router state, or from sessionStorage after a refresh.
+  const [email] = useState(() =>
+    resolvePendingEmail("verify-email", location.state),
+  );
 
   function handleResendCode() {
     startTimer();
@@ -50,13 +59,28 @@ export function VerifyEmail() {
   async function onSubmit(values: z.infer<typeof verifyResetTokenSchema>) {
     if (email) {
       await verifyEmail(values, email);
+      // Verified (the store is now authenticated): the pending e-mail is no longer needed.
+      if (useAuthStore.getState().isAuthenticated) {
+        clearPendingEmail("verify-email");
+      }
     } else {
-      toast.error("URL não existe");
-      navigate("/auth");
+      navigate("/auth", { replace: true });
     }
   }
 
+  // Opened without the e-mail of a sign-up in progress (direct access, old link): start over.
+  useEffect(() => {
+    if (!email) {
+      toast.error("Cadastre-se para receber um código de verificação");
+      navigate("/auth", { replace: true });
+    }
+  }, [email, navigate]);
+
   useAuthMessages();
+
+  if (!email) {
+    return null;
+  }
 
   return (
     <div className="flex items-center justify-center min-h-screen p-4">

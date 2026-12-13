@@ -93,6 +93,18 @@ public class RateLimitFilter extends OncePerRequestFilter {
               TEN_MINUTES),
           new Rule(
               "reset-password", "POST", "/api/auth/reset-password/*", Scope.CLIENT, 10, MINUTE),
+          // Body-based variants (e-mail and code in the JSON body): the per-account limits live in
+          // AuthRateLimiter, so this only caps what a single client address can try.
+          new Rule("verify-email-body", "POST", "/api/auth/verify-email", Scope.CLIENT, 10, MINUTE),
+          new Rule(
+              "verify-reset-token-body",
+              "POST",
+              "/api/auth/verify-reset-token",
+              Scope.CLIENT,
+              10,
+              MINUTE),
+          new Rule(
+              "reset-password-body", "POST", "/api/auth/reset-password", Scope.CLIENT, 10, MINUTE),
           // The reset code alone identifies the account, so also cap the total guesses per minute.
           new Rule(
               "reset-password-global",

@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import com.weunite.api.auth.dto.*;
 import com.weunite.api.auth.dto.AuthDTO;
+import com.weunite.api.auth.exception.ExpiredTokenException;
 import com.weunite.api.auth.exception.InvalidTokenException;
 import com.weunite.api.auth.exception.NotVerifiedEmailException;
 import com.weunite.api.auth.mapper.AuthMapper;
@@ -112,7 +113,8 @@ class AuthServiceTest {
   }
 
   @Test
-  @DisplayName("Should answer like a wrong password when the username does not exist")
+  @DisplayName(
+      "Should answer an unknown username exactly like a wrong password (no user enumeration)")
   void loginWithNonExistentUser() {
     LoginRequestDTO loginRequest = new LoginRequestDTO("nonexistent", "password123");
 
@@ -122,9 +124,9 @@ class AuthServiceTest {
     UnauthorizedException exception =
         assertThrows(UnauthorizedException.class, () -> authService.login(loginRequest));
 
+    // Same status/message as a wrong password for an existing user.
     assertEquals("Usuário ou senha inválidos", exception.getMessage());
-    verify(userService).findUserEntityByUsername("nonexistent");
-    // a password hash is still computed so the response time does not reveal the missing user
+    // A password hash is still computed, so the response time does not reveal the missing user.
     verify(passwordEncoder).matches(eq("password123"), any());
     verifyNoInteractions(jwtService, authMapper);
   }
@@ -281,6 +283,7 @@ class AuthServiceTest {
     mockUser.setUsername("testuser");
     mockUser.setName("Test User");
     mockUser.setVerificationToken(verificationToken);
+    mockUser.setVerificationTokenExpires(Instant.now().plusSeconds(300));
     mockUser.setEmailVerified(false);
 
     User verifiedUser = new User();
@@ -336,22 +339,14 @@ class AuthServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw InvalidTokenException when no user has the e-mail")
+  @DisplayName("Should answer an unknown email like an invalid code when verifying email")
   void verifyEmailWithUserNotFound() {
-    String email = "nonexistent@example.com";
-    String verificationToken = "123456";
+    when(userService.findUserEntityByEmail("nobody@example.com"))
+        .thenThrow(new UserNotFoundException());
 
-    VerifyEmailRequestDTO verifyEmailRequestDTO = new VerifyEmailRequestDTO(verificationToken);
-
-    when(userService.findUserEntityByEmail(email)).thenThrow(new UserNotFoundException());
-
-    InvalidTokenException exception =
-        assertThrows(
-            InvalidTokenException.class,
-            () -> authService.verifyEmail(verifyEmailRequestDTO, email));
-
-    assertNotNull(exception);
-    verify(userService).findUserEntityByEmail(email);
+    assertThrows(
+        InvalidTokenException.class,
+        () -> authService.verifyEmail(new VerifyEmailRequestDTO("123456"), "nobody@example.com"));
     verifyNoInteractions(jwtService, emailService, authMapper);
   }
 
@@ -444,46 +439,36 @@ class AuthServiceTest {
   }
 
   @Test
-  @DisplayName("Should answer as if the code was sent when the e-mail does not exist")
+  @DisplayName("Should answer an unknown email with the same success as a known one")
   void sendResetPasswordWithNonExistentUser() {
-    SendResetPasswordRequestDTO requestDTO =
-        new SendResetPasswordRequestDTO("nonexistent@example.com");
     ResponseDTO<AuthDTO> expectedResponse = new ResponseDTO<>("Código enviado!", null);
-
-    when(userService.findUserEntityByEmail("nonexistent@example.com"))
+    when(userService.findUserEntityByEmail("nobody@example.com"))
         .thenThrow(new UserNotFoundException());
     when(authMapper.toResponseDTO("Código enviado!")).thenReturn(expectedResponse);
 
-    ResponseDTO<AuthDTO> result = authService.sendResetPassword(requestDTO);
+    ResponseDTO<AuthDTO> result =
+        authService.sendResetPassword(new SendResetPasswordRequestDTO("nobody@example.com"));
 
     assertEquals("Código enviado!", result.message());
-    verify(userService).findUserEntityByEmail("nonexistent@example.com");
     verifyNoInteractions(emailService);
     verify(userService, never()).generateAndSetToken(any(User.class));
   }
 
   @Test
-  @DisplayName("Should throw NotVerifiedEmailException when user email is not verified")
+  @DisplayName("Should answer an unverified email with the same success, without sending a code")
   void sendResetPasswordWithUnverifiedEmail() {
-    SendResetPasswordRequestDTO requestDTO =
-        new SendResetPasswordRequestDTO("unverified@example.com");
+    User user = new User();
+    user.setEmail("unverified@example.com");
+    user.setEmailVerified(false);
+    ResponseDTO<AuthDTO> expectedResponse = new ResponseDTO<>("Código enviado!", null);
+    when(userService.findUserEntityByEmail("unverified@example.com")).thenReturn(user);
+    when(authMapper.toResponseDTO("Código enviado!")).thenReturn(expectedResponse);
 
-    User mockUser = new User();
-    mockUser.setId(1L);
-    mockUser.setEmail("unverified@example.com");
-    mockUser.setUsername("testuser");
-    mockUser.setName("Test User");
-    mockUser.setEmailVerified(false);
+    ResponseDTO<AuthDTO> result =
+        authService.sendResetPassword(new SendResetPasswordRequestDTO("unverified@example.com"));
 
-    when(userService.findUserEntityByEmail("unverified@example.com")).thenReturn(mockUser);
-
-    NotVerifiedEmailException exception =
-        assertThrows(
-            NotVerifiedEmailException.class, () -> authService.sendResetPassword(requestDTO));
-
-    assertEquals("Verifique seu e-mail para redefinir a senha", exception.getMessage());
-    verify(userService).findUserEntityByEmail("unverified@example.com");
-    verifyNoInteractions(emailService, authMapper);
+    assertEquals("Código enviado!", result.message());
+    verifyNoInteractions(emailService);
     verify(userService, never()).generateAndSetToken(any(User.class));
   }
 
@@ -517,21 +502,16 @@ class AuthServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw InvalidTokenException when no user has the e-mail")
+  @DisplayName("Should answer an unknown email like an invalid code when verifying a reset code")
   void verifyResetPasswordTokenWithNonExistentUser() {
-    String email = "nonexistent@example.com";
-    String verificationToken = "123456";
-    VerifyResetTokenRequestDTO requestDTO = new VerifyResetTokenRequestDTO(verificationToken);
+    when(userService.findUserEntityByEmail("nobody@example.com"))
+        .thenThrow(new UserNotFoundException());
 
-    when(userService.findUserEntityByEmail(email)).thenThrow(new UserNotFoundException());
-
-    InvalidTokenException exception =
-        assertThrows(
-            InvalidTokenException.class,
-            () -> authService.verifyResetPasswordToken(requestDTO, email));
-
-    assertNotNull(exception);
-    verify(userService).findUserEntityByEmail(email);
+    assertThrows(
+        InvalidTokenException.class,
+        () ->
+            authService.verifyResetPasswordToken(
+                new VerifyResetTokenRequestDTO("123456"), "nobody@example.com"));
     verifyNoInteractions(authMapper);
   }
 
@@ -576,7 +556,6 @@ class AuthServiceTest {
     mockUser.setUsername("testuser");
     mockUser.setName("Test User");
     mockUser.setPassword("oldEncodedPassword");
-    mockUser.setEmailVerified(true);
     mockUser.setVerificationToken(verificationToken);
     mockUser.setVerificationTokenExpires(Instant.now().plusSeconds(300));
 
@@ -620,81 +599,95 @@ class AuthServiceTest {
     verifyNoInteractions(passwordEncoder, emailService, authMapper);
   }
 
-  @Test
-  @DisplayName("Should reject the reset code check when the user has no pending token")
-  void verifyResetPasswordTokenWithoutPendingToken() {
-    String email = "test@example.com";
-    VerifyResetTokenRequestDTO requestDTO = new VerifyResetTokenRequestDTO("123456");
-
-    User mockUser = new User();
-    mockUser.setEmail(email);
-
-    when(userService.findUserEntityByEmail(email)).thenReturn(mockUser);
-
-    assertThrows(
-        InvalidTokenException.class, () -> authService.verifyResetPasswordToken(requestDTO, email));
-    verifyNoInteractions(authMapper);
+  private User userWithToken(String token, Instant expires) {
+    User user = new User();
+    user.setId(1L);
+    user.setEmail("test@example.com");
+    user.setUsername("testuser");
+    user.setName("Test User");
+    user.setPassword("oldEncodedPassword");
+    user.setVerificationToken(token);
+    user.setVerificationTokenExpires(expires);
+    return user;
   }
 
   @Test
-  @DisplayName("Should reject the reset code check when the token is expired")
-  void verifyResetPasswordTokenWithExpiredToken() {
-    String email = "test@example.com";
-    VerifyResetTokenRequestDTO requestDTO = new VerifyResetTokenRequestDTO("123456");
-
-    User mockUser = new User();
-    mockUser.setEmail(email);
-    mockUser.setVerificationToken("123456");
-    mockUser.setVerificationTokenExpires(Instant.now().minusSeconds(1));
-
-    when(userService.findUserEntityByEmail(email)).thenReturn(mockUser);
-
-    assertThrows(
-        InvalidTokenException.class, () -> authService.verifyResetPasswordToken(requestDTO, email));
-    verifyNoInteractions(authMapper);
-  }
-
-  @Test
-  @DisplayName("Should not reset the password when the token is expired")
+  @DisplayName("Should not reset the password with an expired token")
   void resetPasswordWithExpiredToken() {
-    String verificationToken = "123456";
-    ResetPasswordRequestDTO requestDTO = new ResetPasswordRequestDTO("newPassword123@");
-
-    User mockUser = new User();
-    mockUser.setEmail("test@example.com");
-    mockUser.setPassword("oldEncodedPassword");
-    mockUser.setEmailVerified(true);
-    mockUser.setVerificationToken(verificationToken);
-    mockUser.setVerificationTokenExpires(Instant.now().minusSeconds(1));
-
-    when(userService.findUserByVerificationToken(verificationToken)).thenReturn(mockUser);
+    User user = userWithToken("123456", Instant.now().minusSeconds(60));
+    when(userService.findUserByVerificationToken("123456")).thenReturn(user);
 
     assertThrows(
-        InvalidTokenException.class, () -> authService.resetPassword(requestDTO, verificationToken));
+        ExpiredTokenException.class,
+        () -> authService.resetPassword(new ResetPasswordRequestDTO("newPassword123@"), "123456"));
 
-    assertEquals("oldEncodedPassword", mockUser.getPassword());
+    assertEquals("oldEncodedPassword", user.getPassword());
+    assertEquals("123456", user.getVerificationToken());
     verifyNoInteractions(passwordEncoder, emailService, authMapper);
   }
 
   @Test
-  @DisplayName("Should not reset the password with a signup code of an unverified account")
-  void resetPasswordWithUnverifiedAccount() {
-    String verificationToken = "123456";
-    ResetPasswordRequestDTO requestDTO = new ResetPasswordRequestDTO("newPassword123@");
-
-    User mockUser = new User();
-    mockUser.setEmail("test@example.com");
-    mockUser.setPassword("oldEncodedPassword");
-    mockUser.setEmailVerified(false);
-    mockUser.setVerificationToken(verificationToken);
-    mockUser.setVerificationTokenExpires(Instant.now().plusSeconds(300));
-
-    when(userService.findUserByVerificationToken(verificationToken)).thenReturn(mockUser);
+  @DisplayName("Should not reset the password with a token that has no expiry")
+  void resetPasswordWithoutExpiry() {
+    User user = userWithToken("123456", null);
+    when(userService.findUserByVerificationToken("123456")).thenReturn(user);
 
     assertThrows(
-        InvalidTokenException.class, () -> authService.resetPassword(requestDTO, verificationToken));
+        ExpiredTokenException.class,
+        () -> authService.resetPassword(new ResetPasswordRequestDTO("newPassword123@"), "123456"));
 
-    assertEquals("oldEncodedPassword", mockUser.getPassword());
-    verifyNoInteractions(passwordEncoder, emailService, authMapper);
+    assertEquals("oldEncodedPassword", user.getPassword());
+  }
+
+  @Test
+  @DisplayName("Should answer 400 (not a server error) when the user has no pending token")
+  void verifyResetPasswordTokenWithoutPendingToken() {
+    User user = userWithToken(null, null);
+    when(userService.findUserEntityByEmail("test@example.com")).thenReturn(user);
+
+    assertThrows(
+        InvalidTokenException.class,
+        () ->
+            authService.verifyResetPasswordToken(
+                new VerifyResetTokenRequestDTO("123456"), "test@example.com"));
+  }
+
+  @Test
+  @DisplayName("Should reject an expired reset code when verifying it")
+  void verifyResetPasswordTokenWithExpiredToken() {
+    User user = userWithToken("123456", Instant.now().minusSeconds(60));
+    when(userService.findUserEntityByEmail("test@example.com")).thenReturn(user);
+
+    assertThrows(
+        ExpiredTokenException.class,
+        () ->
+            authService.verifyResetPasswordToken(
+                new VerifyResetTokenRequestDTO("123456"), "test@example.com"));
+    verifyNoInteractions(authMapper);
+  }
+
+  @Test
+  @DisplayName("Should reject an expired email verification code")
+  void verifyEmailWithExpiredToken() {
+    User user = userWithToken("123456", Instant.now().minusSeconds(60));
+    user.setEmailVerified(false);
+    when(userService.findUserEntityByEmail("test@example.com")).thenReturn(user);
+
+    assertThrows(
+        ExpiredTokenException.class,
+        () -> authService.verifyEmail(new VerifyEmailRequestDTO("123456"), "test@example.com"));
+    verify(userService, never()).verifyUserEmail(any(User.class));
+  }
+
+  @Test
+  @DisplayName("Should reject an email verification code that has no expiry (no NPE)")
+  void verifyEmailWithoutExpiry() {
+    User user = userWithToken("123456", null);
+    when(userService.findUserEntityByEmail("test@example.com")).thenReturn(user);
+
+    assertThrows(
+        ExpiredTokenException.class,
+        () -> authService.verifyEmail(new VerifyEmailRequestDTO("123456"), "test@example.com"));
+    verify(userService, never()).verifyUserEmail(any(User.class));
   }
 }

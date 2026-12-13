@@ -31,7 +31,11 @@ export const signUpRequest = async (data: SignUp) => {
 
 export const verifyEmailRequest = async (data: VerifyCode, email: string) => {
   try {
-    const response = await axios.post(`/auth/verify-email/${email}`, data);
+    // The e-mail goes in the body, not in the path (URL logs, history, Referer).
+    const response = await axios.post("/auth/verify-email", {
+      email,
+      code: data.verificationToken,
+    });
     return {
       success: true,
       data: response.data,
@@ -115,10 +119,10 @@ export const verifyResetTokenRequest = async (
   email: string,
 ) => {
   try {
-    const response = await axios.post(
-      `/auth/verify-reset-token/${email}`,
-      data,
-    );
+    const response = await axios.post("/auth/verify-reset-token", {
+      email,
+      code: data.verificationToken,
+    });
     return {
       success: true,
       data: response.data,
@@ -136,15 +140,19 @@ export const verifyResetTokenRequest = async (
   }
 };
 
+// POST /auth/reset-password: the code only counts for the user of this e-mail
+// (the old /auth/reset-password/{code} route found the user by the code alone).
 export const resetPasswordRequest = async (
   data: ResetPassword,
+  email: string,
   verificationToken: string,
 ) => {
   try {
-    const response = await axios.post(
-      `/auth/reset-password/${verificationToken}`,
-      data,
-    );
+    const response = await axios.post("/auth/reset-password", {
+      email,
+      code: verificationToken,
+      newPassword: data.newPassword,
+    });
     return {
       success: true,
       data: response.data,

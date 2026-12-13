@@ -51,6 +51,23 @@ class RateLimitFilterTest {
   }
 
   @Test
+  @DisplayName("Should limit the body-based code endpoints per client address")
+  void bodyBasedCodeEndpointsAreLimitedPerClient() throws Exception {
+    RateLimitFilter filter = new RateLimitFilter(false, now::get);
+
+    for (String uri :
+        new String[] {
+          "/api/auth/verify-email", "/api/auth/verify-reset-token", "/api/auth/reset-password"
+        }) {
+      for (int i = 0; i < 10; i++) {
+        assertEquals(200, call(filter, "POST", uri, "10.0.0.7").getStatus());
+      }
+      assertEquals(429, call(filter, "POST", uri, "10.0.0.7").getStatus());
+      assertEquals(200, call(filter, "POST", uri, "10.0.0.8").getStatus());
+    }
+  }
+
+  @Test
   @DisplayName("Should allow requests again after the window has passed")
   void windowResets() throws Exception {
     RateLimitFilter filter = new RateLimitFilter(false, now::get);

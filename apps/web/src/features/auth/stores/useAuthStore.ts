@@ -134,6 +134,7 @@ export const useAuthStore = create<AuthState>()(
 
       resetPassword: async (
         request: ResetPassword,
+        email: string,
         verificationToken: string,
       ) => {
         set({
@@ -142,7 +143,11 @@ export const useAuthStore = create<AuthState>()(
           message: null,
         });
 
-        const result = await resetPasswordRequest(request, verificationToken);
+        const result = await resetPasswordRequest(
+          request,
+          email,
+          verificationToken,
+        );
 
         set({
           loading: false,
