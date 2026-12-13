@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -36,14 +37,19 @@ public class ChatController {
   private final CloudinaryService cloudinaryService;
 
   @MessageMapping("/chat.sendMessage")
-  public void sendMessage(@Payload @Valid SendMessageRequestDTO request) {
+  public void sendMessage(
+      @Payload @Valid SendMessageRequestDTO request, SimpMessageHeaderAccessor headerAccessor) {
+    authenticatedUserService.requireMatchingSessionUserId(headerAccessor, request.senderId());
     MessageDTO messageDTO = messageService.sendMessage(request);
 
     messagingTemplate.convertAndSend("/topic/conversation/" + request.conversationId(), messageDTO);
   }
 
   @MessageMapping("/chat.markAsRead")
-  public void markAsRead(@Payload @Valid MarkMessagesAsReadRequestDTO request) {
+  public void markAsRead(
+      @Payload @Valid MarkMessagesAsReadRequestDTO request,
+      SimpMessageHeaderAccessor headerAccessor) {
+    authenticatedUserService.requireMatchingSessionUserId(headerAccessor, request.userId());
     messageService.markMessagesAsRead(request.conversationId(), request.userId());
 
     messagingTemplate.convertAndSend(
