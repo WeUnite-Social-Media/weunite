@@ -175,19 +175,23 @@ class _OpportunityHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GestureDetector(
-          onTap: () => openUserProfile(context, opportunity.companyId),
-          child: CircleAvatar(
-            backgroundImage: opportunity.companyAvatar == null
-                ? null
-                : resizedNetworkImage(
-                    context,
-                    opportunity.companyAvatar!,
-                    logicalWidth: 40,
-                  ),
-            child: opportunity.companyAvatar == null
-                ? Text(_initial(opportunity.companyName))
-                : null,
+        // Same destination as the name next to it, which is what screen
+        // readers get (as a link), so the photo is left out of semantics.
+        ExcludeSemantics(
+          child: GestureDetector(
+            onTap: () => openUserProfile(context, opportunity.companyId),
+            child: CircleAvatar(
+              backgroundImage: opportunity.companyAvatar == null
+                  ? null
+                  : resizedNetworkImage(
+                      context,
+                      opportunity.companyAvatar!,
+                      logicalWidth: 40,
+                    ),
+              child: opportunity.companyAvatar == null
+                  ? Text(_initial(opportunity.companyName))
+                  : null,
+            ),
           ),
         ),
         const SizedBox(width: 12),
@@ -195,14 +199,17 @@ class _OpportunityHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
-                onTap: () => openUserProfile(context, opportunity.companyId),
-                child: Text(
-                  companyLabel,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w600),
+              Semantics(
+                link: true,
+                child: GestureDetector(
+                  onTap: () => openUserProfile(context, opportunity.companyId),
+                  child: Text(
+                    companyLabel,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
                 ),
               ),
               if (createdAt != null)
