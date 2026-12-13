@@ -2,7 +2,7 @@ import { FileText, Briefcase, Users, TrendingUp } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getDashboardStatsRequest } from "@/features/admin/api/admin/dashboardService";
 import { StatsCard } from "./StatsCard";
-import { useTheme } from "@/shared/providers/ThemeProvider";
+import { useTheme } from "@/shared/providers/theme-context";
 import type { CategoryData } from "@/shared/types/admin.types";
 import type { DashboardData } from "@/shared/types/admin/dashboard.types";
 import {
@@ -55,7 +55,11 @@ export function DashboardOverview() {
             ? error.message
             : "Nao foi possivel carregar o dashboard."}
         </p>
-        <Button className="mt-4" variant="outline" onClick={() => void refetch()}>
+        <Button
+          className="mt-4"
+          variant="outline"
+          onClick={() => void refetch()}
+        >
           Tentar novamente
         </Button>
       </div>
@@ -87,7 +91,10 @@ export function DashboardOverview() {
           title="Total de Posts"
           value={stats.totalPosts.toLocaleString("pt-BR")}
           previousValue={stats.previousMonth.totalPosts}
-          trend={calculateTrend(stats.totalPosts, stats.previousMonth.totalPosts)}
+          trend={calculateTrend(
+            stats.totalPosts,
+            stats.previousMonth.totalPosts,
+          )}
           icon={<FileText className="h-4 w-4 text-muted-foreground" />}
         />
         <StatsCard
@@ -104,7 +111,10 @@ export function DashboardOverview() {
           title="Usuarios Ativos"
           value={stats.activeUsers.toLocaleString("pt-BR")}
           previousValue={stats.previousMonth.activeUsers}
-          trend={calculateTrend(stats.activeUsers, stats.previousMonth.activeUsers)}
+          trend={calculateTrend(
+            stats.activeUsers,
+            stats.previousMonth.activeUsers,
+          )}
           icon={<Users className="h-4 w-4 text-muted-foreground" />}
         />
         <StatsCard
