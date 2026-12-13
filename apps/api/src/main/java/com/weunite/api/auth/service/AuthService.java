@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -111,7 +112,7 @@ public class AuthService {
 
   @Transactional
   public ResponseDTO<AuthDTO> verifyEmail(VerifyEmailRequestDTO requestDTO, String email) {
-    User user = userService.findUserEntityByEmail(email);
+    User user = findUserByEmailHidingAbsence(email);
 
     requireValidToken(user, requestDTO.verificationToken());
 
@@ -126,14 +127,15 @@ public class AuthService {
 
   @Transactional
   public ResponseDTO<AuthDTO> sendResetPassword(SendResetPasswordRequestDTO requestDTO) {
-    User user = userService.findUserEntityByEmail(requestDTO.email());
-
-    if (!user.isEmailVerified()) {
-      throw new NotVerifiedEmailException("Verifique seu e-mail para redefinir a senha");
+    // Same answer whether or not the e-mail belongs to an account (or to a verified one), so this
+    // endpoint cannot be used to discover registered addresses. The code only goes out when there
+    // is a verified account to receive it.
+    Optional<User> user = findUserByEmail(requestDTO.email());
+    if (user.isPresent() && user.get().isEmailVerified()) {
+      userService.generateAndSetToken(user.get());
+      emailService.sendPasswordResetRequestEmail(
+          requestDTO.email(), user.get().getVerificationToken());
     }
-
-    userService.generateAndSetToken(user);
-    emailService.sendPasswordResetRequestEmail(requestDTO.email(), user.getVerificationToken());
 
     return authMapper.toResponseDTO("Código enviado!");
   }
@@ -141,7 +143,7 @@ public class AuthService {
   @Transactional
   public ResponseDTO<AuthDTO> verifyResetPasswordToken(
       VerifyResetTokenRequestDTO requestDTO, String email) {
-    User user = userService.findUserEntityByEmail(email);
+    User user = findUserByEmailHidingAbsence(email);
 
     requireValidToken(user, requestDTO.verificationToken());
 
@@ -160,6 +162,19 @@ public class AuthService {
 
     emailService.sendPasswordResetSuccessEmail(user.getEmail());
     return authMapper.toResponseDTO("Senha redefinida!");
+  }
+
+  private Optional<User> findUserByEmail(String email) {
+    try {
+      return Optional.of(userService.findUserEntityByEmail(email));
+    } catch (UserNotFoundException exception) {
+      return Optional.empty();
+    }
+  }
+
+  /** An unknown e-mail looks exactly like a wrong code, not like a missing account. */
+  private User findUserByEmailHidingAbsence(String email) {
+    return findUserByEmail(email).orElseThrow(InvalidTokenException::new);
   }
 
   /**
