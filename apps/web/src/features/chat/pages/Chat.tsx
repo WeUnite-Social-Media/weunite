@@ -1,6 +1,6 @@
 import { useBreakpoints } from "@/shared/hooks/useBreakpoints";
 import { ChatLayout } from "@/features/chat/components/ChatLayout";
-import { useSidebar } from "@/shared/components/ui/sidebar";
+import { useSidebar } from "@/shared/components/ui/sidebar-context";
 
 export function Chat() {
   const { maxLeftSideBar } = useBreakpoints();
