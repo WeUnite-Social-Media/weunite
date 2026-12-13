@@ -2,6 +2,7 @@ package com.weunite.api.auth.mapper;
 
 import com.weunite.api.auth.dto.AuthDTO;
 import com.weunite.api.common.response.ResponseDTO;
+import com.weunite.api.common.security.service.EmailDisclosure;
 import com.weunite.api.users.domain.User;
 import com.weunite.api.users.mapper.UserMapper;
 import org.mapstruct.Mapper;
@@ -19,6 +20,8 @@ public interface AuthMapper {
 
   default ResponseDTO<AuthDTO> toResponseDTO(
       String message, User user, String jwt, Long expiresIn) {
+    // The response is about the caller's own account (an anonymous request): keep their e-mail.
+    EmailDisclosure.allowForCurrentRequest();
     AuthDTO authDTO = toAuthDTO(user, jwt, expiresIn);
     return new ResponseDTO<>(message, authDTO);
   }
@@ -28,6 +31,7 @@ public interface AuthMapper {
   }
 
   default ResponseDTO<AuthDTO> toResponseDTO(String message, User user) {
+    EmailDisclosure.allowForCurrentRequest();
     AuthDTO authDTO = toAuthDTO(user, null, null);
     return new ResponseDTO<>(message, authDTO);
   }
