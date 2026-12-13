@@ -1,5 +1,6 @@
 package com.weunite.api.posts.service;
 
+import com.weunite.api.common.exception.BusinessRuleException;
 import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.storage.service.CloudinaryService;
@@ -17,6 +18,8 @@ import com.weunite.api.users.dto.UserSummaryDTO;
 import com.weunite.api.users.exception.UserNotFoundException;
 import com.weunite.api.users.repository.UserRepository;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +31,20 @@ public class PostService {
   private final UserRepository userRepository;
   private final PostRepository postRepository;
   private final PostMapper postMapper;
+  private static final Set<String> ALLOWED_IMAGE_TYPES =
+      Set.of(
+          "image/jpeg",
+          "image/png",
+          "image/gif",
+          "image/webp",
+          "image/avif",
+          "image/heic",
+          "image/heif",
+          "image/bmp");
+
+  private static final Set<String> ALLOWED_VIDEO_TYPES =
+      Set.of("video/mp4", "video/webm", "video/quicktime");
+
   private final CloudinaryService cloudinaryService;
 
   public PostService(
@@ -49,8 +66,8 @@ public class PostService {
     PostMediaType mediaType = null;
 
     if (image != null && !image.isEmpty()) {
+      mediaType = requireSupportedMedia(image);
       imageUrl = cloudinaryService.uploadPost(image, userId);
-      mediaType = getMediaType(image);
     }
 
     Post createdPost = new Post(user, post.text(), imageUrl, mediaType);
@@ -74,8 +91,8 @@ public class PostService {
     PostMediaType mediaType = existingPost.getMediaType();
 
     if (image != null && !image.isEmpty()) {
+      mediaType = requireSupportedMedia(image);
       imageUrl = cloudinaryService.uploadPost(image, userId);
-      mediaType = getMediaType(image);
     }
 
     existingPost.setText(updatedPost.text());
@@ -189,17 +206,25 @@ public class PostService {
     return value != null ? value : 0;
   }
 
-  private PostMediaType getMediaType(MultipartFile file) {
+  /**
+   * Only images and videos can be attached to a post. The content type is the one the client
+   * declared, so this is an allowlist and not proof of the file's real format; it keeps the post
+   * endpoints from hosting documents, SVG (scriptable) or other arbitrary files on Cloudinary.
+   */
+  private PostMediaType requireSupportedMedia(MultipartFile file) {
     String contentType = file.getContentType();
+    String normalized =
+        contentType == null ? "" : contentType.toLowerCase(Locale.ROOT).split(";")[0].trim();
 
-    if (contentType != null && contentType.startsWith("video/")) {
-      return PostMediaType.VIDEO;
-    }
-
-    if (contentType != null && contentType.startsWith("image/")) {
+    if (ALLOWED_IMAGE_TYPES.contains(normalized)) {
       return PostMediaType.IMAGE;
     }
 
-    return null;
+    if (ALLOWED_VIDEO_TYPES.contains(normalized)) {
+      return PostMediaType.VIDEO;
+    }
+
+    throw new BusinessRuleException(
+        "Tipo de arquivo não permitido. Envie uma imagem (JPG, PNG, GIF, WEBP) ou um vídeo (MP4, WEBM, MOV).");
   }
 }

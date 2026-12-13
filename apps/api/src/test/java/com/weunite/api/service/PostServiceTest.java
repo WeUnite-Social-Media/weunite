@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import com.weunite.api.common.exception.BusinessRuleException;
 import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.storage.service.CloudinaryService;
@@ -123,6 +124,51 @@ public class PostServiceTest {
     verify(cloudinaryService).uploadPost(image, userId);
     verify(postRepository).save(any(Post.class));
     verify(postMapper).toResponseDTO(eq("Publicação criada com sucesso!"), any(Post.class));
+  }
+
+  @Test
+  @DisplayName("Should reject post attachments that are neither an image nor a video")
+  void createPostRejectsUnsupportedAttachment() {
+    Long userId = 1L;
+    PostRequestDTO postRequest = new PostRequestDTO("Post with a document");
+    User mockUser = new User();
+    mockUser.setId(userId);
+    when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+
+    for (String type : new String[] {"application/pdf", "image/svg+xml", "text/html", null}) {
+      MultipartFile file = mock(MultipartFile.class);
+      when(file.isEmpty()).thenReturn(false);
+      when(file.getContentType()).thenReturn(type);
+
+      assertThrows(
+          BusinessRuleException.class, () -> postService.createPost(userId, postRequest, file));
+    }
+
+    verifyNoInteractions(cloudinaryService);
+    verify(postRepository, never()).save(any(Post.class));
+  }
+
+  @Test
+  @DisplayName("Should accept video attachments and keep the media type")
+  void createPostAcceptsVideoAttachment() {
+    Long userId = 1L;
+    PostRequestDTO postRequest = new PostRequestDTO("Post with a video");
+    User mockUser = new User();
+    mockUser.setId(userId);
+    MultipartFile video = mock(MultipartFile.class);
+    when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+    when(video.isEmpty()).thenReturn(false);
+    when(video.getContentType()).thenReturn("video/mp4; codecs=avc1");
+    when(cloudinaryService.uploadPost(video, userId)).thenReturn("http://video.url/clip.mp4");
+
+    postService.createPost(userId, postRequest, video);
+
+    verify(postRepository)
+        .save(
+            argThat(
+                (Post saved) ->
+                    saved.getMediaType() == PostMediaType.VIDEO
+                        && "http://video.url/clip.mp4".equals(saved.getImageUrl())));
   }
 
   @Test
