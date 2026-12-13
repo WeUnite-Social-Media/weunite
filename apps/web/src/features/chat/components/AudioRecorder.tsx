@@ -77,16 +77,20 @@ export const AudioRecorder = ({ onSendAudio }: AudioRecorderProps) => {
           className="h-9 w-[180px] sm:w-[240px]"
         />
         <button
+          type="button"
           onClick={cancelRecording}
+          aria-label="Descartar áudio"
           className="p-2 hover:bg-destructive/10 rounded-full transition-colors shrink-0"
         >
-          <Trash2 size={18} className="text-destructive" />
+          <Trash2 size={18} className="text-destructive" aria-hidden="true" />
         </button>
         <button
+          type="button"
           onClick={handleSendAudio}
+          aria-label="Enviar áudio"
           className="p-2 hover:bg-primary/10 rounded-full transition-colors shrink-0"
         >
-          <Send size={18} className="text-primary" />
+          <Send size={18} className="text-primary" aria-hidden="true" />
         </button>
       </div>
     );
@@ -100,10 +104,12 @@ export const AudioRecorder = ({ onSendAudio }: AudioRecorderProps) => {
           {formatTime(recordingTime)}
         </span>
         <button
+          type="button"
           onClick={stopRecording}
+          aria-label="Parar gravação"
           className="p-1.5 bg-destructive text-destructive-foreground rounded-full hover:bg-destructive/90 transition-colors shrink-0"
         >
-          <Square size={16} />
+          <Square size={16} aria-hidden="true" />
         </button>
       </div>
     );
@@ -111,11 +117,13 @@ export const AudioRecorder = ({ onSendAudio }: AudioRecorderProps) => {
 
   return (
     <button
+      type="button"
       onClick={startRecording}
+      aria-label="Gravar áudio"
       className="p-2 hover:bg-primary/10 rounded-full transition-colors shrink-0"
       title="Gravar áudio"
     >
-      <Mic size={20} className="text-primary" />
+      <Mic size={20} className="text-primary" aria-hidden="true" />
     </button>
   );
 };
