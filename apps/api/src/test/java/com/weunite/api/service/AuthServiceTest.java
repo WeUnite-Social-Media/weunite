@@ -112,19 +112,22 @@ class AuthServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw UserNotFoundException when user does not exist")
+  @DisplayName(
+      "Should answer an unknown username exactly like a wrong password (no user enumeration)")
   void loginWithNonExistentUser() {
     LoginRequestDTO loginRequest = new LoginRequestDTO("nonexistent", "password123");
 
     when(userService.findUserEntityByUsername("nonexistent"))
         .thenThrow(new UserNotFoundException());
 
-    UserNotFoundException exception =
-        assertThrows(UserNotFoundException.class, () -> authService.login(loginRequest));
+    UnauthorizedException exception =
+        assertThrows(UnauthorizedException.class, () -> authService.login(loginRequest));
 
-    assertNotNull(exception);
-    verify(userService).findUserEntityByUsername("nonexistent");
-    verifyNoInteractions(passwordEncoder, jwtService, authMapper);
+    // Same status/message as a wrong password for an existing user.
+    assertEquals("Usuário ou senha inválidos", exception.getMessage());
+    // A password hash is still computed, so the response time does not reveal the missing user.
+    verify(passwordEncoder).matches(eq("password123"), any());
+    verifyNoInteractions(jwtService, authMapper);
   }
 
   @Test

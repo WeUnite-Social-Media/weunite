@@ -15,11 +15,13 @@ import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.security.service.JwtService;
 import com.weunite.api.users.domain.User;
 import com.weunite.api.users.dto.CreateUserRequestDTO;
+import com.weunite.api.users.exception.UserNotFoundException;
 import com.weunite.api.users.service.UserService;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthService {
 
+  private static final String INVALID_CREDENTIALS_MESSAGE = "Usuário ou senha inválidos";
   private static final ZoneId BRAZIL_ZONE_ID = ZoneId.of("America/Sao_Paulo");
   private static final Locale BRAZIL_LOCALE = new Locale("pt", "BR");
   private static final DateTimeFormatter SUSPENSION_DATE_FORMATTER =
@@ -37,6 +40,12 @@ public class AuthService {
   private final AuthMapper authMapper;
   private final JwtService jwtService;
   private final EmailService emailService;
+
+  /**
+   * A valid hash of a random password, compared against when the username does not exist so that an
+   * unknown user costs as much time as a wrong password.
+   */
+  private volatile String unknownUserPasswordHash;
 
   public AuthService(
       UserService userService,
@@ -53,10 +62,18 @@ public class AuthService {
 
   @Transactional
   public ResponseDTO<AuthDTO> login(LoginRequestDTO requestDTO) {
-    User user = userService.findUserEntityByUsername(requestDTO.username());
+    User user;
+    try {
+      user = userService.findUserEntityByUsername(requestDTO.username());
+    } catch (UserNotFoundException exception) {
+      // Same answer and cost as a wrong password: the response must not reveal that the user
+      // does not exist.
+      passwordEncoder.matches(requestDTO.password(), unknownUserPasswordHash());
+      throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
+    }
 
     if (!passwordEncoder.matches(requestDTO.password(), user.getPassword())) {
-      throw new UnauthorizedException("Usuário ou senha inválidos");
+      throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
     }
 
     if (!user.isEmailVerified()) {
@@ -69,6 +86,15 @@ public class AuthService {
     Long expiresIn = jwtService.getDefaultTokenExpirationTime();
 
     return authMapper.toResponseDTO("Login realizado com sucesso!", user, jwtValue, expiresIn);
+  }
+
+  private String unknownUserPasswordHash() {
+    String hash = unknownUserPasswordHash;
+    if (hash == null) {
+      hash = passwordEncoder.encode(UUID.randomUUID().toString());
+      unknownUserPasswordHash = hash;
+    }
+    return hash;
   }
 
   @Transactional
