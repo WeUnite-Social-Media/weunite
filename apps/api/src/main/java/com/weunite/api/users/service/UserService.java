@@ -31,6 +31,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class UserService {
 
   private static final int TOKEN_EXPIRATION_MINUTES = 10;
+  private static final int MAX_CODE_DRAW_ATTEMPTS = 20;
 
   private final UserRepository userRepository;
   private final UserMapper userMapper;
@@ -226,7 +227,17 @@ public class UserService {
 
   public User generateAndSetToken(User user) {
     SecureRandom generator = new SecureRandom();
-    int randomNumber = 100000 + generator.nextInt(900000);
+    // reset-password finds the user by this code alone, so it must be unique among the codes in
+    // use (with a few hundred pending users, 6 digits collide often enough to matter).
+    int randomNumber = 0;
+    boolean unique = false;
+    for (int attempt = 0; attempt < MAX_CODE_DRAW_ATTEMPTS && !unique; attempt++) {
+      randomNumber = 100000 + generator.nextInt(900000);
+      unique = !userRepository.existsByVerificationToken(String.valueOf(randomNumber));
+    }
+    if (!unique) {
+      throw new IllegalStateException("Nao foi possivel gerar um codigo de verificacao unico");
+    }
 
     Instant now = Instant.now();
     Instant expirationDate = now.plusSeconds(TOKEN_EXPIRATION_MINUTES * 60);
