@@ -415,7 +415,7 @@ function startStaticServer(webRoot) {
       response.setHeader(
         "Content-Security-Policy",
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-          "img-src 'self' data: blob: https:; media-src 'self' blob: https:; " +
+          `img-src 'self' data: blob: https: ${API_URL}; media-src 'self' blob: https: ${API_URL}; ` +
           "font-src 'self' data: https:; connect-src 'self' " +
           `${API_URL} ws://127.0.0.1:${API_PORT} https: wss:; ` +
           "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https:",

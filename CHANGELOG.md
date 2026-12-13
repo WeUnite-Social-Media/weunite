@@ -12,6 +12,40 @@ elas foram feitas e como foram verificadas. O app desktop (`.exe`) leva a versã
 
 ---
 
+## 1.0.9 — 2026-12-13
+
+**Mídias em disco quando o Cloudinary não está configurado** · branch
+`fix/local-media-storage`
+
+Achado no teste manual do `.exe` 1.0.8: publicar imagem ou vídeo respondia 500
+(`Must supply api_key` no log), porque o `CLOUDINARY_URL` do `.env` é o valor de exemplo.
+O app desktop não deveria depender de uma conta externa para funcionar.
+
+- Novo `LocalMediaStorage`: grava o arquivo em `app.media.dir` (padrão `uploads/`) com
+  nome UUID e devolve a URL em `/uploads/...`. A extensão vem de uma lista fixa de tipos
+  (jpg, png, webp, gif, mp4, webm, mov, mp3, wav, ogg, m4a, pdf); qualquer outro tipo vira
+  `.bin`. HTML ou SVG enviados nunca ganham extensão servível, e as pastas são
+  higienizadas contra `../`.
+- `CloudinaryService` escolhe o destino em `app.media.storage` (`MEDIA_STORAGE`):
+  `auto` (padrão) usa o disco quando o `CLOUDINARY_URL` está vazio ou é o valor de exemplo
+  e usa o Cloudinary quando a URL é real; `local` e `cloudinary` forçam um dos dois.
+  Posts, foto de perfil e banner recebem URL absoluta (a do endereço pelo qual a API foi
+  chamada, ou `MEDIA_PUBLIC_BASE_URL`); anexos do chat recebem o caminho relativo, que é
+  como a tela do chat monta o endereço.
+- `CloudinaryConfig` e `application.properties` aceitam `CLOUDINARY_URL` ausente (antes a
+  API nem subia sem ele). `WebMvcConfig` serve `/uploads/**` a partir da mesma pasta.
+- Desktop: `compose.desktop.yml` ganha o volume `uploads_data` em `/app/uploads`
+  (os arquivos sobrevivem a recriar o container) e o `Dockerfile` cria a pasta com o
+  dono certo. A CSP do `.exe` passou a permitir imagem e vídeo vindos da API local.
+- Limitação: no modo disco não há redimensionamento nem transcodificação (o Cloudinary
+  fazia isso). O limite de 10 MB por arquivo continua.
+- Testes novos: `LocalMediaStorageTest` e `CloudinaryServiceLocalModeTest`.
+- Versão do app desktop: 1.0.9.
+- **Verificação:** a suíte completa precisa ser rodada com `.\mvnw.cmd test` (o Maven não
+  roda no ambiente do Claude).
+
+---
+
 ## 1.0.8 — 2026-12-13
 
 **Recuperação de senha não responde mais 500 para e-mail inexistente** · branch

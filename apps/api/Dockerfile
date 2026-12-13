@@ -21,7 +21,7 @@ FROM eclipse-temurin:17-jre
 RUN groupadd --system spring && useradd --system --gid spring spring
 
 WORKDIR /app
-RUN chown spring:spring /app
+RUN mkdir -p /app/uploads && chown -R spring:spring /app
 
 COPY --from=builder --chown=spring:spring /workspace/target/*-SNAPSHOT.jar app.jar
 
