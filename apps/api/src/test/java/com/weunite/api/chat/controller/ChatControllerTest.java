@@ -15,6 +15,7 @@ import com.weunite.api.chat.dto.MarkMessagesAsReadRequestDTO;
 import com.weunite.api.chat.dto.SendMessageRequestDTO;
 import com.weunite.api.chat.repository.ConversationRepository;
 import com.weunite.api.chat.service.MessageService;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.security.service.AuthenticatedUserService;
 import com.weunite.api.common.storage.service.CloudinaryService;
@@ -137,7 +138,7 @@ class ChatControllerTest {
         new SendMessageRequestDTO(11L, 99L, "hi", Message.MessageType.TEXT);
 
     assertThrows(
-        UnauthorizedException.class, () -> chatController.sendMessage(spoofed, sessionOf(5L)));
+        ForbiddenException.class, () -> chatController.sendMessage(spoofed, sessionOf(5L)));
 
     verifyNoInteractions(messageService);
     verifyNoInteractions(messagingTemplate);
@@ -173,7 +174,7 @@ class ChatControllerTest {
     MarkMessagesAsReadRequestDTO request = new MarkMessagesAsReadRequestDTO(11L, 99L);
 
     assertThrows(
-        UnauthorizedException.class, () -> chatController.markAsRead(request, sessionOf(5L)));
+        ForbiddenException.class, () -> chatController.markAsRead(request, sessionOf(5L)));
 
     verify(messageService, never()).markMessagesAsRead(any(), any());
   }

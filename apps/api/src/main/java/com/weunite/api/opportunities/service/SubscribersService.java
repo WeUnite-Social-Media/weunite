@@ -1,7 +1,7 @@
 package com.weunite.api.opportunities.service;
 
 import com.weunite.api.common.exception.BusinessRuleException;
-import com.weunite.api.common.exception.UnauthorizedException;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.security.service.EmailDisclosure;
 import com.weunite.api.notifications.domain.NotificationType;
@@ -90,7 +90,7 @@ public class SubscribersService {
     Opportunity opportunity = getActiveOpportunity(opportunityId);
 
     if (!userId.equals(opportunity.getCompany().getId())) {
-      throw new UnauthorizedException(
+      throw new ForbiddenException(
           "Voce nao possui autorizacao para visualizar os inscritos desta oportunidade.");
     }
 

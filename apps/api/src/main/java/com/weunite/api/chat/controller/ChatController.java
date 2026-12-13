@@ -6,6 +6,7 @@ import com.weunite.api.chat.dto.SendMessageRequestDTO;
 import com.weunite.api.chat.repository.ConversationRepository;
 import com.weunite.api.chat.security.StompSessionUser;
 import com.weunite.api.chat.service.MessageService;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.security.service.AuthenticatedUserService;
 import com.weunite.api.common.storage.service.CloudinaryService;
@@ -122,7 +123,7 @@ public class ChatController {
 
   private void requireSameUser(Long authenticatedUserId, Long requestedUserId) {
     if (!authenticatedUserId.equals(requestedUserId)) {
-      throw new UnauthorizedException("Acao nao permitida para outro usuario");
+      throw new ForbiddenException("Acao nao permitida para outro usuario");
     }
   }
 
@@ -177,7 +178,7 @@ public class ChatController {
       authenticatedUserService.requireMatchingUserId(jwt, senderId);
 
       if (!conversationRepository.isParticipant(conversationId, senderId)) {
-        throw new UnauthorizedException("Voce nao participa desta conversa");
+        throw new ForbiddenException("Voce nao participa desta conversa");
       }
 
       if (file.isEmpty()) {
@@ -198,7 +199,7 @@ public class ChatController {
       String fileType = contentType != null && contentType.startsWith("image/") ? "IMAGE" : "FILE";
 
       return ResponseEntity.ok(Map.of("fileUrl", fileUrl, "fileType", fileType));
-    } catch (UnauthorizedException e) {
+    } catch (ForbiddenException | UnauthorizedException e) {
       return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
     } catch (Exception e) {
       logger.warn("Falha ao enviar anexo do chat", e);

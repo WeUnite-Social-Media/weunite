@@ -10,6 +10,7 @@ import com.weunite.api.auth.exception.InvalidTokenException;
 import com.weunite.api.auth.exception.NotVerifiedEmailException;
 import com.weunite.api.auth.mapper.AuthMapper;
 import com.weunite.api.auth.service.AuthService;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.mail.service.EmailService;
 import com.weunite.api.common.response.ResponseDTO;
@@ -176,7 +177,7 @@ class AuthServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw UnauthorizedException when user is banned")
+  @DisplayName("Should throw ForbiddenException (403) when user is banned")
   void loginWithBannedUser() {
     LoginRequestDTO loginRequest = new LoginRequestDTO("testuser", "password123");
 
@@ -189,8 +190,8 @@ class AuthServiceTest {
     when(userService.findUserEntityByUsername("testuser")).thenReturn(mockUser);
     when(passwordEncoder.matches("password123", "$2a$10$encodedPassword")).thenReturn(true);
 
-    UnauthorizedException exception =
-        assertThrows(UnauthorizedException.class, () -> authService.login(loginRequest));
+    ForbiddenException exception =
+        assertThrows(ForbiddenException.class, () -> authService.login(loginRequest));
 
     assertEquals("Sua conta foi banida permanentemente da plataforma", exception.getMessage());
     verify(userService).findUserEntityByUsername("testuser");
@@ -199,7 +200,7 @@ class AuthServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw UnauthorizedException when user suspension is still active")
+  @DisplayName("Should throw ForbiddenException (403) when user suspension is still active")
   void loginWithSuspendedUser() {
     LoginRequestDTO loginRequest = new LoginRequestDTO("testuser", "password123");
 
@@ -213,8 +214,8 @@ class AuthServiceTest {
     when(userService.findUserEntityByUsername("testuser")).thenReturn(mockUser);
     when(passwordEncoder.matches("password123", "$2a$10$encodedPassword")).thenReturn(true);
 
-    UnauthorizedException exception =
-        assertThrows(UnauthorizedException.class, () -> authService.login(loginRequest));
+    ForbiddenException exception =
+        assertThrows(ForbiddenException.class, () -> authService.login(loginRequest));
 
     assertTrue(exception.getMessage().startsWith("Sua conta está suspensa até "));
     verify(userService).findUserEntityByUsername("testuser");

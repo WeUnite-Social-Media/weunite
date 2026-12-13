@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.weunite.api.common.exception.UnauthorizedException;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.storage.service.CloudinaryService;
 import com.weunite.api.notifications.domain.NotificationType;
@@ -290,7 +290,7 @@ public class CommentServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw UnauthorizedException when user is not the owner during update")
+  @DisplayName("Should throw ForbiddenException when user is not the owner during update")
   void updateCommentWithUnauthorizedUser() {
     Long userId = 1L;
     Long ownerId = 2L;
@@ -308,14 +308,13 @@ public class CommentServiceTest {
     when(commentRepository.findByIdAndDeletedFalse(commentId))
         .thenReturn(Optional.of(existingComment));
 
-    UnauthorizedException exception =
+    ForbiddenException exception =
         assertThrows(
-            UnauthorizedException.class,
+            ForbiddenException.class,
             () -> commentService.updateComment(userId, commentId, updatedCommentRequest, null));
 
     assertEquals(
-        "Voc\u00EA precisa estar logado para atualizar este coment\u00E1rio",
-        exception.getMessage());
+        "Voc\u00EA não tem permissão para atualizar este coment\u00E1rio", exception.getMessage());
     verify(commentRepository).findByIdAndDeletedFalse(commentId);
     verify(commentRepository, never()).save(any());
     verifyNoInteractions(commentMapper);
@@ -408,7 +407,7 @@ public class CommentServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw UnauthorizedException when user is not the owner during deletion")
+  @DisplayName("Should throw ForbiddenException when user is not the owner during deletion")
   void deleteCommentWithUnauthorizedUser() {
     Long userId = 1L;
     Long ownerId = 2L;
@@ -425,13 +424,12 @@ public class CommentServiceTest {
     when(commentRepository.findByIdAndDeletedFalse(commentId))
         .thenReturn(Optional.of(existingComment));
 
-    UnauthorizedException exception =
+    ForbiddenException exception =
         assertThrows(
-            UnauthorizedException.class, () -> commentService.deleteComment(userId, commentId));
+            ForbiddenException.class, () -> commentService.deleteComment(userId, commentId));
 
     assertEquals(
-        "Voc\u00EA precisa estar logado para deletar esse coment\u00E1rio!",
-        exception.getMessage());
+        "Voc\u00EA não tem permissão para deletar esse coment\u00E1rio!", exception.getMessage());
     verify(commentRepository).findByIdAndDeletedFalse(commentId);
     verify(commentRepository, never()).delete(any());
     verifyNoInteractions(commentMapper);

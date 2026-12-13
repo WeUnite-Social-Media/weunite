@@ -8,8 +8,8 @@ import com.weunite.api.chat.mapper.MessageMapper;
 import com.weunite.api.chat.repository.ConversationRepository;
 import com.weunite.api.chat.repository.MessageRepository;
 import com.weunite.api.common.exception.BusinessRuleException;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.exception.NotFoundResourceException;
-import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.notifications.domain.NotificationType;
 import com.weunite.api.notifications.service.NotificationService;
 import com.weunite.api.users.domain.User;
@@ -53,7 +53,7 @@ public class MessageService {
             .anyMatch(user -> user.getId().equals(sender.getId()));
 
     if (!isParticipant) {
-      throw new UnauthorizedException("User is not a participant of this conversation");
+      throw new ForbiddenException("User is not a participant of this conversation");
     }
 
     Message message = new Message();
@@ -98,7 +98,7 @@ public class MessageService {
         conversation.getParticipants().stream().anyMatch(user -> user.getId().equals(userId));
 
     if (!isParticipant) {
-      throw new UnauthorizedException("User is not a participant of this conversation");
+      throw new ForbiddenException("User is not a participant of this conversation");
     }
 
     List<Message> messages =
@@ -127,7 +127,7 @@ public class MessageService {
   @Transactional
   public void markMessagesAsRead(Long conversationId, Long userId) {
     if (!conversationRepository.isParticipant(conversationId, userId)) {
-      throw new UnauthorizedException("User is not a participant of this conversation");
+      throw new ForbiddenException("User is not a participant of this conversation");
     }
 
     List<Message> unreadMessages =
@@ -153,7 +153,7 @@ public class MessageService {
                 () -> new NotFoundResourceException("Message not found with id: " + messageId));
 
     if (!message.getSender().getId().equals(userId)) {
-      throw new UnauthorizedException("Você não tem permissão para apagar esta mensagem");
+      throw new ForbiddenException("Você não tem permissão para apagar esta mensagem");
     }
 
     if (!message.isDeleted()) {
@@ -176,7 +176,7 @@ public class MessageService {
                 () -> new NotFoundResourceException("Message not found with id: " + messageId));
 
     if (!message.getSender().getId().equals(userId)) {
-      throw new UnauthorizedException("Você não tem permissão para editar esta mensagem");
+      throw new ForbiddenException("Você não tem permissão para editar esta mensagem");
     }
 
     if (message.isDeleted()) {

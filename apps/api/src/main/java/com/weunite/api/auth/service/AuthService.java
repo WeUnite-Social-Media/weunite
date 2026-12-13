@@ -11,6 +11,7 @@ import com.weunite.api.auth.exception.ExpiredTokenException;
 import com.weunite.api.auth.exception.InvalidTokenException;
 import com.weunite.api.auth.exception.NotVerifiedEmailException;
 import com.weunite.api.auth.mapper.AuthMapper;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.mail.service.EmailService;
 import com.weunite.api.common.response.ResponseDTO;
@@ -228,7 +229,7 @@ public class AuthService {
 
   private void ensureUserCanLogin(User user) {
     if (user.isBanned()) {
-      throw new UnauthorizedException("Sua conta foi banida permanentemente da plataforma");
+      throw new ForbiddenException("Sua conta foi banida permanentemente da plataforma");
     }
 
     if (!user.isSuspended()) {
@@ -237,7 +238,7 @@ public class AuthService {
 
     Instant suspendedUntil = user.getSuspendedUntil();
     if (suspendedUntil != null && Instant.now().isBefore(suspendedUntil)) {
-      throw new UnauthorizedException(
+      throw new ForbiddenException(
           String.format("Sua conta está suspensa até %s", formatSuspensionDate(suspendedUntil)));
     }
 

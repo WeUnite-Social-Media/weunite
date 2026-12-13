@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.weunite.api.common.exception.UnauthorizedException;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.opportunities.domain.Opportunity;
 import com.weunite.api.opportunities.domain.OpportunityType;
@@ -207,7 +207,7 @@ class OpportunityServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw UnauthorizedException when user is not the owner during update")
+  @DisplayName("Should throw ForbiddenException when user is not the owner during update")
   void updateOpportunityWithUnauthorizedUser() {
     Long userId = 1L;
     Long ownerId = 2L;
@@ -233,7 +233,7 @@ class OpportunityServiceTest {
         .thenReturn(Optional.of(existingOpportunity));
 
     assertThrows(
-        UnauthorizedException.class,
+        ForbiddenException.class,
         () -> opportunityService.updateOpportunity(userId, opportunityId, request));
 
     verify(opportunityRepository).findByIdAndDeletedFalse(opportunityId);

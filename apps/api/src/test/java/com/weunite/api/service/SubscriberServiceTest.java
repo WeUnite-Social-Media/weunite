@@ -13,7 +13,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.weunite.api.common.exception.BusinessRuleException;
-import com.weunite.api.common.exception.UnauthorizedException;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.notifications.domain.NotificationType;
 import com.weunite.api.notifications.service.NotificationService;
 import com.weunite.api.opportunities.domain.Opportunity;
@@ -350,7 +350,7 @@ class SubscriberServiceTest {
         .thenReturn(Optional.of(opportunity));
 
     assertThrows(
-        UnauthorizedException.class,
+        ForbiddenException.class,
         () -> subscribersService.getSubscribersByOpportunity(requesterId, opportunityId));
 
     verify(subscribersRepository, never()).findReadModelsByOpportunityId(opportunityId);

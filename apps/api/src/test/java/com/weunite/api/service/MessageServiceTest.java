@@ -17,7 +17,7 @@ import com.weunite.api.chat.mapper.MessageMapper;
 import com.weunite.api.chat.repository.ConversationRepository;
 import com.weunite.api.chat.repository.MessageRepository;
 import com.weunite.api.chat.service.MessageService;
-import com.weunite.api.common.exception.UnauthorizedException;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.notifications.domain.NotificationType;
 import com.weunite.api.notifications.service.NotificationService;
 import com.weunite.api.users.domain.User;
@@ -198,9 +198,8 @@ public class MessageServiceTest {
 
     when(messageRepository.findByIdWithSender(messageId)).thenReturn(Optional.of(message));
 
-    UnauthorizedException exception =
-        assertThrows(
-            UnauthorizedException.class, () -> messageService.deleteMessage(messageId, 20L));
+    ForbiddenException exception =
+        assertThrows(ForbiddenException.class, () -> messageService.deleteMessage(messageId, 20L));
 
     assertTrue(exception.getMessage().contains("apagar esta mensagem"));
     verifyNoInteractions(messageMapper);
@@ -244,7 +243,7 @@ public class MessageServiceTest {
   void markMessagesAsReadRejectsNonParticipant() {
     when(conversationRepository.isParticipant(1L, 99L)).thenReturn(false);
 
-    assertThrows(UnauthorizedException.class, () -> messageService.markMessagesAsRead(1L, 99L));
+    assertThrows(ForbiddenException.class, () -> messageService.markMessagesAsRead(1L, 99L));
 
     verifyNoInteractions(messageRepository);
   }

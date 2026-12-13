@@ -76,10 +76,11 @@ export default function Following({
     }
 
     const pages = followingData?.pages ?? [];
-    const hasFailedPage = pages.some((page) => !page.success);
+    const failedPage = pages.find((page) => !page.success);
 
-    if (hasFailedPage) {
-      return <p>Erro ao buscar usuarios seguidos.</p>;
+    if (failedPage) {
+      // 403: private account the viewer does not follow (message from the API).
+      return <p>{failedPage.error || "Erro ao buscar usuarios seguidos."}</p>;
     }
 
     const following = pages.flatMap((page) => page.data?.data ?? []);
