@@ -13,7 +13,9 @@ import 'package:weunite_mobile/core/storage/token_storage.dart';
 /// the refused subscription is dropped, the others come back, and it does not
 /// keep reconnecting into the same ERROR.
 void main() {
-  const probation = Duration(milliseconds: 40);
+  // Real timers: long enough that a loaded CI machine does not prove a
+  // subscription by accident between two steps of a test.
+  const probation = Duration(milliseconds: 300);
 
   late _StompFactory factory;
   late List<String> logs;
