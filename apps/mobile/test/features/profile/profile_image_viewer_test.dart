@@ -28,7 +28,7 @@ void main() {
       (tester) async {
     await _pumpHeader(tester, _club);
 
-    await tester.tap(find.bySemanticsLabel('Foto de capa'));
+    await tester.tap(find.bySemanticsLabel('Capa de Clube Uniao'));
     await tester.pumpAndSettle();
 
     final viewer = find.byType(ProfileImageViewer);
