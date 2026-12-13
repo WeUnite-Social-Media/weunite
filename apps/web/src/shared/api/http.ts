@@ -1,5 +1,5 @@
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
-import axios from "axios";
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 
 const resolveApiBaseUrl = () => {
   const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
@@ -38,36 +38,49 @@ export const instance = axios.create({
   baseURL: apiBaseUrl,
 });
 
+let isHandlingUnauthorized = false;
+
+export const resetUnauthorizedHandling = () => {
+  isHandlingUnauthorized = false;
+};
+
 // Interceptor para adicionar o token JWT em todas as requisições
 instance.interceptors.request.use((config) => {
   const jwt = useAuthStore.getState().jwt;
   if (jwt) {
+    isHandlingUnauthorized = false;
     config.headers.Authorization = `Bearer ${jwt}`;
   }
   return config;
 });
 
-// Interceptor para lidar com token expirado
+// Interceptor para lidar com token expirado (401) uma única vez
 instance.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
+  async (error: AxiosError) => {
+    const originalRequest = error.config as
+      | (InternalAxiosRequestConfig & { _retry?: boolean })
+      | undefined;
 
-    // Se receber 401 (Unauthorized) e não for uma tentativa de login
     if (
       error.response?.status === 401 &&
-      !originalRequest._retry &&
-      !originalRequest.url?.includes("/auth/login")
+      !originalRequest?._retry &&
+      !originalRequest?.url?.includes("/auth/login")
     ) {
-      console.log("⚠️ Token expirado, fazendo logout...");
+      const { isAuthenticated, jwt, logout } = useAuthStore.getState();
+      const hasActiveSession = Boolean(isAuthenticated || jwt);
 
-      // Limpa o token e faz logout
-      useAuthStore.getState().logout();
+      if (hasActiveSession && !isHandlingUnauthorized) {
+        isHandlingUnauthorized = true;
+        logout();
 
-      // Redireciona para login
-      window.location.href = "/auth/login";
-
-      return Promise.reject(error);
+        if (
+          typeof window !== "undefined" &&
+          window.location.pathname !== "/auth/login"
+        ) {
+          window.location.href = "/auth/login";
+        }
+      }
     }
 
     return Promise.reject(error);

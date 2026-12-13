@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bookmark, Briefcase, Calendar, Loader2, MapPin } from "lucide-react";
-import { format } from "date-fns";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import OpportunityDetailModal from "@/features/opportunities/components/OpportunityDetailModal";
 import { useGetSavedOpportunities } from "@/features/opportunities/state/useOpportunities";
-import { compareOpportunityDeadlineAsc } from "@/features/opportunities/utils/opportunityDates";
+import {
+  compareOpportunityDeadlineAsc,
+  formatOpportunityDeadline,
+} from "@/features/opportunities/utils/opportunityDates";
 import { Button } from "@/shared/components/ui/button";
 import {
   Card,
@@ -218,8 +220,7 @@ export function SavedOpportunitiesPage() {
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-muted-foreground" />
                       <span>
-                        Até{" "}
-                        {format(new Date(opportunity.dateEnd), "dd/MM/yyyy")}
+                        Até {formatOpportunityDeadline(opportunity.dateEnd)}
                       </span>
                     </div>
                   </div>

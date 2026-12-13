@@ -24,7 +24,10 @@ import {
   useCheckIsSubscribed,
   useToggleSubscriber,
 } from "@/features/opportunities/state/useOpportunities";
-import { isOpportunityExpired } from "@/features/opportunities/utils/opportunityDates";
+import {
+  formatOpportunityDeadline,
+  isOpportunityExpired,
+} from "@/features/opportunities/utils/opportunityDates";
 import { useBreakpoints } from "@/shared/hooks/useBreakpoints";
 import { getTimeAgo } from "@/shared/hooks/useGetTimeAgo";
 import { getInitials } from "@/shared/utils/getInitials";
@@ -66,14 +69,7 @@ export function OpportunityDescription({
   const isExpired = isOpportunityExpired(opportunity.dateEnd);
   const isSubscriptionClosed = !isSubscribed && isExpired;
 
-  const opportunityDate = new Date(opportunity.dateEnd).toLocaleDateString(
-    "pt-BR",
-    {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    },
-  );
+  const opportunityDate = formatOpportunityDeadline(opportunity.dateEnd);
 
   const handleApply = () => {
     if (!user?.id || !isAthlete || toggleSubscriber.isPending) {
