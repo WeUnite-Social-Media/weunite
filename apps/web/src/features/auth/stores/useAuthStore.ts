@@ -16,6 +16,7 @@ import type {
   SignUpCompany,
   VerifyCode,
 } from "@/shared/types/auth.types";
+import { queryClient } from "@/app/queryClient";
 import { normalizeUser } from "@/shared/lib/normalizeUser";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -37,6 +38,7 @@ export const useAuthStore = create<AuthState>()(
       setUser: (user: User) => set({ user: normalizeUser(user) ?? null }),
 
       logout: () => {
+        queryClient.clear();
         set({
           user: null,
           jwt: null,
