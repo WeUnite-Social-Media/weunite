@@ -11,6 +11,7 @@ import 'package:weunite_mobile/features/auth/domain/repositories/auth_repository
 import 'package:weunite_mobile/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:weunite_mobile/features/feed/domain/repositories/feed_repository.dart';
 import 'package:weunite_mobile/features/notifications/domain/entities/app_notification.dart';
+import 'package:weunite_mobile/features/notifications/domain/entities/notification_page.dart';
 import 'package:weunite_mobile/features/notifications/domain/entities/notification_type.dart';
 import 'package:weunite_mobile/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:weunite_mobile/features/notifications/presentation/cubit/notifications_cubit.dart';
@@ -35,11 +36,32 @@ class _FakeAuthRepository extends Fake implements AuthRepository {
 class _FakeNotificationRepository implements NotificationRepository {
   _FakeNotificationRepository(this.notifications);
 
-  final List<AppNotification> notifications;
+  /// What the server holds, newest first; pages are cut from it when asked.
+  List<AppNotification> notifications;
+
+  /// Holds page > 0 answers until completed, to interleave a realtime push.
+  Completer<void>? laterPagesGate;
+  final realtime = StreamController<AppNotification>.broadcast();
   final markedAsReadIds = <int>[];
 
+  int pageSize = kNotificationPageSize;
+  final pageCalls = <int>[];
+
   @override
-  Future<List<AppNotification>> getNotifications() async => notifications;
+  Future<NotificationPage> getNotificationsPage({required int page}) async {
+    pageCalls.add(page);
+    if (page > 0) {
+      await laterPagesGate?.future;
+    }
+    final start = page * pageSize;
+    final end = (start + pageSize).clamp(0, notifications.length);
+    return NotificationPage(
+      items: start >= notifications.length
+          ? const []
+          : notifications.sublist(start, end),
+      hasNext: end < notifications.length,
+    );
+  }
 
   @override
   Future<int> getUnreadCount() async =>
@@ -57,7 +79,7 @@ class _FakeNotificationRepository implements NotificationRepository {
   Future<void> delete(int notificationId) async {}
 
   @override
-  Stream<AppNotification> watchNewNotifications() => const Stream.empty();
+  Stream<AppNotification> watchNewNotifications() => realtime.stream;
 }
 
 class _FakeFeedRepository extends Fake implements FeedRepository {
@@ -99,9 +121,15 @@ Future<({List<String> pushed, _FakeNotificationRepository repo})> _pump(
   WidgetTester tester, {
   required List<AppNotification> notifications,
   _FakeFeedRepository? feedRepository,
+  int pageSize = kNotificationPageSize,
+  Completer<void>? laterPagesGate,
+  bool settle = true,
 }) async {
   final pushed = <String>[];
-  final notificationRepo = _FakeNotificationRepository(notifications);
+  final notificationRepo = _FakeNotificationRepository(notifications)
+    ..pageSize = pageSize
+    ..laterPagesGate = laterPagesGate;
+  addTearDown(notificationRepo.realtime.close);
   final cubit = NotificationsCubit(notificationRepo);
   addTearDown(cubit.close);
 
@@ -164,12 +192,85 @@ Future<({List<String> pushed, _FakeNotificationRepository repo})> _pump(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // A spinner that keeps animating (a held page) never lets it settle.
+    await tester.pump();
+    await tester.pump();
+  }
 
   return (pushed: pushed, repo: notificationRepo);
 }
 
 void main() {
+  group('pagination', () {
+    List<AppNotification> numbered(int count, {int newest = 100}) => [
+          for (var i = 0; i < count; i++)
+            _notification(
+              id: newest - i,
+              type: NotificationType.postLike,
+              relatedEntityId: 5,
+              message: 'aviso ${newest - i}',
+            ),
+        ];
+
+    testWidgets('scrolling to the end loads the next page', (tester) async {
+      final env = await _pump(tester, notifications: numbered(25));
+
+      expect(env.repo.pageCalls, [0]);
+      expect(find.text('aviso 76'), findsNothing);
+
+      await tester.dragUntilVisible(
+        find.text('aviso 76'),
+        find.byType(ListView).last,
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+
+      expect(env.repo.pageCalls, [0, 1]);
+      expect(find.text('aviso 76'), findsOneWidget);
+      // Past the last page there is no footer and no further request.
+      expect(find.text('Carregar mais'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets(
+        'a realtime notification goes on top and the shifted next page is '
+        'not listed twice', (tester) async {
+      final gate = Completer<void>();
+      final env = await _pump(
+        tester,
+        notifications: numbered(4),
+        pageSize: 2,
+        laterPagesGate: gate,
+        settle: false,
+      );
+      // The first page is short, so the footer asks for page 1 at once; the
+      // gate holds it while a new notification arrives.
+      expect(env.repo.pageCalls, [0, 1]);
+
+      final pushed = _notification(
+        id: 101,
+        type: NotificationType.postLike,
+        relatedEntityId: 5,
+        message: 'aviso 101',
+      );
+      env.repo
+        ..notifications = [pushed, ...env.repo.notifications]
+        ..realtime.add(pushed);
+      await tester.pump();
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      for (final id in [101, 100, 99, 98]) {
+        expect(find.text('aviso $id'), findsOneWidget, reason: 'id $id');
+      }
+      final top = tester.getTopLeft(find.text('aviso 101')).dy;
+      expect(top, lessThan(tester.getTopLeft(find.text('aviso 100')).dy));
+    });
+  });
+
   testWidgets('POST_LIKE pushes /posts/:postId and marks as read',
       (tester) async {
     final env = await _pump(
