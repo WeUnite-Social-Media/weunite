@@ -27,6 +27,10 @@ class ProfilePostsCubit extends Cubit<ProfilePostsState> {
   }
 
   final FeedRepository _repository;
+
+  /// Bumped by every first-page load, so a next page that answers after a
+  /// refresh is dropped instead of appended to the fresh first page.
+  int _generation = 0;
   final PostEvents? _events;
 
   /// Author whose posts are listed; `null` means the signed-in user.
@@ -41,11 +45,13 @@ class ProfilePostsCubit extends Cubit<ProfilePostsState> {
   }
 
   Future<void> loadPosts() async {
+    final generation = ++_generation;
     final hadPosts = state.posts.isNotEmpty;
     emit(
       state.copyWith(
         isLoading: !hadPosts,
         page: 0,
+        isLoadingMore: false,
         hasMore: true,
         loadErrorMessage: () => null,
         actionErrorMessage: () => null,
@@ -53,6 +59,9 @@ class ProfilePostsCubit extends Cubit<ProfilePostsState> {
     );
     try {
       final posts = await _fetch(0);
+      if (isClosed || generation != _generation) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoading: false,
@@ -63,6 +72,9 @@ class ProfilePostsCubit extends Cubit<ProfilePostsState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed || generation != _generation) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoading: false,
@@ -80,9 +92,13 @@ class ProfilePostsCubit extends Cubit<ProfilePostsState> {
     }
 
     final nextPage = state.page + 1;
+    final generation = _generation;
     emit(state.copyWith(isLoadingMore: true, actionErrorMessage: () => null));
     try {
       final posts = await _fetch(nextPage);
+      if (isClosed || generation != _generation) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoadingMore: false,
@@ -92,6 +108,9 @@ class ProfilePostsCubit extends Cubit<ProfilePostsState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed || generation != _generation) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoadingMore: false,
