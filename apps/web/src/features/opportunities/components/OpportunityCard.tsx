@@ -9,7 +9,10 @@ import {
   useToggleSavedOpportunity,
   useToggleSubscriber,
 } from "@/features/opportunities/state/useOpportunities";
-import { isOpportunityExpired } from "@/features/opportunities/utils/opportunityDates";
+import {
+  formatOpportunityDeadline,
+  isOpportunityExpired,
+} from "@/features/opportunities/utils/opportunityDates";
 import { OpportunityDescription } from "./DescriptionOpportunity";
 import { EditOpportunity } from "./EditOpportunity";
 import {
@@ -83,14 +86,7 @@ export default function OpportunityCard({ opportunity }: OpportunityCardProps) {
   const updatedTimeAgo = opportunity.updatedAt
     ? getTimeAgo(opportunity.updatedAt)
     : null;
-  const deadlineDate = new Date(opportunity.dateEnd).toLocaleDateString(
-    "pt-BR",
-    {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    },
-  );
+  const deadlineDate = formatOpportunityDeadline(opportunity.dateEnd);
 
   const isOwner = opportunity.company?.id === user?.id;
   const isAthlete = user?.role === "athlete";
