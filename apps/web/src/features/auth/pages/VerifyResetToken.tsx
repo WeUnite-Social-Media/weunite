@@ -22,6 +22,7 @@ import {
 } from "@/shared/components/ui/input-otp";
 import { useAuthMessages } from "@/features/auth/hooks/useAuthMessages";
 import { useResendTimer } from "@/features/auth/hooks/useResendTimer";
+import { savePasswordResetSession } from "@/features/auth/lib/passwordResetSession";
 import { verifyResetTokenSchema } from "@/features/auth/schemas/recovery.schema";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -47,9 +48,11 @@ export function VerifyResetToken() {
     if (email) {
       const result = await verifyResetToken(values, email);
       if (result.success) {
-        navigate(
-          `/auth/reset-password/${encodeURIComponent(email)}/${values.verificationToken}`,
-        );
+        // E-mail and code go in the router state (and sessionStorage for a refresh), not in
+        // the URL, so they stay out of the browser history, proxy logs and the Referer.
+        const session = { email, code: values.verificationToken };
+        savePasswordResetSession(session);
+        navigate("/auth/reset-password", { state: session });
       }
     } else {
       toast.error("URL não existe");

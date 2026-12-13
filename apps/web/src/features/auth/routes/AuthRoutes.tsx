@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { PublicRoutes } from "@/app/routes/PublicRoutes";
 import { VerifyResetToken } from "@/features/auth/pages/VerifyResetToken";
 import { SendResetPassword } from "@/features/auth/pages/SendResetPassword";
@@ -17,9 +17,12 @@ export function AuthRoutes() {
           path={"verify-reset-token/:email"}
           element={<VerifyResetToken />}
         />
+        <Route path={"reset-password"} element={<ResetPassword />} />
+        {/* Old links carried only the code in the path; without the e-mail the reset cannot be
+            completed, so they restart the recovery. */}
         <Route
-          path={"reset-password/:email/:verificationToken"}
-          element={<ResetPassword />}
+          path={"reset-password/:verificationToken"}
+          element={<Navigate to={"/auth/reset-password"} replace />}
         />
       </Route>
     </Routes>
