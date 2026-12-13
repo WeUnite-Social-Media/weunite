@@ -60,7 +60,8 @@ void main() {
     repository.message = 'Senha redefinida!';
 
     await cubit.resetPassword(
-      verificationToken: '123456',
+      email: 'joao@provedor.com',
+      code: '123456',
       newPassword: 'Abcdefg1!',
     );
 
@@ -178,7 +179,8 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   Future<String?> resetPassword({
-    required String verificationToken,
+    required String email,
+    required String code,
     required String newPassword,
   }) =>
       _answer();

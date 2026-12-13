@@ -13,12 +13,18 @@ import '../widgets/password_strength_indicator.dart';
 /// confirmation, eye toggle on both, and the strength bar — all from the same
 /// rules the sign-ups use.
 ///
-/// `POST /auth/reset-password/{verificationToken}` returns no session, so this
-/// ends on the login screen, exactly as the web navigates back to `/auth`.
+/// `POST /auth/reset-password` takes the e-mail of step 1 with the code of
+/// step 2 (the code alone no longer identifies the user). It returns no
+/// session, so this ends on the login screen, as the web goes back to `/auth`.
 class ResetPasswordScreen extends StatefulWidget {
-  const ResetPasswordScreen({required this.verificationToken, super.key});
+  const ResetPasswordScreen({
+    required this.email,
+    required this.code,
+    super.key,
+  });
 
-  final String verificationToken;
+  final String email;
+  final String code;
 
   @override
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
@@ -45,7 +51,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final done = await runAuthAction(
       context,
       () => cubit.resetPassword(
-        verificationToken: widget.verificationToken,
+        email: widget.email,
+        code: widget.code,
         newPassword: _passwordController.text,
       ),
     );

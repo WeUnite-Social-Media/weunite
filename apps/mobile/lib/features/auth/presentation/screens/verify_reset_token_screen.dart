@@ -49,7 +49,10 @@ class _VerifyResetTokenScreenState extends State<VerifyResetTokenScreen> {
     if (!verified || !mounted) {
       return;
     }
-    context.push('/reset-password/${Uri.encodeComponent(code)}');
+    context.push(
+      '/reset-password/${Uri.encodeComponent(widget.email)}'
+      '/${Uri.encodeComponent(code)}',
+    );
   }
 
   @override

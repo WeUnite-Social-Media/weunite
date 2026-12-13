@@ -100,9 +100,10 @@ GoRouter buildRouter({
         ),
       ),
       GoRoute(
-        path: '/reset-password/:verificationToken',
+        path: '/reset-password/:email/:code',
         builder: (context, state) => ResetPasswordScreen(
-          verificationToken: state.pathParameters['verificationToken']!,
+          email: state.pathParameters['email']!,
+          code: state.pathParameters['code']!,
         ),
       ),
       // Declared before `/chat/:conversationId` so "new" is not parsed as an id.

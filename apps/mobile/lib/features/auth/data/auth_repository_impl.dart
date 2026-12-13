@@ -125,11 +125,13 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<String?> resetPassword({
-    required String verificationToken,
+    required String email,
+    required String code,
     required String newPassword,
   }) {
     return _remoteDataSource.resetPassword(
-      verificationToken: verificationToken,
+      email: email,
+      code: code,
       newPassword: newPassword,
     );
   }

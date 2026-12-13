@@ -126,9 +126,11 @@ void main() {
       expect(message, 'Código verificado!');
     });
 
-    test('puts the code in the path when setting the new password', () async {
+    test(
+        'sets the new password with e-mail and code in the body of '
+        'POST /auth/reset-password (no code in the path)', () async {
       final adapter = _RecordingAdapter({
-        '/api/auth/reset-password/123456': {
+        '/api/auth/reset-password': {
           'message': 'Senha redefinida!',
           'data': {},
         },
@@ -136,11 +138,16 @@ void main() {
       final dataSource = AuthRemoteDataSource(_dio(adapter));
 
       final message = await dataSource.resetPassword(
-        verificationToken: '123456',
+        email: 'joao@provedor.com',
+        code: '123456',
         newPassword: 'Abcdefg1!',
       );
 
-      expect(adapter.lastBody!['newPassword'], 'Abcdefg1!');
+      expect(adapter.lastBody, {
+        'email': 'joao@provedor.com',
+        'code': '123456',
+        'newPassword': 'Abcdefg1!',
+      });
       expect(message, 'Senha redefinida!');
     });
 

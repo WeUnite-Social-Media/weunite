@@ -35,8 +35,11 @@ abstract class AuthRepository {
     required String email,
     required String verificationToken,
   });
+  /// `POST /auth/reset-password` with the e-mail of step 1 and the code of
+  /// step 2: the code only counts for that e-mail's user.
   Future<String?> resetPassword({
-    required String verificationToken,
+    required String email,
+    required String code,
     required String newPassword,
   });
   Future<void> logout();
