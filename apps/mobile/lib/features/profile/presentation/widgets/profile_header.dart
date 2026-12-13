@@ -28,64 +28,85 @@ class ProfileHeader extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              GestureDetector(
-                onTap: profile.bannerImg == null
+              Semantics(
+                // Only a cover photo opens the viewer; the plain brand color
+                // behind it is decorative.
+                button: profile.bannerImg != null,
+                label: profile.bannerImg == null
                     ? null
-                    : () => _openImage(
-                          context,
-                          profile.bannerImg!,
-                          title: 'Foto de capa',
-                        ),
-                child: Container(
-                  height: 120,
-                  width: double.infinity,
-                  color: AppColors.primary,
-                  child: profile.bannerImg == null
+                    : 'Capa de ${profile.name}',
+                hint: profile.bannerImg == null ? null : 'Ampliar',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  onTap: profile.bannerImg == null
                       ? null
-                      : Image(
-                          image: resizedNetworkImage(
+                      : () => _openImage(
                             context,
                             profile.bannerImg!,
-                            logicalWidth: MediaQuery.sizeOf(context).width,
+                            title: 'Foto de capa',
                           ),
-                          fit: BoxFit.cover,
-                          semanticLabel: 'Foto de capa',
-                          // A broken banner falls back to the brand color.
-                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                        ),
+                  child: Container(
+                    height: 120,
+                    width: double.infinity,
+                    color: AppColors.primary,
+                    child: profile.bannerImg == null
+                        ? null
+                        : Image(
+                            image: resizedNetworkImage(
+                              context,
+                              profile.bannerImg!,
+                              logicalWidth: MediaQuery.sizeOf(context).width,
+                            ),
+                            fit: BoxFit.cover,
+                            semanticLabel: 'Foto de capa',
+                            // A broken banner falls back to the brand color.
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox.shrink(),
+                          ),
+                  ),
                 ),
               ),
               Positioned(
                 left: 20,
                 bottom: 0,
-                child: GestureDetector(
-                  onTap: profile.profileImg == null
+                child: Semantics(
+                  button: profile.profileImg != null,
+                  label: profile.profileImg == null
                       ? null
-                      : () => _openImage(
-                            context,
-                            profile.profileImg!,
-                            title: 'Foto de perfil',
-                          ),
-                  child: CircleAvatar(
-                    radius: 48,
-                    backgroundColor: AppColors.background,
-                    child: CircleAvatar(
-                      radius: _kAvatarRadius,
-                      onBackgroundImageError:
-                          profile.profileImg == null ? null : (_, __) {},
-                      backgroundImage: profile.profileImg == null
-                          ? null
-                          : resizedNetworkImage(
+                      : 'Foto de ${profile.name}',
+                  hint: profile.profileImg == null ? null : 'Ampliar',
+                  // Without a photo the initial is decorative: the name is
+                  // read right below.
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    onTap: profile.profileImg == null
+                        ? null
+                        : () => _openImage(
                               context,
                               profile.profileImg!,
-                              logicalWidth: _kAvatarRadius * 2,
+                              title: 'Foto de perfil',
                             ),
-                      child: profile.profileImg == null
-                          ? Text(
-                              _initial(profile.name),
-                              style: const TextStyle(fontSize: 28),
-                            )
-                          : null,
+                    child: CircleAvatar(
+                      radius: 48,
+                      backgroundColor: AppColors.background,
+                      child: CircleAvatar(
+                        radius: _kAvatarRadius,
+                        onBackgroundImageError:
+                            profile.profileImg == null ? null : (_, __) {},
+                        backgroundImage: profile.profileImg == null
+                            ? null
+                            : resizedNetworkImage(
+                                context,
+                                profile.profileImg!,
+                                logicalWidth: _kAvatarRadius * 2,
+                              ),
+                        child: profile.profileImg == null
+                            ? Text(
+                                _initial(profile.name),
+                                style: const TextStyle(fontSize: 28),
+                              )
+                            : null,
+                      ),
                     ),
                   ),
                 ),
@@ -161,14 +182,19 @@ class _CountLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Text(
-          label,
-          style: const TextStyle(fontWeight: FontWeight.w600),
+    // Opens the followers/following list: a link, which may be smaller
+    // than a 48dp button target.
+    return Semantics(
+      link: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
         ),
       ),
     );
