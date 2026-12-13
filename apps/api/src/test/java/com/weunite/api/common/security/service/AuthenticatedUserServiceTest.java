@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
 import com.weunite.api.common.exception.ForbiddenException;
+import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.users.domain.Role;
 import com.weunite.api.users.domain.User;
 import com.weunite.api.users.repository.UserRepository;
