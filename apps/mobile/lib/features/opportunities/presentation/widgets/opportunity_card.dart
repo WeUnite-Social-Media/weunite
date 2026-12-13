@@ -433,7 +433,9 @@ class _MetaItem extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: AppColors.mutedForeground),
         const SizedBox(width: 6),
-        Text(text, style: style),
+        // Flexible: a long location with large text wraps inside the
+        // item instead of overflowing the card.
+        Flexible(child: Text(text, style: style)),
       ],
     );
   }

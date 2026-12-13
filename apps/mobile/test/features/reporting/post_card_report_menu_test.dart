@@ -10,6 +10,8 @@ import 'package:weunite_mobile/features/feed/presentation/widgets/post_card.dart
 import 'package:weunite_mobile/features/reporting/domain/entities/report_entity_type.dart';
 import 'package:weunite_mobile/features/reporting/domain/repositories/report_repository.dart';
 
+import '../../helpers/large_text.dart';
+
 class _FakeAuthRepository implements AuthRepository {
   @override
   Future<AppUser> verifyEmail({
@@ -101,7 +103,12 @@ Post _post({required int authorId}) {
   );
 }
 
-Future<void> _pump(WidgetTester tester, {required int authorId}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  required int authorId,
+  Post? post,
+  bool scrollable = false,
+}) async {
   final authRepository = _FakeAuthRepository()..currentUser = _viewer;
   final authCubit = AuthCubit(authRepository, SessionEvents())
     ..restoreSession();
@@ -118,7 +125,13 @@ Future<void> _pump(WidgetTester tester, {required int authorId}) async {
         child: BlocProvider.value(
           value: authCubit,
           child: Scaffold(
-            body: PostCard(post: _post(authorId: authorId)),
+            body: Builder(
+              builder: (context) {
+                final card = PostCard(post: post ?? _post(authorId: authorId));
+                // In the feed the card sits in a list, so a long post scrolls.
+                return scrollable ? SingleChildScrollView(child: card) : card;
+              },
+            ),
           ),
         ),
       ),
@@ -128,6 +141,32 @@ Future<void> _pump(WidgetTester tester, {required int authorId}) async {
 }
 
 void main() {
+  for (final width in kNarrowPhoneWidths) {
+    testWidgets(
+        'a post with long names and big counts fits at ${width.toInt()}dp '
+        'with text scale $kLargeTextScale', (tester) async {
+      useLargeTextPhone(tester, width: width);
+      await _pump(
+        tester,
+        authorId: 2,
+        scrollable: true,
+        post: Post(
+          id: 10,
+          content: 'Treino de hoje no CT. ' * 12,
+          authorName: 'Maria Fernanda dos Santos Oliveira Albuquerque',
+          authorUsername: 'mariafernanda_santos_oliveira_oficial',
+          authorId: 2,
+          createdAt: DateTime.utc(2026, 9, 26),
+          likesCount: 1234567,
+          commentsCount: 98765,
+          likedByViewer: true,
+        ),
+      );
+
+      expectNoLayoutErrors(tester);
+    });
+  }
+
   testWidgets('shows the three-dot menu for a post from someone else',
       (tester) async {
     await _pump(tester, authorId: _viewer.id + 1);

@@ -15,6 +15,8 @@ import 'package:weunite_mobile/features/chat/presentation/widgets/file_message_c
 import 'package:weunite_mobile/features/chat/presentation/widgets/voice_recorder_button.dart';
 import 'package:weunite_mobile/features/chat/domain/entities/user_presence.dart';
 
+import '../../helpers/large_text.dart';
+
 class _FakeAuthRepository implements AuthRepository {
   @override
   Future<AppUser> verifyEmail({
@@ -181,8 +183,10 @@ Future<void> _pump(
   WidgetTester tester, {
   required List<ChatMessage> messages,
   UserPresence? presence,
+  double width = 360,
+  Conversation conversation = const Conversation(id: 30, peerUserId: 2),
 }) async {
-  await tester.binding.setSurfaceSize(const Size(360, 690));
+  await tester.binding.setSurfaceSize(Size(width, 690));
   addTearDown(() => tester.binding.setSurfaceSize(null));
 
   final authRepository = _FakeAuthRepository()..currentUser = _viewer;
@@ -203,9 +207,7 @@ Future<void> _pump(
         ],
         child: BlocProvider.value(
           value: authCubit,
-          child: ConversationScreen(
-            conversation: const Conversation(id: 30, peerUserId: 2),
-          ),
+          child: ConversationScreen(conversation: conversation),
         ),
       ),
     ),
@@ -214,6 +216,41 @@ Future<void> _pump(
 }
 
 void main() {
+  for (final width in kNarrowPhoneWidths) {
+    testWidgets(
+        'header, bubbles, file card and composer fit at ${width.toInt()}dp '
+        'with text scale $kLargeTextScale', (tester) async {
+      useLargeTextPhone(tester, width: width);
+      await _pump(
+        tester,
+        width: width,
+        conversation: const Conversation(
+          id: 30,
+          peerUserId: 2,
+          peerName: 'Maria Fernanda dos Santos Oliveira Albuquerque',
+          peerUsername: 'mariafernanda_santos_oliveira_oficial',
+        ),
+        presence: UserPresence(
+          userId: 2,
+          isOnline: false,
+          lastSeenAt: DateTime(2025, 3, 1, 8),
+        ),
+        messages: [
+          _message(id: 1, content: 'Bom dia! ' * 20),
+          _message(
+            id: 2,
+            content: 'https://res.cloudinary.com/x/raw/upload/v1/'
+                'curriculo_maria_fernanda_santos_oliveira_2026_final.pdf',
+            type: ChatMessageType.file,
+          ),
+          _message(id: 3, content: 'supercalifragilisticexpialidocious' * 3),
+        ],
+      );
+
+      expectNoLayoutErrors(tester);
+    });
+  }
+
   group('ConversationScreen chat extras', () {
     testWidgets('a FILE message with a document URL renders a file card',
         (tester) async {
