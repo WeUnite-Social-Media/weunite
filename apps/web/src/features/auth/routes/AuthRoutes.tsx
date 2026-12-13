@@ -18,7 +18,7 @@ export function AuthRoutes() {
           element={<VerifyResetToken />}
         />
         <Route
-          path={"reset-password/:verificationToken"}
+          path={"reset-password/:email/:verificationToken"}
           element={<ResetPassword />}
         />
       </Route>

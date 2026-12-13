@@ -47,7 +47,9 @@ export function VerifyResetToken() {
     if (email) {
       const result = await verifyResetToken(values, email);
       if (result.success) {
-        navigate(`/auth/reset-password/${values.verificationToken}`);
+        navigate(
+          `/auth/reset-password/${encodeURIComponent(email)}/${values.verificationToken}`,
+        );
       }
     } else {
       toast.error("URL não existe");

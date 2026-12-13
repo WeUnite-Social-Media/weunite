@@ -136,15 +136,19 @@ export const verifyResetTokenRequest = async (
   }
 };
 
+// POST /auth/reset-password: the code only counts for the user of this e-mail
+// (the old /auth/reset-password/{code} route found the user by the code alone).
 export const resetPasswordRequest = async (
   data: ResetPassword,
+  email: string,
   verificationToken: string,
 ) => {
   try {
-    const response = await axios.post(
-      `/auth/reset-password/${verificationToken}`,
-      data,
-    );
+    const response = await axios.post("/auth/reset-password", {
+      email,
+      code: verificationToken,
+      newPassword: data.newPassword,
+    });
     return {
       success: true,
       data: response.data,

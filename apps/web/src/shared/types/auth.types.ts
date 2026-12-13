@@ -15,6 +15,7 @@ export interface AuthState {
   verifyResetToken: (data: VerifyCode, email: string) => Promise<Result>;
   resetPassword: (
     data: ResetPassword,
+    email: string,
     verificationToken: string,
   ) => Promise<void>;
   login: (data: Login) => Promise<void>;

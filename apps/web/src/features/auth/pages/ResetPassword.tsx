@@ -40,15 +40,16 @@ export function ResetPassword() {
   const [showNewPasswordConfirmation, setShowNewPasswordConfirmation] =
     useState(false);
   const { resetPassword } = useAuthStore();
-  const { verificationToken } = useParams();
+  const { email, verificationToken } = useParams();
   const navigate = useNavigate();
   const password = form.watch("newPassword");
   const progress = usePasswordStrength(password);
 
   async function onSubmit(values: z.infer<typeof resetPasswordSchema>) {
-    if (verificationToken) {
+    if (email && verificationToken) {
       await resetPassword(
         { newPassword: values.newPassword },
+        email,
         verificationToken,
       );
       navigate("/auth");
