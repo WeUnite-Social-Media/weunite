@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/features/auth/data/auth_models.dart';
 import 'package:weunite_mobile/features/feed/data/comment_models.dart';
 import 'package:weunite_mobile/features/feed/data/feed_models.dart';
+import 'package:weunite_mobile/features/notifications/data/notification_models.dart';
 
 import '../fixtures/api_payloads.dart';
 
@@ -14,6 +15,21 @@ import '../fixtures/api_payloads.dart';
 void main() {
   group('OpenAPI contract', () {
     test('UserDTO', () => expectMatchesSchema(userJson, 'UserDTO'));
+    test(
+      'NotificationDTO',
+      () => expectMatchesSchema(notificationJson, 'NotificationDTO'),
+    );
+    test(
+      'NotificationPageDTO',
+      () => expectMatchesSchema(notificationPageJson, 'NotificationPageDTO'),
+    );
+    test('the NotificationPageDTO fixture parses into the mobile DTO', () {
+      final page = NotificationPageDto.fromJson(
+        Map<String, dynamic>.from(notificationPageJson),
+      );
+      expect(page.hasNext, isTrue);
+      expect(page.content.single.id, 1);
+    });
     test(
       'UserSummaryDTO',
       () => expectMatchesSchema(userSummaryJson, 'UserSummaryDTO'),
@@ -116,6 +132,11 @@ void main() {
         '/api/conversations/messages/search/{userId}': 'get',
         '/api/users/{userId}/status': 'get',
         '/api/messages/upload': 'post',
+        '/api/notifications/user/{userId}/page': 'get',
+        '/api/notifications/user/{userId}/unread-count': 'get',
+        '/api/notifications/{notificationId}/read': 'put',
+        '/api/notifications/user/{userId}/read-all': 'put',
+        '/api/notifications/{notificationId}': 'delete',
       };
 
       for (final entry in usedPaths.entries) {

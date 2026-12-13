@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.weunite.api.common.security.service.AuthenticatedUserService;
 import com.weunite.api.notifications.dto.NotificationDTO;
+import com.weunite.api.notifications.dto.NotificationPageDTO;
 import com.weunite.api.notifications.dto.UnreadNotificationCountDTO;
 import com.weunite.api.notifications.service.NotificationService;
 import java.util.List;
@@ -81,5 +82,21 @@ class NotificationControllerTest {
     notificationController.markAllAsRead(jwt, 11L);
 
     verify(notificationService).markAllAsRead(11L);
+  }
+
+  @Test
+  @DisplayName("Should page notifications only for the authenticated recipient")
+  void getUserNotificationsPageUsesAuthenticatedRecipient() {
+    Jwt jwt = mock(Jwt.class);
+    NotificationPageDTO expected = new NotificationPageDTO(List.of(), 0, 20, 0, 0, false);
+
+    when(authenticatedUserService.requireMatchingUserId(jwt, 11L)).thenReturn(11L);
+    when(notificationService.getUserNotificationsPage(11L, 0, 20)).thenReturn(expected);
+
+    ResponseEntity<NotificationPageDTO> result =
+        notificationController.getUserNotificationsPage(jwt, 11L, 0, 20);
+
+    assertEquals(expected, result.getBody());
+    verify(notificationService).getUserNotificationsPage(11L, 0, 20);
   }
 }

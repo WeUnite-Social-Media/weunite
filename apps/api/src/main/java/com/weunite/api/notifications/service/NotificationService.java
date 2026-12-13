@@ -4,6 +4,7 @@ import com.weunite.api.common.exception.NotFoundResourceException;
 import com.weunite.api.notifications.domain.Notification;
 import com.weunite.api.notifications.domain.NotificationType;
 import com.weunite.api.notifications.dto.NotificationDTO;
+import com.weunite.api.notifications.dto.NotificationPageDTO;
 import com.weunite.api.notifications.dto.UnreadNotificationCountDTO;
 import com.weunite.api.notifications.mapper.NotificationMapper;
 import com.weunite.api.notifications.repository.NotificationRepository;
@@ -11,6 +12,8 @@ import com.weunite.api.users.domain.User;
 import com.weunite.api.users.exception.UserNotFoundException;
 import com.weunite.api.users.repository.UserRepository;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +25,9 @@ public class NotificationService {
   private final UserRepository userRepository;
   private final NotificationMapper notificationMapper;
   private final SimpMessagingTemplate messagingTemplate;
+
+  /** Largest page a client can ask for. */
+  public static final int MAX_PAGE_SIZE = 50;
 
   public NotificationService(
       NotificationRepository notificationRepository,
@@ -71,6 +77,21 @@ public class NotificationService {
     ensureUserExists(userId);
     return notificationMapper.toDTOList(
         notificationRepository.findByUserIdOrderByCreatedAtDesc(userId));
+  }
+
+  @Transactional(readOnly = true)
+  public NotificationPageDTO getUserNotificationsPage(Long userId, int page, int size) {
+    ensureUserExists(userId);
+    Page<Notification> notifications =
+        notificationRepository.findByUserIdOrderByCreatedAtDescIdDesc(
+            userId, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE)));
+    return new NotificationPageDTO(
+        notificationMapper.toDTOList(notifications.getContent()),
+        notifications.getNumber(),
+        notifications.getSize(),
+        notifications.getTotalElements(),
+        notifications.getTotalPages(),
+        notifications.hasNext());
   }
 
   @Transactional(readOnly = true)

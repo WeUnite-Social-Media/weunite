@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import '../domain/entities/app_notification.dart';
+import '../domain/entities/notification_page.dart';
 import '../domain/entities/notification_type.dart';
 
 part 'notification_models.g.dart';
@@ -93,6 +94,35 @@ class NotificationDto {
       createdAt: createdAt,
     );
   }
+}
+
+/// `GET /notifications/user/{userId}/page` — a raw `NotificationPageDTO`
+/// (no `ResponseDTO` envelope), newest first (`createdAt` desc, `id` desc).
+@JsonSerializable()
+class NotificationPageDto {
+  const NotificationPageDto({
+    required this.content,
+    required this.page,
+    required this.size,
+    required this.totalElements,
+    required this.totalPages,
+    required this.hasNext,
+  });
+
+  factory NotificationPageDto.fromJson(Map<String, dynamic> json) =>
+      _$NotificationPageDtoFromJson(json);
+
+  final List<NotificationDto> content;
+  final int page;
+  final int size;
+  final int totalElements;
+  final int totalPages;
+  final bool hasNext;
+
+  NotificationPage toEntity() => NotificationPage(
+        items: [for (final dto in content) dto.toEntity()],
+        hasNext: hasNext,
+      );
 }
 
 /// `GET /notifications/user/{userId}/unread-count` — a raw
