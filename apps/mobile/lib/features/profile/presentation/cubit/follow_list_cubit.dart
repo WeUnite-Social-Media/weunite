@@ -9,6 +9,10 @@ import '../../domain/repositories/profile_repository.dart';
 
 part 'follow_list_state.dart';
 
+/// What the API says (403) for a private account's lists; used when the
+/// response carries no message.
+const kPrivateAccountMessage = 'Esta conta e privada.';
+
 /// Paginated followers / following of one user, loaded page by page as the
 /// list is scrolled.
 class FollowListCubit extends Cubit<FollowListState> {
@@ -28,6 +32,7 @@ class FollowListCubit extends Cubit<FollowListState> {
       state.copyWith(
         isLoading: state.users.isEmpty,
         loadErrorMessage: () => null,
+        isPrivate: false,
         actionErrorMessage: () => null,
       ),
     );
@@ -47,6 +52,18 @@ class FollowListCubit extends Cubit<FollowListState> {
         ),
       );
     } on AppException catch (error) {
+      if (error.statusCode == 403) {
+        emit(
+          FollowListState(
+            isLoading: false,
+            hasLoaded: true,
+            isPrivate: true,
+            loadErrorMessage:
+                error.message.isEmpty ? kPrivateAccountMessage : error.message,
+          ),
+        );
+        return;
+      }
       final hadUsers = state.users.isNotEmpty;
       emit(
         state.copyWith(
