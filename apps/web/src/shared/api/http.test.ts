@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from "vitest";
 import {
   AxiosError,
   AxiosHeaders,
@@ -36,14 +44,14 @@ const makeAxiosError = (status: number, url: string) => {
 };
 
 describe("HTTP response interceptor e sessao", () => {
-  let locationHrefSetter: ReturnType<typeof vi.fn>;
+  let locationHrefSetter: Mock<(value: string) => void>;
   let currentPathname: string;
   let originalWindow: unknown;
 
   beforeEach(() => {
     resetUnauthorizedHandling();
     currentPathname = "/home";
-    locationHrefSetter = vi.fn();
+    locationHrefSetter = vi.fn<(value: string) => void>();
     originalWindow = globalThis.window;
 
     Object.defineProperty(globalThis, "window", {
@@ -87,6 +95,8 @@ describe("HTTP response interceptor e sessao", () => {
       value: originalWindow,
     });
     vi.restoreAllMocks();
+    // Vitest 4: restoreAllMocks nao zera o historico de chamadas dos spies.
+    vi.clearAllMocks();
   });
 
   const runResponseRejected = (error: AxiosError) => {
