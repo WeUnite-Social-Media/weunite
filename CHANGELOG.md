@@ -12,6 +12,34 @@ elas foram feitas e como foram verificadas. O app desktop (`.exe`) leva a versã
 
 ---
 
+## 1.0.8 — 2026-12-13
+
+**Recuperação de senha não responde mais 500 para e-mail inexistente** · branch
+`fix/reset-unknown-email`
+
+Achado no teste manual do `.exe` 1.0.7 (contas de teste de atleta e clube) e confirmado
+no log da API: `Transaction silently rolled back because it has been marked as
+rollback-only`.
+
+- `POST /api/auth/send-reset-password` com e-mail sem conta respondia 500. A busca do
+  usuário (`UserService.findUserEntityByEmail`) lança `UserNotFoundException` dentro da
+  transação do `AuthService`; o `AuthService` captura a exceção, mas a transação já
+  estava marcada como rollback-only e o commit falhava. Efeito colateral: a tela
+  diferenciava e-mail existente de inexistente (um responde 200, o outro 500), o que
+  desfazia a proteção contra descobrir e-mails cadastrados.
+- Correção: `@Transactional(readOnly = true, noRollbackFor = UserNotFoundException.class)`
+  em `findUserEntityByEmail`. A resposta volta a ser o "Código enviado!" genérico, sem
+  enviar e-mail.
+- Teste de regressão `SendResetPasswordUnknownEmailTest`, de propósito **sem**
+  `@Transactional` (dentro de uma transação de teste o commit nunca acontece e o bug não
+  aparece). Os testes unitários com mock do `AuthService` não pegavam esse caso.
+- Versão do app desktop e dos nomes de arquivo nos READMEs → 1.0.8.
+
+**Não é código, mas apareceu no mesmo teste:** upload de imagem e vídeo em post
+retornava 500 (`Must supply api_key`) porque o `.env` local ainda tem o valor de exemplo
+`cloudinary://api_key:api_secret@cloud_name`. É preciso colocar a `CLOUDINARY_URL` real
+no `.env` e reabrir o app. Nada no repositório foi alterado por isso.
+
 ## 1.0.7 — 2026-12-13
 
 **Anexos de post só aceitam imagem ou vídeo** · branch `fix/post-upload-allowlist`

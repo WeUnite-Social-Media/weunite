@@ -198,7 +198,13 @@ public class UserService {
     return userRepository.findById(userId).orElseThrow(UserNotFoundException::new);
   }
 
-  @Transactional(readOnly = true)
+  /**
+   * An unknown e-mail is an expected outcome for callers such as the password reset, which catch
+   * {@link UserNotFoundException} inside their own transaction. Without {@code noRollbackFor} the
+   * exception would mark the shared transaction rollback-only and the caller would fail at commit
+   * with an {@code UnexpectedRollbackException} (HTTP 500) even after handling the exception.
+   */
+  @Transactional(readOnly = true, noRollbackFor = UserNotFoundException.class)
   public User findUserEntityByEmail(String email) {
     return userRepository.findByEmailWithRoles(email).orElseThrow(UserNotFoundException::new);
   }
