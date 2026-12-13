@@ -54,6 +54,10 @@ This module owns chat conversations, messages, and user chat presence in `com.we
   conversation topics need a participant, notification topics only their owner, status topics are
   open to signed-in users, anything else is refused. Publishing to a new topic means adding its
   rule there.
+- A refused frame gets a STOMP ERROR (then the session closes) built by
+  `common/config/StompErrorHandler`: it echoes the frame's `receipt` as `receipt-id` and reports the
+  `AccessDeniedException` message, so clients that put a receipt on each SUBSCRIBE know which
+  subscription was refused. Keep a handler registered in `WebSocketConfig`.
 
 ## Validation
 

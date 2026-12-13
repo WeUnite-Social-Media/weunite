@@ -1,6 +1,7 @@
 package com.weunite.api.chat.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.weunite.api.chat.domain.Conversation;
@@ -24,6 +25,7 @@ import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
 import org.springframework.messaging.simp.stomp.StompSession;
 import org.springframework.messaging.simp.stomp.StompSessionHandlerAdapter;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
@@ -70,11 +72,44 @@ class ChatSubscriptionSecurityIntegrationTest {
     assertEquals("ERROR", intruder.errors.poll(5, TimeUnit.SECONDS));
   }
 
+  @Test
+  @DisplayName("A refused SUBSCRIBE answers ERROR with the receipt-id the client sent")
+  void refusedSubscriptionErrorCarriesTheReceiptId() throws Exception {
+    User first = userRepository.save(new User("First", "wsrfirst", "wsrfirst@example.com", "p"));
+    User outsider =
+        userRepository.save(new User("Outsider", "wsroutsider", "wsroutsider@example.com", "p"));
+
+    Conversation conversation = new Conversation();
+    conversation.getParticipants().add(first);
+    Long conversationId = conversationRepository.saveAndFlush(conversation).getId();
+
+    // Clients can't tell which of their subscriptions an ERROR is about unless it echoes the
+    // receipt of the refused SUBSCRIBE, so they can drop that one and keep the others.
+    Received intruder =
+        subscribe(
+            jwtService.generateToken(outsider),
+            "/topic/conversation/" + conversationId,
+            "sub-conversation-" + conversationId);
+
+    StompHeaders error = intruder.errorHeaders.poll(5, TimeUnit.SECONDS);
+    assertNotNull(error);
+    assertEquals("sub-conversation-" + conversationId, error.getFirst("receipt-id"));
+    assertEquals("Inscricao nao permitida neste topico", error.getFirst("message"));
+  }
+
   private Received subscribe(String token, String topic) throws Exception {
+    return subscribe(token, topic, null);
+  }
+
+  private Received subscribe(String token, String topic, String receipt) throws Exception {
     WebSocketStompClient client =
         new WebSocketStompClient(
             new SockJsClient(List.of(new WebSocketTransport(new StandardWebSocketClient()))));
     client.setMessageConverter(new StringMessageConverter());
+    // The client only sends a SUBSCRIBE receipt header when it can time the receipt out.
+    ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+    scheduler.initialize();
+    client.setTaskScheduler(scheduler);
 
     Received received = new Received();
     StompHeaders connectHeaders = new StompHeaders();
@@ -90,6 +125,7 @@ class ChatSubscriptionSecurityIntegrationTest {
                   @Override
                   public void handleFrame(StompHeaders headers, Object payload) {
                     received.errors.offer("ERROR");
+                    received.errorHeaders.offer(headers);
                   }
 
                   @Override
@@ -99,8 +135,13 @@ class ChatSubscriptionSecurityIntegrationTest {
                 })
             .get(5, TimeUnit.SECONDS);
 
+    StompHeaders subscribeHeaders = new StompHeaders();
+    subscribeHeaders.setDestination(topic);
+    if (receipt != null) {
+      subscribeHeaders.setReceipt(receipt);
+    }
     session.subscribe(
-        topic,
+        subscribeHeaders,
         new StompFrameHandler() {
           @Override
           public Type getPayloadType(StompHeaders headers) {
@@ -119,5 +160,6 @@ class ChatSubscriptionSecurityIntegrationTest {
   private static final class Received {
     private final BlockingQueue<String> messages = new ArrayBlockingQueue<>(10);
     private final BlockingQueue<String> errors = new ArrayBlockingQueue<>(10);
+    private final BlockingQueue<StompHeaders> errorHeaders = new ArrayBlockingQueue<>(10);
   }
 }
