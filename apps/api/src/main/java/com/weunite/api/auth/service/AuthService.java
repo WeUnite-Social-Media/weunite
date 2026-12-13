@@ -6,6 +6,7 @@ import com.weunite.api.auth.dto.ResetPasswordRequestDTO;
 import com.weunite.api.auth.dto.SendResetPasswordRequestDTO;
 import com.weunite.api.auth.dto.VerifyEmailRequestDTO;
 import com.weunite.api.auth.dto.VerifyResetTokenRequestDTO;
+import com.weunite.api.auth.exception.ExpiredTokenException;
 import com.weunite.api.auth.exception.InvalidTokenException;
 import com.weunite.api.auth.exception.NotVerifiedEmailException;
 import com.weunite.api.auth.mapper.AuthMapper;
@@ -17,6 +18,8 @@ import com.weunite.api.users.domain.User;
 import com.weunite.api.users.dto.CreateUserRequestDTO;
 import com.weunite.api.users.exception.UserNotFoundException;
 import com.weunite.api.users.service.UserService;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -110,13 +113,7 @@ public class AuthService {
   public ResponseDTO<AuthDTO> verifyEmail(VerifyEmailRequestDTO requestDTO, String email) {
     User user = userService.findUserEntityByEmail(email);
 
-    if (user.getVerificationToken() == null) {
-      throw new InvalidTokenException();
-    }
-
-    if (!user.getVerificationToken().equals(requestDTO.verificationToken())) {
-      throw new InvalidTokenException();
-    }
+    requireValidToken(user, requestDTO.verificationToken());
 
     userService.verifyUserEmail(user);
 
@@ -146,9 +143,7 @@ public class AuthService {
       VerifyResetTokenRequestDTO requestDTO, String email) {
     User user = userService.findUserEntityByEmail(email);
 
-    if (!user.getVerificationToken().equals(requestDTO.verificationToken())) {
-      throw new InvalidTokenException();
-    }
+    requireValidToken(user, requestDTO.verificationToken());
 
     return authMapper.toResponseDTO("Código verificado!");
   }
@@ -157,6 +152,7 @@ public class AuthService {
   public ResponseDTO<AuthDTO> resetPassword(
       ResetPasswordRequestDTO requestDTO, String verificationToken) {
     User user = userService.findUserByVerificationToken(verificationToken);
+    requireNotExpired(user);
 
     user.setPassword(passwordEncoder.encode(requestDTO.newPassword()));
     user.setVerificationToken(null);
@@ -164,6 +160,31 @@ public class AuthService {
 
     emailService.sendPasswordResetSuccessEmail(user.getEmail());
     return authMapper.toResponseDTO("Senha redefinida!");
+  }
+
+  /**
+   * The pending code must exist, match (compared in constant time) and still be inside its validity
+   * window.
+   */
+  private void requireValidToken(User user, String providedToken) {
+    String storedToken = user.getVerificationToken();
+    if (storedToken == null
+        || providedToken == null
+        || !MessageDigest.isEqual(
+            storedToken.getBytes(StandardCharsets.UTF_8),
+            providedToken.getBytes(StandardCharsets.UTF_8))) {
+      throw new InvalidTokenException();
+    }
+
+    requireNotExpired(user);
+  }
+
+  /** A code without an expiry is treated as expired: it could never have been issued by us. */
+  private void requireNotExpired(User user) {
+    Instant expires = user.getVerificationTokenExpires();
+    if (expires == null || !expires.isAfter(Instant.now())) {
+      throw new ExpiredTokenException();
+    }
   }
 
   private void ensureUserCanLogin(User user) {
