@@ -106,13 +106,17 @@ class ProfilePostsCubit extends Cubit<ProfilePostsState> {
       return;
     }
 
-    final previousPosts = state.posts;
+    final liked = state.posts
+        .where((post) => post.id == postId)
+        .firstOrNull
+        ?.likedByViewer;
+    if (liked == null) {
+      return;
+    }
+
     emit(
       state.copyWith(
-        posts: [
-          for (final post in previousPosts)
-            if (post.id == postId) _withToggledLike(post) else post,
-        ],
+        posts: _withLike(state.posts, postId, liked: !liked),
         pendingLikes: {...state.pendingLikes, postId},
         actionErrorMessage: () => null,
       ),
@@ -124,9 +128,12 @@ class ProfilePostsCubit extends Cubit<ProfilePostsState> {
         state.copyWith(pendingLikes: {...state.pendingLikes}..remove(postId)),
       );
     } on AppException catch (error) {
+      // Undo only this like, on the list as it is now: other likes, pages
+      // and comment counts may have changed while the request was in
+      // flight, and must stay.
       emit(
         state.copyWith(
-          posts: previousPosts,
+          posts: _withLike(state.posts, postId, liked: liked),
           pendingLikes: {...state.pendingLikes}..remove(postId),
           actionErrorMessage: () => error.message,
         ),
@@ -142,13 +149,22 @@ class ProfilePostsCubit extends Cubit<ProfilePostsState> {
     emit(state.copyWith(actionErrorMessage: () => null));
   }
 
-  Post _withToggledLike(Post post) {
-    final liked = !post.likedByViewer;
-    final likes = liked ? post.likesCount + 1 : post.likesCount - 1;
-    return post.copyWith(
-      likedByViewer: liked,
-      likesCount: likes < 0 ? 0 : likes,
-    );
+  /// Sets the viewer's like on [postId], moving the counter by one. A post
+  /// already in that state (e.g. updated by another screen meanwhile) is
+  /// left alone.
+  List<Post> _withLike(List<Post> posts, int postId, {required bool liked}) {
+    return [
+      for (final post in posts)
+        if (post.id != postId || post.likedByViewer == liked)
+          post
+        else
+          post.copyWith(
+            likedByViewer: liked,
+            likesCount: liked
+                ? post.likesCount + 1
+                : (post.likesCount > 0 ? post.likesCount - 1 : 0),
+          ),
+    ];
   }
 
   void _onPostEvent(PostEvent event) {
