@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.weunite.api.common.exception.UnauthorizedException;
+import com.weunite.api.common.time.BusinessDate;
 import com.weunite.api.notifications.domain.NotificationType;
 import com.weunite.api.notifications.service.NotificationService;
 import com.weunite.api.opportunities.domain.Opportunity;
@@ -30,8 +31,10 @@ import com.weunite.api.users.domain.Company;
 import com.weunite.api.users.dto.UserDTO;
 import com.weunite.api.users.exception.UserNotFoundException;
 import com.weunite.api.users.repository.AthleteRepository;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -172,7 +175,7 @@ class SubscriberServiceTest {
 
     Opportunity opportunity = new Opportunity();
     opportunity.setId(opportunityId);
-    opportunity.setDateEnd(LocalDate.now().minusDays(1));
+    opportunity.setDateEnd(BusinessDate.today().minusDays(1));
 
     when(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete));
     when(opportunityRepository.findByIdAndDeletedFalse(opportunityId))
@@ -186,6 +189,41 @@ class SubscriberServiceTest {
 
     verify(subscribersRepository, never()).save(any(Subscriber.class));
     verifyNoInteractions(notificationService);
+  }
+
+  @Test
+  @DisplayName("Should accept subscriptions on the last day late in the evening in Sao Paulo")
+  void toggleSubscriberAcceptsLastDayInSaoPaulo() {
+    // 22:30 on 12/12 in Sao Paulo; UTC is already 13/12.
+    BusinessDate.useClockForTesting(
+        Clock.fixed(Instant.parse("2026-12-13T01:30:00Z"), ZoneOffset.UTC));
+    try {
+      Long athleteId = 1L;
+      Long opportunityId = 1L;
+
+      Athlete athlete = new Athlete();
+      athlete.setId(athleteId);
+
+      Company company = new Company();
+      company.setId(10L);
+
+      Opportunity opportunity = new Opportunity();
+      opportunity.setId(opportunityId);
+      opportunity.setDateEnd(LocalDate.of(2026, 12, 12));
+      opportunity.setCompany(company);
+
+      when(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete));
+      when(opportunityRepository.findByIdAndDeletedFalse(opportunityId))
+          .thenReturn(Optional.of(opportunity));
+      when(subscribersRepository.findByAthleteAndOpportunity(athlete, opportunity))
+          .thenReturn(Optional.empty());
+
+      subscribersService.toggleSubscriber(athleteId, opportunityId);
+
+      verify(subscribersRepository).save(any(Subscriber.class));
+    } finally {
+      BusinessDate.useClockForTesting(null);
+    }
   }
 
   @Test
