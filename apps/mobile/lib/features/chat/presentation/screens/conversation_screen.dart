@@ -141,59 +141,74 @@ class _PeerHeader extends StatelessWidget {
     final name = conversation.peerName ?? 'Conversa';
     final avatar = conversation.peerAvatar;
     final peerUserId = conversation.peerUserId;
-    return InkWell(
-      borderRadius: BorderRadius.circular(24),
-      onTap: peerUserId == null
-          ? null
-          : () => context.push('/profile/$peerUserId'),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _PeerPresence(
-            builder: (presence) => OnlineAvatarBadge(
-              isOnline: presence?.isOnline ?? false,
-              size: 11,
-              child: CircleAvatar(
-                radius: 18,
-                backgroundImage: avatar == null
-                    ? null
-                    : resizedNetworkImage(context, avatar, logicalWidth: 36),
-                child: avatar == null ? Text(_initialOf(name)) : null,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Flexible(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, overflow: TextOverflow.ellipsis),
-                _PeerPresence(
-                  builder: (presence) {
-                    final label = presenceLabel(presence);
-                    if (label.isEmpty) {
-                      return const SizedBox.shrink();
-                    }
-                    final online = presence?.isOnline ?? false;
-                    return Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: online
-                                ? AppColors.accentGreenStrong
-                                : AppColors.mutedForeground,
-                            fontWeight:
-                                online ? FontWeight.w600 : FontWeight.w400,
+    return Semantics(
+      hint: peerUserId == null ? null : 'Abrir perfil',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: peerUserId == null
+            ? null
+            : () => context.push('/profile/$peerUserId'),
+        // 48dp tall target; the AppBar already centers the 44dp content, so
+        // it sits where it was.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _PeerPresence(
+                builder: (presence) => OnlineAvatarBadge(
+                  isOnline: presence?.isOnline ?? false,
+                  size: 11,
+                  child: CircleAvatar(
+                    radius: 18,
+                    backgroundImage: avatar == null
+                        ? null
+                        : resizedNetworkImage(
+                            context,
+                            avatar,
+                            logicalWidth: 36,
                           ),
-                    );
-                  },
+                    child: avatar == null ? Text(_initialOf(name)) : null,
+                  ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, overflow: TextOverflow.ellipsis),
+                    _PeerPresence(
+                      builder: (presence) {
+                        final label = presenceLabel(presence);
+                        if (label.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        final online = presence?.isOnline ?? false;
+                        return Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelSmall
+                              ?.copyWith(
+                                color: online
+                                    ? AppColors.accentGreenStrong
+                                    : AppColors.mutedForeground,
+                                fontWeight:
+                                    online ? FontWeight.w600 : FontWeight.w400,
+                              ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
