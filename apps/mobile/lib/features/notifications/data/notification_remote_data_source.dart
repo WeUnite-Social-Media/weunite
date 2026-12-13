@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json_body.dart';
+import '../domain/entities/notification_page.dart';
 import 'notification_models.dart';
 
 class NotificationRemoteDataSource {
@@ -9,12 +10,20 @@ class NotificationRemoteDataSource {
 
   final Dio _dio;
 
-  /// `GET /notifications/user/{userId}` — a raw array, no envelope, already
-  /// ordered by `createdAt` desc.
-  Future<List<NotificationDto>> getNotifications(int userId) async {
+  /// `GET /notifications/user/{userId}/page?page=&size=` — a raw
+  /// `NotificationPageDTO`, no envelope. [page] is 0-based; the API caps
+  /// [size] at 50.
+  Future<NotificationPageDto> getNotificationsPage(
+    int userId, {
+    required int page,
+    int size = kNotificationPageSize,
+  }) async {
     try {
-      final response = await _dio.get<Object?>('/notifications/user/$userId');
-      return decodeJsonList(response.data, NotificationDto.fromJson);
+      final response = await _dio.get<Object?>(
+        '/notifications/user/$userId/page',
+        queryParameters: {'page': page, 'size': size},
+      );
+      return NotificationPageDto.fromJson(asJsonObject(response.data));
     } catch (error, stackTrace) {
       throw mapDioError(error, stackTrace);
     }

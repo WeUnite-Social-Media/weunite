@@ -129,6 +129,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Widget _buildList(BuildContext context, NotificationsState state) {
     final visible = state.visibleNotifications;
+    final footer = state.hasMore
+        ? _LoadMoreFooter(
+            // A new key per page: once a page lands, the next footer that
+            // comes into view asks for the following one.
+            key: ValueKey('load-more-${state.nextPage}'),
+            isLoading: state.isLoadingMore,
+            onLoadMore: () => context.read<NotificationsCubit>().loadMore(),
+          )
+        : null;
+    if (visible.isEmpty && footer != null) {
+      // Older pages may still hold matches for the filter/search.
+      return ListView(children: [footer]);
+    }
     if (visible.isEmpty) {
       return _EmptyView(
         message: state.notifications.isEmpty
@@ -155,6 +168,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               onDelete: (notification) =>
                   context.read<NotificationsCubit>().delete(notification.id),
             ),
+        if (footer != null) footer,
       ],
     );
   }
@@ -310,6 +324,52 @@ class _EmptyView extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Last item of the list while the API has older pages. The list builds it
+/// lazily, only when it is about to scroll into view, so building it is the
+/// "reached the end" signal: it asks for the next page right away (this also
+/// covers a first page too short to scroll). If that fails (snackbar), the
+/// button retries.
+class _LoadMoreFooter extends StatefulWidget {
+  const _LoadMoreFooter({
+    required this.isLoading,
+    required this.onLoadMore,
+    super.key,
+  });
+
+  final bool isLoading;
+  final VoidCallback onLoadMore;
+
+  @override
+  State<_LoadMoreFooter> createState() => _LoadMoreFooterState();
+}
+
+class _LoadMoreFooterState extends State<_LoadMoreFooter> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !widget.isLoading) {
+        widget.onLoadMore();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Center(
+        child: widget.isLoading
+            ? const CircularProgressIndicator()
+            : TextButton(
+                onPressed: widget.onLoadMore,
+                child: const Text('Carregar mais'),
+              ),
       ),
     );
   }
