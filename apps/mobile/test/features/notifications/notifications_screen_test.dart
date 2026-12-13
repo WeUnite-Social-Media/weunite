@@ -17,6 +17,8 @@ import 'package:weunite_mobile/features/notifications/domain/repositories/notifi
 import 'package:weunite_mobile/features/notifications/presentation/cubit/notifications_cubit.dart';
 import 'package:weunite_mobile/features/notifications/presentation/screens/notifications_screen.dart';
 
+import '../../helpers/large_text.dart';
+
 const _viewer = AppUser(
   id: 1,
   name: 'Alice',
@@ -102,18 +104,20 @@ AppNotification _notification({
   int actorId = 20,
   String message = 'Nova interacao',
   bool isRead = false,
+  String actorName = 'Bob',
+  DateTime? createdAt,
 }) {
   return AppNotification(
     id: id,
     userId: _viewer.id,
     type: type,
     actorId: actorId,
-    actorName: 'Bob',
+    actorName: actorName,
     actorUsername: 'bob',
     message: message,
     relatedEntityId: relatedEntityId,
     isRead: isRead,
-    createdAt: DateTime.now(),
+    createdAt: createdAt ?? DateTime.now(),
   );
 }
 
@@ -270,6 +274,38 @@ void main() {
       expect(top, lessThan(tester.getTopLeft(find.text('aviso 100')).dy));
     });
   });
+  for (final width in kNarrowPhoneWidths) {
+    testWidgets(
+        'filters, groups and long notifications fit at ${width.toInt()}dp '
+        'with text scale $kLargeTextScale', (tester) async {
+      useLargeTextPhone(tester, width: width);
+      const name = 'Maria Fernanda dos Santos Oliveira Albuquerque';
+      final types = [
+        NotificationType.postLike,
+        NotificationType.newFollower,
+        NotificationType.newMessage,
+        NotificationType.opportunitySubscription,
+      ];
+      await _pump(
+        tester,
+        notifications: [
+          for (var i = 0; i < types.length; i++)
+            _notification(
+              id: i + 1,
+              type: types[i],
+              relatedEntityId: 5,
+              actorName: name,
+              message: '$name se inscreveu na sua oportunidade Seletiva '
+                  'Feminina Sub-17 do Santos FC',
+              isRead: i.isEven,
+              createdAt: DateTime.now().subtract(Duration(days: i * 4)),
+            ),
+        ],
+      );
+
+      expectNoLayoutErrors(tester);
+    });
+  }
 
   testWidgets('POST_LIKE pushes /posts/:postId and marks as read',
       (tester) async {

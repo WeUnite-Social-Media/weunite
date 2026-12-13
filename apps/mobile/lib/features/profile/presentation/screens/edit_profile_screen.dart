@@ -373,14 +373,17 @@ class _BannerPicker extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
+        // Wrap: with large text both buttons don't fit on a narrow phone,
+        // so "Remover capa" drops to the next line.
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
           children: [
             OutlinedButton.icon(
               onPressed: onPick,
               icon: const Icon(Icons.image_outlined),
               label: const Text('Trocar capa'),
             ),
-            const SizedBox(width: 8),
             if (picked != null || showCurrent)
               TextButton.icon(
                 onPressed: onRemove,
@@ -422,10 +425,12 @@ class _AvatarPicker extends StatelessWidget {
               : null,
         ),
         const SizedBox(width: 16),
-        OutlinedButton.icon(
-          onPressed: onPick,
-          icon: const Icon(Icons.photo_camera_outlined),
-          label: const Text('Trocar foto'),
+        Flexible(
+          child: OutlinedButton.icon(
+            onPressed: onPick,
+            icon: const Icon(Icons.photo_camera_outlined),
+            label: const Text('Trocar foto'),
+          ),
         ),
       ],
     );
