@@ -21,6 +21,8 @@ import 'package:weunite_mobile/features/feed/presentation/cubit/post_detail_cubi
 import 'package:weunite_mobile/features/feed/presentation/navigation/open_post_detail.dart';
 import 'package:weunite_mobile/features/feed/presentation/screens/post_detail_screen.dart';
 
+import '../../helpers/large_text.dart';
+
 final _date = DateTime.utc(2026, 9, 26);
 
 final _post = Post(
@@ -309,6 +311,35 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+    }
+
+    for (final width in kNarrowPhoneWidths) {
+      testWidgets(
+          'post, long comments and composer fit at ${width.toInt()}dp with '
+          'text scale $kLargeTextScale', (tester) async {
+        useLargeTextPhone(tester, width: width);
+        const name = 'Maria Fernanda dos Santos Oliveira Albuquerque';
+        const username = 'mariafernanda_santos_oliveira_oficial';
+        repository
+          ..post = _post.copyWith(likesCount: 1234567, commentsCount: 98765)
+          ..comments = [
+            for (var i = 1; i <= 3; i++)
+              Comment(
+                id: i,
+                content: 'Que golaco! Merecia o premio da rodada. ' * 4,
+                authorName: name,
+                authorUsername: username,
+                authorId: 10 + i,
+                createdAt: DateTime.utc(2026, 9, 27),
+                likesCount: 123456,
+                likedByViewer: i.isOdd,
+              ),
+          ];
+        await pump(tester, highlight: 2);
+
+        expect(find.textContaining('Que golaco'), findsWidgets);
+        expectNoLayoutErrors(tester);
+      });
     }
 
     testWidgets('shows the post, its comments and the composer',
