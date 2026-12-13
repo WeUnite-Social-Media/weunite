@@ -4,6 +4,7 @@ import com.weunite.api.common.exception.BusinessRuleException;
 import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.security.service.EmailDisclosure;
+import com.weunite.api.common.time.BusinessDate;
 import com.weunite.api.notifications.domain.NotificationType;
 import com.weunite.api.notifications.service.NotificationService;
 import com.weunite.api.opportunities.domain.Opportunity;
@@ -19,7 +20,6 @@ import com.weunite.api.users.domain.Athlete;
 import com.weunite.api.users.domain.ProfileMode;
 import com.weunite.api.users.exception.UserNotFoundException;
 import com.weunite.api.users.repository.AthleteRepository;
-import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -135,7 +135,8 @@ public class SubscribersService {
   }
 
   private void ensureOpportunityAcceptsSubscriptions(Opportunity opportunity) {
-    if (opportunity.getDateEnd() != null && opportunity.getDateEnd().isBefore(LocalDate.now())) {
+    if (opportunity.getDateEnd() != null
+        && opportunity.getDateEnd().isBefore(BusinessDate.today())) {
       throw new OpportunityExpiredException();
     }
   }
