@@ -209,20 +209,21 @@ class _VideoPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).disabledColor;
+    const color = AppColors.mutedForeground;
     return Container(
       height: 120,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        color: AppColors.muted,
+        border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.videocam_outlined, size: 32, color: color),
+          const Icon(Icons.videocam_outlined, size: 32, color: color),
           const SizedBox(height: 8),
-          Text(
+          const Text(
             'Vídeo — assista no app web',
             style: TextStyle(color: color),
           ),

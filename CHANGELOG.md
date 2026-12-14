@@ -12,6 +12,19 @@ elas foram feitas e como foram verificadas. O app desktop (`.exe`) leva a versã
 
 ---
 
+## 1.0.14 — 2026-12-13
+
+**Mobile: contraste do aviso de vídeo** · branch `fix/mobile-video-placeholder`
+
+Visto no emulador depois do 1.0.12: o aviso "Vídeo — assista no app web" saía quase
+invisível (cinza claro sobre fundo claro). Agora usa `AppColors.mutedForeground` no texto e
+no ícone, `AppColors.muted` no fundo e uma borda `AppColors.border`.
+- Sem mudança no desktop, na API ou na web; a versão do `.exe` segue 1.0.9.
+- Verificação: não compilado aqui; conferir no emulador depois de
+  `flutter build apk --debug`.
+
+---
+
 ## 1.0.13 — 2026-12-13
 
 **Mobile: testes que não compilavam e um teste preso a uma data** · branch `fix/mobile-tests`
