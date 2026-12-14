@@ -3,6 +3,7 @@ package com.weunite.api.auth.service;
 import com.weunite.api.auth.dto.AuthDTO;
 import com.weunite.api.auth.dto.LoginRequestDTO;
 import com.weunite.api.auth.dto.ResetPasswordRequestDTO;
+import com.weunite.api.auth.dto.ResetPasswordWithCodeRequestDTO;
 import com.weunite.api.auth.dto.SendResetPasswordRequestDTO;
 import com.weunite.api.auth.dto.VerifyEmailRequestDTO;
 import com.weunite.api.auth.dto.VerifyResetTokenRequestDTO;
@@ -150,6 +151,29 @@ public class AuthService {
     return authMapper.toResponseDTO("Código verificado!");
   }
 
+  /**
+   * Resets the password of the user of [requestDTO.email()] when the code matches that user's
+   * pending code (constant-time compare), is still valid and has not been used. An unknown e-mail
+   * is indistinguishable from a wrong code.
+   */
+  @Transactional
+  public ResponseDTO<AuthDTO> resetPasswordWithEmail(ResetPasswordWithCodeRequestDTO requestDTO) {
+    User user = findUserByEmailHidingAbsence(requestDTO.email());
+    requireValidToken(user, requestDTO.code());
+
+    user.setPassword(passwordEncoder.encode(requestDTO.newPassword()));
+    user.setVerificationToken(null);
+    user.setVerificationTokenExpires(null);
+
+    emailService.sendPasswordResetSuccessEmail(user.getEmail());
+    return authMapper.toResponseDTO("Senha redefinida!");
+  }
+
+  /**
+   * @deprecated finds the user by the code alone; use {@link #resetPasswordWithEmail}. Kept until
+   *     web and mobile migrate.
+   */
+  @Deprecated
   @Transactional
   public ResponseDTO<AuthDTO> resetPassword(
       ResetPasswordRequestDTO requestDTO, String verificationToken) {

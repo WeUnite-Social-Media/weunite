@@ -12,7 +12,7 @@ import {
 } from "@/shared/components/ui/drawer";
 import { Input } from "@/shared/components/ui/input";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { useTheme } from "@/shared/providers/ThemeProvider";
+import { useTheme } from "@/shared/providers/theme-context";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { useSearchUsers } from "@/features/profile/hooks/useSearchUsers";
@@ -97,8 +97,8 @@ export function HeaderMobile() {
                 {searchQuery.length > 0 &&
                   !isLoading &&
                   users &&
-                  users.filter((user) => user.id !== String(currentUserId)).length ===
-                    0 && (
+                  users.filter((user) => user.id !== String(currentUserId))
+                    .length === 0 && (
                     <p className="mt-8 text-center text-sm text-muted-foreground">
                       Nenhum usuário encontrado
                     </p>
@@ -107,8 +107,8 @@ export function HeaderMobile() {
                 {searchQuery.length > 0 &&
                   !isLoading &&
                   users &&
-                  users.filter((user) => user.id !== String(currentUserId)).length >
-                    0 && (
+                  users.filter((user) => user.id !== String(currentUserId))
+                    .length > 0 && (
                     <div className="space-y-2">
                       {users
                         .filter((user) => user.id !== String(currentUserId))
@@ -132,7 +132,9 @@ export function HeaderMobile() {
                                 </AvatarFallback>
                               </Avatar>
                               <div className="flex-1">
-                                <p className="text-sm font-medium">{userName}</p>
+                                <p className="text-sm font-medium">
+                                  {userName}
+                                </p>
                                 <p className="text-xs text-muted-foreground">
                                   @{user.username}
                                 </p>

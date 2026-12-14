@@ -116,6 +116,7 @@ export const OpportunitiesSidebar: React.FC = () => {
             {randomizedOpportunities.length}
           </span>
           <button
+            type="button"
             onClick={handleClose}
             className="bg-transparent text-sm font-medium text-third hover:cursor-pointer hover:bg-transparent"
           >
@@ -153,6 +154,7 @@ export const OpportunitiesSidebar: React.FC = () => {
         {!showAll && randomOpportunities.length > 1 && (
           <div className="flex justify-end">
             <button
+              type="button"
               onClick={handleShowMore}
               className="rounded bg-transparent px-2 py-1 text-sm font-medium text-third duration-200 hover:cursor-pointer hover:bg-hover-button"
             >
@@ -163,6 +165,7 @@ export const OpportunitiesSidebar: React.FC = () => {
 
         {showAll && (hasMoreOpportunities || hasNextPage) && (
           <button
+            type="button"
             onClick={handleShowMore}
             disabled={isFetchingNextPage}
             className="w-full rounded border border-third/20 bg-transparent px-4 py-2 text-sm font-medium text-third duration-200 hover:cursor-pointer hover:bg-hover-button"

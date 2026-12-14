@@ -10,6 +10,9 @@ public interface FeedPostSummaryProjection {
 
   String getImageUrl();
 
+  /** `post.media_type` as stored (IMAGE, VIDEO), or null for text-only posts. */
+  String getMediaType();
+
   Instant getCreatedAt();
 
   Instant getUpdatedAt();

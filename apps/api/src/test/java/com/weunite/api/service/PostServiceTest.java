@@ -463,6 +463,7 @@ public class PostServiceTest {
                         post.getId(),
                         "Original post",
                         null,
+                        null,
                         post.getCreatedAt(),
                         null,
                         author.getId(),
@@ -480,6 +481,7 @@ public class PostServiceTest {
                     feedSummary(
                         post.getId(),
                         "Original post",
+                        null,
                         null,
                         post.getCreatedAt(),
                         null,
@@ -511,10 +513,53 @@ public class PostServiceTest {
     verifyNoInteractions(postMapper);
   }
 
+  @Test
+  @DisplayName("Should map the stored media type of feed summaries, ignoring unknown values")
+  void getPostsMapsMediaType() {
+    when(postRepository.findFeedSummaries(eq(7L), any()))
+        .thenReturn(
+            new PageImpl<>(
+                List.of(
+                    mediaSummary(1L, "https://cdn.example.com/clip", "VIDEO"),
+                    mediaSummary(2L, "https://cdn.example.com/photo.jpg", "IMAGE"),
+                    mediaSummary(3L, null, null),
+                    mediaSummary(4L, "https://cdn.example.com/legacy", "GIF"))));
+
+    List<FeedPostSummaryDTO> result = postService.getPosts(7L, 0, 10);
+
+    assertEquals(PostMediaType.VIDEO, result.get(0).mediaType());
+    assertEquals(PostMediaType.IMAGE, result.get(1).mediaType());
+    assertNull(result.get(2).mediaType());
+    assertNull(result.get(3).mediaType());
+  }
+
+  private FeedPostSummaryProjection mediaSummary(Long postId, String imageUrl, String mediaType) {
+    return feedSummary(
+        postId,
+        "Post " + postId,
+        imageUrl,
+        mediaType,
+        Instant.parse("2026-03-24T10:00:00Z"),
+        null,
+        1L,
+        "Author",
+        "author",
+        null,
+        0L,
+        0L,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null);
+  }
+
   private FeedPostSummaryProjection feedSummary(
       Long postId,
       String text,
       String imageUrl,
+      String mediaType,
       Instant createdAt,
       Instant updatedAt,
       Long userId,
@@ -543,6 +588,11 @@ public class PostServiceTest {
       @Override
       public String getImageUrl() {
         return imageUrl;
+      }
+
+      @Override
+      public String getMediaType() {
+        return mediaType;
       }
 
       @Override

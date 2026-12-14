@@ -589,4 +589,15 @@ public class CommentServiceTest {
     verify(userRepository).existsById(userId);
     verifyNoInteractions(commentRepository, commentMapper);
   }
+
+  @Test
+  @DisplayName("Should not return a soft-deleted comment from the public detail endpoint")
+  void getCommentByIdHidesDeletedComment() {
+    Long commentId = 77L;
+    when(commentRepository.findByIdAndDeletedFalse(commentId)).thenReturn(Optional.empty());
+
+    assertThrows(CommentNotFoundException.class, () -> commentService.getCommentById(commentId));
+
+    verifyNoInteractions(commentMapper);
+  }
 }

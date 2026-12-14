@@ -16,10 +16,18 @@ import type {
   SignUpCompany,
   VerifyCode,
 } from "@/shared/types/auth.types";
+import { queryClient } from "@/app/queryClient";
+import { isJwtExpired } from "@/features/auth/lib/jwt";
 import { normalizeUser } from "@/shared/lib/normalizeUser";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { User } from "@/shared/types/user.types";
+
+export const clearExpiredSessionOnRehydrate = (state?: AuthState) => {
+  if (state?.isAuthenticated && isJwtExpired(state.jwt)) {
+    state.logout();
+  }
+};
 
 export const useAuthStore = create<AuthState>()(
   persist(
@@ -37,6 +45,7 @@ export const useAuthStore = create<AuthState>()(
       setUser: (user: User) => set({ user: normalizeUser(user) ?? null }),
 
       logout: () => {
+        queryClient.clear();
         set({
           user: null,
           jwt: null,
@@ -125,6 +134,7 @@ export const useAuthStore = create<AuthState>()(
 
       resetPassword: async (
         request: ResetPassword,
+        email: string,
         verificationToken: string,
       ) => {
         set({
@@ -133,7 +143,11 @@ export const useAuthStore = create<AuthState>()(
           message: null,
         });
 
-        const result = await resetPasswordRequest(request, verificationToken);
+        const result = await resetPasswordRequest(
+          request,
+          email,
+          verificationToken,
+        );
 
         set({
           loading: false,
@@ -170,6 +184,7 @@ export const useAuthStore = create<AuthState>()(
         jwt: state.jwt,
         isAuthenticated: state.isAuthenticated,
       }),
+      onRehydrateStorage: () => clearExpiredSessionOnRehydrate,
     },
   ),
 );

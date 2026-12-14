@@ -3,6 +3,7 @@ package com.weunite.api.opportunities.service;
 import com.weunite.api.common.exception.BusinessRuleException;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.response.ResponseDTO;
+import com.weunite.api.common.time.BusinessDate;
 import com.weunite.api.opportunities.domain.Opportunity;
 import com.weunite.api.opportunities.domain.Skill;
 import com.weunite.api.opportunities.dto.OpportunityDTO;
@@ -195,7 +196,7 @@ public class OpportunityService {
       throw new BusinessRuleException("A data de termino e obrigatoria");
     }
 
-    if (dateEnd.isBefore(LocalDate.now())) {
+    if (dateEnd.isBefore(BusinessDate.today())) {
       throw new BusinessRuleException("A data de termino nao pode estar no passado");
     }
   }

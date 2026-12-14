@@ -48,6 +48,8 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/auth/verify-reset-token/{email}")
                     .permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/auth/reset-password")
+                    .permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/auth/reset-password/{username}")
                     .permitAll()
 

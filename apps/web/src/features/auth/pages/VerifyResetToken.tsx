@@ -22,6 +22,7 @@ import {
 } from "@/shared/components/ui/input-otp";
 import { useAuthMessages } from "@/features/auth/hooks/useAuthMessages";
 import { useResendTimer } from "@/features/auth/hooks/useResendTimer";
+import { savePasswordResetSession } from "@/features/auth/lib/passwordResetSession";
 import { verifyResetTokenSchema } from "@/features/auth/schemas/recovery.schema";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -47,7 +48,11 @@ export function VerifyResetToken() {
     if (email) {
       const result = await verifyResetToken(values, email);
       if (result.success) {
-        navigate(`/auth/reset-password/${values.verificationToken}`);
+        // E-mail and code go in the router state (and sessionStorage for a refresh), not in
+        // the URL, so they stay out of the browser history, proxy logs and the Referer.
+        const session = { email, code: values.verificationToken };
+        savePasswordResetSession(session);
+        navigate("/auth/reset-password", { state: session });
       }
     } else {
       toast.error("URL não existe");
@@ -66,6 +71,7 @@ export function VerifyResetToken() {
       <Card className="w-[380px] max-w-full">
         <CardHeader className="space-y-2">
           <button
+            type="button"
             className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
             onClick={() => navigate("/auth/send-reset-password")}
           >
@@ -89,7 +95,12 @@ export function VerifyResetToken() {
                 render={({ field }) => (
                   <FormItem className="w-full flex flex-col items-center">
                     <FormControl>
-                      <InputOTP maxLength={6} {...field} className="w-full">
+                      <InputOTP
+                        maxLength={6}
+                        aria-label="Código de verificação"
+                        {...field}
+                        className="w-full"
+                      >
                         <InputOTPGroup className="justify-center">
                           <InputOTPSlot
                             index={0}
@@ -133,7 +144,10 @@ export function VerifyResetToken() {
                 }
               >
                 {form.formState.isSubmitting ? (
-                  <Loader2 className="animate-spin" />
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                    <span className="sr-only">Verificando...</span>
+                  </>
                 ) : (
                   "Verificar código"
                 )}

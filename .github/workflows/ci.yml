@@ -27,6 +27,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          # Caches ~/.m2, including the Maven distribution the wrapper
+          # downloads. Without it every run fetches Maven and all plugins from
+          # Maven Central, and a single failed download fails the whole job.
+          cache: maven
+          cache-dependency-path: |
+            apps/api/pom.xml
+            apps/api/.mvn/wrapper/maven-wrapper.properties
 
       # The mobile package's lint/typecheck/test/build scripts all shell out to
       # `flutter`, so without this the whole job fails at @weunite/mobile#lint
