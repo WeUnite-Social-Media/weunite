@@ -108,7 +108,10 @@ export default function ProfilePreview({
 
   return (
     <Dialog open={Boolean(isOpen)} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[38em]">
+      <DialogContent
+        className="max-h-[85vh] overflow-y-auto sm:max-w-[38em]"
+        aria-describedby={undefined}
+      >
         <DialogHeader className="space-y-4">
           <div className="flex items-center gap-4">
             <Avatar className="h-16 w-16 border">
