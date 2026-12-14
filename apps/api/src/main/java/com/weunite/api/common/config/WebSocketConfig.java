@@ -38,6 +38,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
   @Override
   public void registerStompEndpoints(StompEndpointRegistry registry) {
     registry.addEndpoint("/ws").setAllowedOriginPatterns("*").withSockJS();
+    // ERROR frames echo the rejected frame's receipt (see StompErrorHandler).
+    registry.setErrorHandler(new StompErrorHandler());
   }
 
   @Override
