@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.weunite.api.admin.stats.dto.AdminStatsDTO;
@@ -12,16 +13,21 @@ import com.weunite.api.admin.stats.dto.OpportunityByCategoryDTO;
 import com.weunite.api.admin.stats.dto.OpportunityCategoryWithSkillsDTO;
 import com.weunite.api.admin.stats.dto.OpportunitySkillDTO;
 import com.weunite.api.admin.stats.service.AdminStatsService;
+import com.weunite.api.common.time.BusinessDate;
 import com.weunite.api.opportunities.repository.OpportunityRepository;
 import com.weunite.api.opportunities.repository.OpportunitySkillCountProjection;
 import com.weunite.api.opportunities.repository.OpportunitySkillPairProjection;
 import com.weunite.api.posts.repository.PostRepository;
 import com.weunite.api.users.repository.UserRepository;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -34,6 +40,43 @@ class AdminStatsServiceTest {
   @Mock private UserRepository userRepository;
 
   @InjectMocks private AdminStatsService adminStatsService;
+
+  @AfterEach
+  void restoreClock() {
+    BusinessDate.useClockForTesting(null);
+  }
+
+  @Test
+  @DisplayName("Should build the current month window in Sao Paulo time, not in the JVM zone")
+  void dashboardActivityUsesSaoPauloMonthAtUtcMonthBoundary() {
+    // 2026-12-01T02:00Z is still 2026-11-30 23:00 in Sao Paulo: November is the current month.
+    BusinessDate.useClockForTesting(
+        Clock.fixed(Instant.parse("2026-12-01T02:00:00Z"), ZoneOffset.UTC));
+
+    adminStatsService.getDashboardActivity(1);
+
+    ArgumentCaptor<Instant> start = ArgumentCaptor.forClass(Instant.class);
+    ArgumentCaptor<Instant> end = ArgumentCaptor.forClass(Instant.class);
+    verify(postRepository).countPostsBetweenDates(start.capture(), end.capture());
+    assertEquals(Instant.parse("2026-11-01T03:00:00Z"), start.getValue());
+    assertEquals(Instant.parse("2026-12-01T03:00:00Z"), end.getValue());
+  }
+
+  @Test
+  @DisplayName("Should compare against the previous Sao Paulo month in admin stats")
+  void adminStatsUsesSaoPauloPreviousMonthAtUtcMonthBoundary() {
+    BusinessDate.useClockForTesting(
+        Clock.fixed(Instant.parse("2026-12-01T02:00:00Z"), ZoneOffset.UTC));
+
+    adminStatsService.getAdminStats();
+
+    ArgumentCaptor<Instant> start = ArgumentCaptor.forClass(Instant.class);
+    ArgumentCaptor<Instant> end = ArgumentCaptor.forClass(Instant.class);
+    verify(postRepository).countPostsBetweenDates(start.capture(), end.capture());
+    // Previous month relative to November (Sao Paulo) is October.
+    assertEquals(Instant.parse("2026-10-01T03:00:00Z"), start.getValue());
+    assertEquals(Instant.parse("2026-11-01T03:00:00Z"), end.getValue());
+  }
 
   @Test
   @DisplayName("Should calculate previous month engagement from previous month data")
