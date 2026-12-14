@@ -9,6 +9,7 @@ import com.weunite.api.admin.stats.dto.OpportunityCategoryWithSkillsDTO;
 import com.weunite.api.admin.stats.dto.OpportunitySkillDTO;
 import com.weunite.api.admin.stats.dto.PreviousMonthStatsDTO;
 import com.weunite.api.admin.stats.dto.UserTypeDataDTO;
+import com.weunite.api.common.time.BusinessDate;
 import com.weunite.api.opportunities.repository.OpportunityRepository;
 import com.weunite.api.opportunities.repository.OpportunitySkillCountProjection;
 import com.weunite.api.opportunities.repository.OpportunitySkillPairProjection;
@@ -39,7 +40,7 @@ public class AdminStatsService {
   private static final int MAX_DASHBOARD_MONTHS = 12;
   private static final int TOP_SKILL_LIMIT = 5;
   private static final int RELATED_SKILL_LIMIT = 3;
-  private static final ZoneId DEFAULT_ZONE_ID = ZoneId.of("America/Sao_Paulo");
+  private static final ZoneId DEFAULT_ZONE_ID = BusinessDate.ZONE;
 
   private final PostRepository postRepository;
   private final OpportunityRepository opportunityRepository;
@@ -68,7 +69,7 @@ public class AdminStatsService {
   public AdminStatsDTO getAdminStats() {
     Instant now = Instant.now();
     Instant tenDaysAgo = now.minus(10, ChronoUnit.DAYS);
-    DateRange previousMonthWindow = buildMonthWindow(LocalDate.now().minusMonths(1));
+    DateRange previousMonthWindow = buildMonthWindow(BusinessDate.today().minusMonths(1));
 
     Long totalPosts = postRepository.count();
     Long totalOpportunities = opportunityRepository.count();
@@ -209,7 +210,7 @@ public class AdminStatsService {
 
   private List<MonthlySnapshot> buildMonthlySnapshots(int months) {
     int safeMonths = sanitizeMonths(months);
-    LocalDate today = LocalDate.now();
+    LocalDate today = BusinessDate.today();
     List<MonthlySnapshot> monthlySnapshots = new ArrayList<>();
 
     for (int i = safeMonths - 1; i >= 0; i--) {

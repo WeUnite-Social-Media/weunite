@@ -64,14 +64,18 @@ export const Message = ({ message }: MessageProps) => {
       if (isImageUrl(message.text)) {
         return (
           <>
-            <div className="w-60 md:w-70 h-60 md:h-70">
+            <button
+              type="button"
+              onClick={() => setShowImageModal(true)}
+              aria-label="Ampliar imagem"
+              className="block w-60 md:w-70 h-60 md:h-70"
+            >
               <img
                 src={fullUrl}
                 alt="Imagem enviada"
                 className="rounded-lg w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity hover:scale-[1.02] duration-200"
-                onClick={() => setShowImageModal(true)}
               />
-            </div>
+            </button>
             {showImageModal && (
               <ImageModal
                 imageUrl={fullUrl}
@@ -84,10 +88,16 @@ export const Message = ({ message }: MessageProps) => {
         return (
           <div className="flex items-center gap-3 min-w-50">
             <button
+              type="button"
               onClick={handleAudioPlayPause}
+              aria-label={isPlaying ? "Pausar áudio" : "Reproduzir áudio"}
               className="p-2 rounded-full hover:bg-opacity-80 transition-colors"
             >
-              {isPlaying ? <Pause size={20} /> : <Play size={20} />}
+              {isPlaying ? (
+                <Pause size={20} aria-hidden="true" />
+              ) : (
+                <Play size={20} aria-hidden="true" />
+              )}
             </button>
             <div className="flex-1">
               <audio

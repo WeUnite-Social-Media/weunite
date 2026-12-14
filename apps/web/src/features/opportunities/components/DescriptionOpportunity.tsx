@@ -18,6 +18,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import {
@@ -119,8 +120,11 @@ export function OpportunityDescription({
       <Drawer open={isOpen} onOpenChange={onOpenChange}>
         <DrawerContent className="mt-0 flex h-[100vh] flex-col data-[vaul-drawer-direction=bottom]:max-h-[100vh]">
           <DrawerHeader className="flex-shrink-0 px-6 pt-4">
-            <DrawerClose className="absolute right-4 rounded-sm transition-opacity">
-              <CloseIcon className="h-5 w-5" />
+            <DrawerClose
+              aria-label="Fechar detalhes da oportunidade"
+              className="absolute right-4 rounded-sm transition-opacity"
+            >
+              <CloseIcon className="h-5 w-5" aria-hidden="true" />
             </DrawerClose>
             <DrawerTitle>Detalhes da oportunidade</DrawerTitle>
             <DrawerDescription>
@@ -132,7 +136,10 @@ export function OpportunityDescription({
             <div className="mb-6 w-full max-w-[45em]">
               <div className="mb-4 flex items-center gap-3">
                 <Avatar className="h-12 w-12">
-                  <AvatarImage src={opportunity.company?.profileImg} />
+                  <AvatarImage
+                    src={opportunity.company?.profileImg}
+                    alt={companyName}
+                  />
                   <AvatarFallback>{companyInitials}</AvatarFallback>
                 </Avatar>
                 <div>
@@ -213,6 +220,7 @@ export function OpportunityDescription({
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="h-[90vh] w-[90vw] max-w-4xl overflow-hidden rounded-xl p-0">
+        <DialogTitle className="sr-only">{opportunity.title}</DialogTitle>
         <DialogDescription className="sr-only">
           Veja os detalhes da vaga e acompanhe suas candidaturas.
         </DialogDescription>
@@ -221,7 +229,10 @@ export function OpportunityDescription({
           <div className="flex w-full flex-col">
             <div className="flex gap-3 border-b bg-card p-6">
               <Avatar className="h-12 w-12">
-                <AvatarImage src={opportunity.company?.profileImg} />
+                <AvatarImage
+                  src={opportunity.company?.profileImg}
+                  alt={companyName}
+                />
                 <AvatarFallback>{companyInitials}</AvatarFallback>
               </Avatar>
               <div className="flex flex-col">

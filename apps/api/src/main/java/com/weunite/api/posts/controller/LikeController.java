@@ -2,6 +2,7 @@ package com.weunite.api.posts.controller;
 
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.security.service.AuthenticatedUserService;
+import com.weunite.api.follow.service.PrivateAccountGuard;
 import com.weunite.api.posts.dto.LikeDTO;
 import com.weunite.api.posts.service.LikeService;
 import java.util.List;
@@ -17,9 +18,13 @@ public class LikeController {
 
   private final LikeService likeService;
   private final AuthenticatedUserService authenticatedUserService;
+  private final PrivateAccountGuard privateAccountGuard;
 
   public LikeController(
-      LikeService likeService, AuthenticatedUserService authenticatedUserService) {
+      LikeService likeService,
+      AuthenticatedUserService authenticatedUserService,
+      PrivateAccountGuard privateAccountGuard) {
+    this.privateAccountGuard = privateAccountGuard;
     this.likeService = likeService;
     this.authenticatedUserService = authenticatedUserService;
   }
@@ -47,16 +52,20 @@ public class LikeController {
   }
 
   @GetMapping("/get/{userId}")
-  public ResponseEntity<ResponseDTO<List<LikeDTO>>> getLikes(@PathVariable Long userId) {
+  public ResponseEntity<ResponseDTO<List<LikeDTO>>> getLikes(
+      @AuthenticationPrincipal Jwt jwt, @PathVariable Long userId) {
+    privateAccountGuard.requireAccess(authenticatedUserService.getUserIdOrNull(jwt), userId);
     ResponseDTO<List<LikeDTO>> result = likeService.getLikes(userId);
     return ResponseEntity.status(HttpStatus.OK).body(result);
   }
 
   @GetMapping("/get/{userId}/page")
   public ResponseEntity<ResponseDTO<List<LikeDTO>>> getLikes(
+      @AuthenticationPrincipal Jwt jwt,
       @PathVariable Long userId,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "10") int size) {
+    privateAccountGuard.requireAccess(authenticatedUserService.getUserIdOrNull(jwt), userId);
     ResponseDTO<List<LikeDTO>> result = likeService.getLikes(userId, page, size);
     return ResponseEntity.status(HttpStatus.OK).body(result);
   }

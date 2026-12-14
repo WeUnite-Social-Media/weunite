@@ -4,6 +4,7 @@ import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.users.domain.Role;
 import com.weunite.api.users.domain.User;
 import com.weunite.api.users.repository.UserRepository;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
@@ -61,6 +62,39 @@ public class AuthenticatedUserService {
     }
 
     throw new UnauthorizedException("Token sem identificador de usuario");
+  }
+
+  /**
+   * For STOMP messages: the user id stored in the session at CONNECT must match the id the payload
+   * acts for, so a client cannot send or mark messages as read on behalf of someone else.
+   */
+  public Long requireMatchingSessionUserId(
+      SimpMessageHeaderAccessor headerAccessor, Long requestedUserId) {
+    Object sessionUserId =
+        headerAccessor != null && headerAccessor.getSessionAttributes() != null
+            ? headerAccessor.getSessionAttributes().get("userId")
+            : null;
+
+    Long authenticatedUserId = null;
+    if (sessionUserId instanceof Number number) {
+      authenticatedUserId = number.longValue();
+    } else if (sessionUserId instanceof String value && !value.isBlank()) {
+      try {
+        authenticatedUserId = Long.parseLong(value);
+      } catch (NumberFormatException exception) {
+        throw new UnauthorizedException("Identificador invalido na sessao websocket");
+      }
+    }
+
+    if (authenticatedUserId == null) {
+      throw new UnauthorizedException("Usuario autenticado nao encontrado na sessao websocket");
+    }
+
+    if (!authenticatedUserId.equals(requestedUserId)) {
+      throw new UnauthorizedException("Acao nao permitida para outro usuario");
+    }
+
+    return authenticatedUserId;
   }
 
   public Long getUserIdOrNull(Jwt jwt) {
