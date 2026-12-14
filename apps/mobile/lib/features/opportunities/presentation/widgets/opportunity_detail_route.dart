@@ -29,6 +29,7 @@ Future<void> showOpportunityDetailBound(
           return OpportunityDetailSheet(
             opportunity: opportunity,
             isPending: state.pendingIds.contains(opportunityId),
+            onOwnerChanged: cubit.loadOpportunities,
             onToggleSaved: canAct
                 ? () => context
                     .read<OpportunitiesCubit>()

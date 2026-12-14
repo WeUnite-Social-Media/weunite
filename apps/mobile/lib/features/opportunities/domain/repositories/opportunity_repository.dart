@@ -1,9 +1,18 @@
 import '../entities/opportunity.dart';
+import '../entities/opportunity_subscriber.dart';
+
+/// Page size used by every paged opportunity request. A page shorter than
+/// this means the list has no more items.
+const int kOpportunitiesPageSize = 20;
 
 abstract class OpportunityRepository {
-  /// Opportunities already flagged with whether the signed-in athlete saved
-  /// them (`isSaved`) or applied to them (`isSubscribed`).
-  Future<List<Opportunity>> getOpportunities({int page = 0});
+  /// Opportunities of one [type] (try-outs by default, like the API), already
+  /// flagged with whether the signed-in athlete saved them (`isSaved`) or
+  /// applied to them (`isSubscribed`).
+  Future<List<Opportunity>> getOpportunities({
+    int page = 0,
+    OpportunityType type = OpportunityType.tryout,
+  });
 
   /// Opportunities published by [companyId].
   Future<List<Opportunity>> getCompanyOpportunities({
@@ -36,5 +45,26 @@ abstract class OpportunityRepository {
     required String location,
     required DateTime dateEnd,
     required List<String> skills,
+    OpportunityType type = OpportunityType.tryout,
+  });
+
+  /// Edits an opportunity of the signed-in company. The company id comes
+  /// from the session; the API refuses anyone who is not the owner.
+  Future<void> updateOpportunity({
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  });
+
+  /// Removes an opportunity of the signed-in company.
+  Future<void> deleteOpportunity({required int opportunityId});
+
+  /// Athletes who applied to [opportunityId] (company owner only on the API).
+  Future<List<OpportunitySubscriber>> getSubscribers({
+    required int opportunityId,
+    int page = 0,
   });
 }

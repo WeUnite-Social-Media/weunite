@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/core/error/app_exception.dart';
 import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity.dart';
+import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity_subscriber.dart';
 import 'package:weunite_mobile/features/opportunities/domain/repositories/opportunity_repository.dart';
 import 'package:weunite_mobile/features/opportunities/presentation/cubit/opportunities_cubit.dart';
 import 'package:weunite_mobile/features/opportunities/presentation/widgets/opportunity_card.dart';
@@ -38,6 +39,13 @@ class _FakeOpportunityRepository implements OpportunityRepository {
   bool savedResult = true;
   bool subscribedResult = true;
   Map<String, Object?>? lastCreateOpportunity;
+  OpportunityType? lastCreateType;
+
+  /// Pages answered by `getOpportunities`; `opportunities` when null.
+  Map<int, List<Opportunity>>? pagedResults;
+  int? failOnPage;
+  final requestedPages = <int>[];
+  final requestedTypes = <OpportunityType>[];
 
   @override
   Future<List<Opportunity>> getSavedOpportunities() async => const [];
@@ -46,8 +54,21 @@ class _FakeOpportunityRepository implements OpportunityRepository {
   Future<List<Opportunity>> getMySubscriptions() async => const [];
 
   @override
-  Future<List<Opportunity>> getOpportunities({int page = 0}) async =>
-      opportunities;
+  Future<List<Opportunity>> getOpportunities({
+    int page = 0,
+    OpportunityType type = OpportunityType.tryout,
+  }) async {
+    requestedPages.add(page);
+    requestedTypes.add(type);
+    if (failOnPage == page) {
+      throw const AppException('Nao foi possivel carregar a pagina.');
+    }
+    final paged = pagedResults;
+    if (paged != null) {
+      return paged[page] ?? const [];
+    }
+    return opportunities;
+  }
 
   @override
   Future<List<Opportunity>> getCompanyOpportunities({
@@ -75,14 +96,36 @@ class _FakeOpportunityRepository implements OpportunityRepository {
   }
 
   @override
+  Future<void> updateOpportunity({
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  }) async {}
+
+  @override
+  Future<void> deleteOpportunity({required int opportunityId}) async {}
+
+  @override
+  Future<List<OpportunitySubscriber>> getSubscribers({
+    required int opportunityId,
+    int page = 0,
+  }) async =>
+      const [];
+
+  @override
   Future<void> createOpportunity({
     required String title,
     required String description,
     required String location,
     required DateTime dateEnd,
     required List<String> skills,
+    OpportunityType type = OpportunityType.tryout,
   }) async {
     createOpportunityCalls++;
+    lastCreateType = type;
     lastCreateOpportunity = {
       'title': title,
       'description': description,
@@ -94,6 +137,19 @@ class _FakeOpportunityRepository implements OpportunityRepository {
       throw const AppException('Nao foi possivel criar a oportunidade.');
     }
   }
+}
+
+List<Opportunity> _page(int firstId, int count) {
+  return [
+    for (var id = firstId; id < firstId + count; id++)
+      Opportunity(
+        id: id,
+        title: 'Oportunidade $id',
+        description: 'Descricao',
+        companyName: 'Marca Teste',
+        dateEnd: DateTime.utc(2026, 10, 17),
+      ),
+  ];
 }
 
 void main() {
@@ -273,6 +329,146 @@ void main() {
       expect(
         isOpportunityClosed(deadline, now: DateTime(2026, 10, 18, 8)),
         isTrue,
+      );
+    });
+  });
+
+  group('OpportunitiesCubit.loadMore', () {
+    test('appends the next page and stops once a page comes back short',
+        () async {
+      final repository = _FakeOpportunityRepository()
+        ..pagedResults = {
+          0: _page(1, kOpportunitiesPageSize),
+          1: _page(100, kOpportunitiesPageSize),
+          2: _page(200, 5),
+        };
+      final cubit = OpportunitiesCubit(repository);
+      addTearDown(cubit.close);
+
+      await cubit.loadOpportunities();
+      expect(cubit.state.opportunities, hasLength(20));
+      expect(cubit.state.hasMore, isTrue);
+
+      await cubit.loadMore();
+      expect(cubit.state.opportunities, hasLength(40));
+      expect(cubit.state.hasMore, isTrue);
+
+      await cubit.loadMore();
+      expect(cubit.state.opportunities, hasLength(45));
+      expect(cubit.state.hasMore, isFalse);
+
+      await cubit.loadMore();
+      expect(repository.requestedPages, [0, 1, 2]);
+    });
+
+    test('a first page that is not full has nothing more to load', () async {
+      final repository = _FakeOpportunityRepository()
+        ..pagedResults = {0: _page(1, 3)};
+      final cubit = OpportunitiesCubit(repository);
+      addTearDown(cubit.close);
+
+      await cubit.loadOpportunities();
+      await cubit.loadMore();
+
+      expect(cubit.state.hasMore, isFalse);
+      expect(repository.requestedPages, [0]);
+    });
+
+    test('does not repeat an opportunity a later page returns again',
+        () async {
+      final repository = _FakeOpportunityRepository()
+        ..pagedResults = {
+          0: _page(1, kOpportunitiesPageSize),
+          1: _page(20, 3),
+        };
+      final cubit = OpportunitiesCubit(repository);
+      addTearDown(cubit.close);
+
+      await cubit.loadOpportunities();
+      await cubit.loadMore();
+
+      final ids = cubit.state.opportunities.map((item) => item.id).toList();
+      expect(ids, hasLength(22));
+      expect(ids.toSet(), hasLength(22));
+    });
+
+    test('a failed page keeps the list, reports the error and can retry',
+        () async {
+      final repository = _FakeOpportunityRepository()
+        ..pagedResults = {
+          0: _page(1, kOpportunitiesPageSize),
+          1: _page(100, 2),
+        }
+        ..failOnPage = 1;
+      final cubit = OpportunitiesCubit(repository);
+      addTearDown(cubit.close);
+
+      await cubit.loadOpportunities();
+      await cubit.loadMore();
+
+      expect(cubit.state.opportunities, hasLength(20));
+      expect(cubit.state.isLoadingMore, isFalse);
+      expect(cubit.state.hasMore, isTrue);
+      expect(
+        cubit.state.actionErrorMessage,
+        'Nao foi possivel carregar a pagina.',
+      );
+
+      repository.failOnPage = null;
+      await cubit.loadMore();
+      expect(cubit.state.opportunities, hasLength(22));
+    });
+
+    test('a refresh goes back to the first page', () async {
+      final repository = _FakeOpportunityRepository()
+        ..pagedResults = {
+          0: _page(1, kOpportunitiesPageSize),
+          1: _page(100, kOpportunitiesPageSize),
+        };
+      final cubit = OpportunitiesCubit(repository);
+      addTearDown(cubit.close);
+
+      await cubit.loadOpportunities();
+      await cubit.loadMore();
+      expect(cubit.state.opportunities, hasLength(40));
+
+      await cubit.loadOpportunities();
+      expect(cubit.state.opportunities, hasLength(20));
+      expect(cubit.state.nextPage, 1);
+    });
+  });
+
+  group('OpportunitiesCubit type', () {
+    test('lists try-outs by default', () async {
+      final repository = _FakeOpportunityRepository();
+      final cubit = OpportunitiesCubit(repository);
+      addTearDown(cubit.close);
+
+      await cubit.loadOpportunities();
+
+      expect(cubit.type, OpportunityType.tryout);
+      expect(repository.requestedTypes, [OpportunityType.tryout]);
+    });
+
+    test('JobOpportunitiesCubit lists and publishes job openings', () async {
+      final repository = _FakeOpportunityRepository();
+      final cubit = JobOpportunitiesCubit(repository);
+      addTearDown(cubit.close);
+
+      await cubit.loadOpportunities();
+      await cubit.createOpportunity(
+        title: 'Analista de desempenho',
+        description: 'Descricao da vaga',
+        location: 'Sao Paulo',
+        dateEnd: DateTime.utc(2026, 12, 1),
+        skills: const ['Analise de desempenho'],
+      );
+
+      expect(cubit.type, OpportunityType.job);
+      expect(repository.lastCreateType, OpportunityType.job);
+      expect(
+        repository.requestedTypes,
+        everyElement(OpportunityType.job),
       );
     });
   });

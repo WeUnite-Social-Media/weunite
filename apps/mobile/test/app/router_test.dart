@@ -17,6 +17,7 @@ import 'package:weunite_mobile/features/feed/domain/repositories/feed_repository
 import 'package:weunite_mobile/features/notifications/domain/entities/app_notification.dart';
 import 'package:weunite_mobile/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity.dart';
+import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity_subscriber.dart';
 import 'package:weunite_mobile/features/opportunities/domain/repositories/opportunity_repository.dart';
 import 'package:weunite_mobile/features/profile/domain/entities/profile.dart';
 import 'package:weunite_mobile/features/profile/domain/repositories/profile_repository.dart';
@@ -146,7 +147,10 @@ class _EmptyOpportunityRepository implements OpportunityRepository {
   Future<List<Opportunity>> getMySubscriptions() async => const [];
 
   @override
-  Future<List<Opportunity>> getOpportunities({int page = 0}) async => const [];
+  Future<List<Opportunity>> getOpportunities({
+    int page = 0,
+    OpportunityType type = OpportunityType.tryout,
+  }) async => const [];
 
   @override
   Future<List<Opportunity>> getCompanyOpportunities({
@@ -162,12 +166,33 @@ class _EmptyOpportunityRepository implements OpportunityRepository {
   Future<bool> toggleSubscription({required int opportunityId}) async => true;
 
   @override
+  Future<void> updateOpportunity({
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  }) async {}
+
+  @override
+  Future<void> deleteOpportunity({required int opportunityId}) async {}
+
+  @override
+  Future<List<OpportunitySubscriber>> getSubscribers({
+    required int opportunityId,
+    int page = 0,
+  }) async =>
+      const [];
+
+  @override
   Future<void> createOpportunity({
     required String title,
     required String description,
     required String location,
     required DateTime dateEnd,
     required List<String> skills,
+    OpportunityType type = OpportunityType.tryout,
   }) async {}
 }
 

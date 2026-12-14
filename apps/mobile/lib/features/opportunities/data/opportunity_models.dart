@@ -3,6 +3,7 @@ import 'package:json_annotation/json_annotation.dart';
 import '../../../core/contracts/skill_dto.dart';
 import '../../../core/contracts/user_dto.dart';
 import '../domain/entities/opportunity.dart';
+import '../domain/entities/opportunity_subscriber.dart';
 
 part 'opportunity_models.g.dart';
 
@@ -21,6 +22,7 @@ class OpportunityDto {
     this.skills,
     required this.company,
     required this.subscribersCount,
+    this.type,
   });
 
   factory OpportunityDto.fromJson(Map<String, dynamic> json) =>
@@ -43,6 +45,9 @@ class OpportunityDto {
   final UserDto company;
   final int subscribersCount;
 
+  /// `TRYOUT` or `JOB`; absent on older API responses, read as a try-out.
+  final String? type;
+
   Opportunity toEntity() {
     return Opportunity(
       id: id,
@@ -53,6 +58,7 @@ class OpportunityDto {
       companyName: company.name,
       companyAvatar: company.profileImg,
       location: location,
+      type: OpportunityType.fromApi(type),
       dateEnd: dateEnd,
       skills: skills?.map((skill) => skill.name).toList() ?? const [],
       subscribersCount: subscribersCount,
@@ -84,4 +90,28 @@ class SubscriberDto {
       _$SubscriberDtoFromJson(json);
 
   final OpportunityDto opportunity;
+}
+
+/// Subset of `SubscriberDTO` returned by
+/// `GET /subscriber/subscribers/{opportunityId}`: the athlete who applied.
+@JsonSerializable()
+class OpportunitySubscriberDto {
+  const OpportunitySubscriberDto({required this.id, required this.athlete});
+
+  factory OpportunitySubscriberDto.fromJson(Map<String, dynamic> json) =>
+      _$OpportunitySubscriberDtoFromJson(json);
+
+  final int id;
+  final UserDto athlete;
+
+  OpportunitySubscriber toEntity() {
+    return OpportunitySubscriber(
+      id: id,
+      athleteId: athlete.id,
+      name: athlete.name,
+      username: athlete.username,
+      avatar: athlete.profileImg,
+      position: athlete.position,
+    );
+  }
 }

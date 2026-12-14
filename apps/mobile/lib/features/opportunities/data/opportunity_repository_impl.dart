@@ -1,5 +1,6 @@
 import '../../../core/session/current_user_provider.dart';
 import '../domain/entities/opportunity.dart';
+import '../domain/entities/opportunity_subscriber.dart';
 import '../domain/repositories/opportunity_repository.dart';
 import 'opportunity_remote_data_source.dart';
 
@@ -14,8 +15,14 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
   final CurrentUserProvider _currentUserProvider;
 
   @override
-  Future<List<Opportunity>> getOpportunities({int page = 0}) async {
-    final opportunities = await _remoteDataSource.getOpportunities(page: page);
+  Future<List<Opportunity>> getOpportunities({
+    int page = 0,
+    OpportunityType type = OpportunityType.tryout,
+  }) async {
+    final opportunities = await _remoteDataSource.getOpportunities(
+      page: page,
+      type: type,
+    );
     return _withViewerFlags(
       opportunities.map((item) => item.toEntity()).toList(),
     );
@@ -169,6 +176,7 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
     required String location,
     required DateTime dateEnd,
     required List<String> skills,
+    OpportunityType type = OpportunityType.tryout,
   }) async {
     final companyId = _currentUserProvider.requireUserId();
     await _remoteDataSource.createOpportunity(
@@ -178,6 +186,49 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
       location: location,
       dateEnd: dateEnd,
       skills: skills,
+      type: type,
     );
+  }
+
+  @override
+  Future<void> updateOpportunity({
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  }) async {
+    final companyId = _currentUserProvider.requireUserId();
+    await _remoteDataSource.updateOpportunity(
+      companyId: companyId,
+      opportunityId: opportunityId,
+      title: title,
+      description: description,
+      location: location,
+      dateEnd: dateEnd,
+      skills: skills,
+    );
+  }
+
+  @override
+  Future<void> deleteOpportunity({required int opportunityId}) async {
+    final companyId = _currentUserProvider.requireUserId();
+    await _remoteDataSource.deleteOpportunity(
+      companyId: companyId,
+      opportunityId: opportunityId,
+    );
+  }
+
+  @override
+  Future<List<OpportunitySubscriber>> getSubscribers({
+    required int opportunityId,
+    int page = 0,
+  }) async {
+    final subscribers = await _remoteDataSource.getSubscribers(
+      opportunityId: opportunityId,
+      page: page,
+    );
+    return subscribers.map((item) => item.toEntity()).toList();
   }
 }

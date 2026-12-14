@@ -12,6 +12,36 @@ elas foram feitas e como foram verificadas. O app desktop (`.exe`) leva a versã
 
 ---
 
+## 1.0.16 — 2026-12-14
+
+**Mobile: vagas para profissionais e gestão de oportunidades pela empresa** · branch `feat/mobile-opportunities-parity`
+
+O mobile só listava peneiras (o app nunca enviava `type`, e a API assume `TRYOUT`) e a
+empresa só conseguia criar. Agora o mobile faz o mesmo que a web e o `.exe`:
+- **Abas Peneiras / Vagas** na tela de Oportunidades, cada uma com seu cubit
+  (`OpportunitiesCubit` para `TRYOUT`, `JobOpportunitiesCubit` para `JOB`). O tipo vai em
+  `GET /opportunities/get?type=` e no JSON de criação; a resposta sem `type` vale como peneira.
+- **Paginação**: páginas de 20, carrega a próxima ao chegar perto do fim da lista (ou pelo
+  botão "Carregar mais"); página que falha mantém a lista e avisa, e dá para tentar de novo.
+  Antes só a primeira página era mostrada.
+- **Empresa**: "Publicar vaga" na aba Vagas e "Criar peneira" na aba Peneiras; no detalhe da
+  própria oportunidade, **Editar** (`PUT /opportunities/update/{companyId}/{id}`), **Excluir**
+  (com confirmação, `DELETE /opportunities/delete/{companyId}/{id}`) e **Inscritos (N)**
+  (`GET /subscriber/subscribers/{id}`, paginado, toque abre o perfil do atleta).
+- Chip com o tipo (Peneira/Vaga) no detalhe; mensagem de lista vazia por aba.
+- Sem mudança na API, na web nem no desktop; a versão do `.exe` segue 1.0.9.
+- Testes novos/ajustados: cubit (`loadMore`, tipo), data source (tipo, paginação, PUT,
+  DELETE, inscritos), modelos, cubit de inscritos, ações do dono e abas da tela. Os 7 fakes
+  de `OpportunityRepository` receberam os novos métodos.
+- Não feito: seletor de habilidades a partir de `/opportunities/skills` (as habilidades
+  seguem como texto separado por vírgula, como já era), e o filtro por categoria da web.
+- Verificação: **nada compilado nem testado aqui** (sem Flutter no ambiente do Claude); os
+  arquivos `.g.dart` foram editados à mão e as chaves/parênteses conferidos por script.
+  Rodar `flutter test` e `flutter build apk --debug` e testar no emulador com uma conta de
+  atleta (abas, rolagem) e uma de empresa (publicar, editar, excluir, inscritos).
+
+---
+
 ## 1.0.15 — 2026-12-13
 
 **Mobile: aviso de vídeo com mais contraste** · branch `fix/mobile-video-placeholder-contrast`

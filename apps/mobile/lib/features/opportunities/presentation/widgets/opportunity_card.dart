@@ -11,6 +11,7 @@ import '../../../profile/presentation/navigation/open_user_profile.dart';
 import '../../../reporting/domain/entities/report_entity_type.dart';
 import '../../../reporting/presentation/widgets/report_sheet.dart';
 import '../../domain/entities/opportunity.dart';
+import 'opportunity_owner_actions.dart';
 
 /// One opportunity in a list. [onToggleSaved]/[onToggleSubscription] are only
 /// provided where a cubit owns the list (the Opportunities tab); elsewhere
@@ -376,6 +377,7 @@ Future<void> showOpportunityDetail(
   required Opportunity opportunity,
   VoidCallback? onToggleSaved,
   VoidCallback? onToggleSubscription,
+  VoidCallback? onOwnerChanged,
   bool isPending = false,
 }) {
   return showModalBottomSheet<void>(
@@ -385,6 +387,7 @@ Future<void> showOpportunityDetail(
       opportunity: opportunity,
       onToggleSaved: onToggleSaved,
       onToggleSubscription: onToggleSubscription,
+      onOwnerChanged: onOwnerChanged,
       isPending: isPending,
     ),
   );
@@ -395,6 +398,7 @@ class OpportunityDetailSheet extends StatelessWidget {
     required this.opportunity,
     this.onToggleSaved,
     this.onToggleSubscription,
+    this.onOwnerChanged,
     this.isPending = false,
     super.key,
   });
@@ -402,6 +406,10 @@ class OpportunityDetailSheet extends StatelessWidget {
   final Opportunity opportunity;
   final VoidCallback? onToggleSaved;
   final VoidCallback? onToggleSubscription;
+
+  /// Runs after the owner edited or deleted the opportunity from this sheet,
+  /// so the list behind it reloads.
+  final VoidCallback? onOwnerChanged;
   final bool isPending;
 
   @override
@@ -487,10 +495,23 @@ class OpportunityDetailSheet extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Chip(
-          label: Text(closed ? 'Encerrada' : 'Aberta'),
-          backgroundColor: closed ? AppColors.muted : null,
+        Wrap(
+          spacing: 8,
+          children: [
+            Chip(
+              label: Text(closed ? 'Encerrada' : 'Aberta'),
+              backgroundColor: closed ? AppColors.muted : null,
+            ),
+            Chip(label: Text(opportunity.type.label)),
+          ],
         ),
+        if (isOwner) ...[
+          const SizedBox(height: 12),
+          OpportunityOwnerActions(
+            opportunity: opportunity,
+            onChanged: onOwnerChanged,
+          ),
+        ],
         const SizedBox(height: 16),
         ListTile(
           contentPadding: EdgeInsets.zero,

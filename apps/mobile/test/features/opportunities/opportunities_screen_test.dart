@@ -6,6 +6,7 @@ import 'package:weunite_mobile/features/auth/domain/entities/app_user.dart';
 import 'package:weunite_mobile/features/auth/domain/repositories/auth_repository.dart';
 import 'package:weunite_mobile/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity.dart';
+import 'package:weunite_mobile/features/opportunities/domain/entities/opportunity_subscriber.dart';
 import 'package:weunite_mobile/features/opportunities/domain/repositories/opportunity_repository.dart';
 import 'package:weunite_mobile/features/opportunities/presentation/cubit/opportunities_cubit.dart';
 import 'package:weunite_mobile/features/opportunities/presentation/screens/opportunities_screen.dart';
@@ -87,8 +88,13 @@ class _FakeOpportunityRepository implements OpportunityRepository {
   List<Opportunity> opportunities = const [];
 
   @override
-  Future<List<Opportunity>> getOpportunities({int page = 0}) async =>
-      opportunities;
+  Future<List<Opportunity>> getOpportunities({
+    int page = 0,
+    OpportunityType type = OpportunityType.tryout,
+  }) async {
+    requestedTypes.add(type);
+    return opportunities;
+  }
 
   @override
   Future<List<Opportunity>> getSavedOpportunities() async => const [];
@@ -110,6 +116,27 @@ class _FakeOpportunityRepository implements OpportunityRepository {
   Future<bool> toggleSubscription({required int opportunityId}) async => true;
 
   int createOpportunityCalls = 0;
+  final requestedTypes = <OpportunityType>[];
+
+  @override
+  Future<void> updateOpportunity({
+    required int opportunityId,
+    required String title,
+    required String description,
+    required String location,
+    required DateTime dateEnd,
+    required List<String> skills,
+  }) async {}
+
+  @override
+  Future<void> deleteOpportunity({required int opportunityId}) async {}
+
+  @override
+  Future<List<OpportunitySubscriber>> getSubscribers({
+    required int opportunityId,
+    int page = 0,
+  }) async =>
+      const [];
 
   @override
   Future<void> createOpportunity({
@@ -118,6 +145,7 @@ class _FakeOpportunityRepository implements OpportunityRepository {
     required String location,
     required DateTime dateEnd,
     required List<String> skills,
+    OpportunityType type = OpportunityType.tryout,
   }) async {
     createOpportunityCalls++;
   }
@@ -172,6 +200,8 @@ Future<_PumpedOpportunities> _pump(
     ..opportunities = opportunities;
   final opportunityCubit = OpportunitiesCubit(opportunityRepository);
   addTearDown(opportunityCubit.close);
+  final jobCubit = JobOpportunitiesCubit(opportunityRepository);
+  addTearDown(jobCubit.close);
 
   await tester.pumpWidget(
     MaterialApp(
@@ -185,6 +215,7 @@ Future<_PumpedOpportunities> _pump(
           providers: [
             BlocProvider.value(value: authCubit),
             BlocProvider.value(value: opportunityCubit),
+            BlocProvider.value(value: jobCubit),
           ],
           child: const OpportunitiesScreen(),
         ),
@@ -326,6 +357,49 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(pumped.repository.createOpportunityCalls, 1);
+    expect(find.text('Criar oportunidade'), findsNothing);
+  });
+
+  testWidgets('shows the Peneiras and Vagas tabs', (tester) async {
+    await _pump(
+      tester,
+      opportunities: [_opportunity(id: 1, title: 'Peneira sub-20')],
+    );
+
+    expect(find.text('Peneiras'), findsOneWidget);
+    expect(find.text('Vagas'), findsOneWidget);
+  });
+
+  testWidgets('the Vagas tab loads the job openings', (tester) async {
+    final pumped = await _pump(
+      tester,
+      opportunities: [_opportunity(id: 1, title: 'Peneira sub-20')],
+    );
+    expect(pumped.repository.requestedTypes, [OpportunityType.tryout]);
+
+    await tester.tap(find.text('Vagas'));
+    await tester.pumpAndSettle();
+
+    expect(
+      pumped.repository.requestedTypes,
+      [OpportunityType.tryout, OpportunityType.job],
+    );
+  });
+
+  testWidgets('a company publishes a job opening from the Vagas tab',
+      (tester) async {
+    await _pump(
+      tester,
+      opportunities: const [],
+      user: _company,
+    );
+
+    await tester.tap(find.text('Vagas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Publicar vaga'), findsWidgets);
     expect(find.text('Criar oportunidade'), findsNothing);
   });
 }

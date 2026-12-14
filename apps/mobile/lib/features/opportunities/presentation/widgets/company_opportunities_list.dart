@@ -146,6 +146,7 @@ class _CompanyOpportunitiesView extends StatelessWidget {
                             )
                         : null,
                     isPending: state.pendingIds.contains(opportunity.id),
+                    onOwnerChanged: cubit.load,
                   ),
                 ),
               ),

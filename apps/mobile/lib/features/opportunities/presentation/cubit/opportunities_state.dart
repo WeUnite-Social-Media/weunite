@@ -7,6 +7,9 @@ class OpportunitiesState extends Equatable {
     this.isLoading = false,
     this.hasLoaded = false,
     this.isSubmitting = false,
+    this.isLoadingMore = false,
+    this.hasMore = false,
+    this.nextPage = 1,
     this.loadErrorMessage,
     this.actionErrorMessage,
   });
@@ -20,6 +23,15 @@ class OpportunitiesState extends Equatable {
 
   /// A `createOpportunity` request is in flight (company accounts only).
   final bool isSubmitting;
+
+  /// The next page is being fetched (scroll-to-load-more).
+  final bool isLoadingMore;
+
+  /// The last page fetched came back full, so there may be more.
+  final bool hasMore;
+
+  /// Page index the next [OpportunitiesCubit.loadMore] asks for.
+  final int nextPage;
   final String? loadErrorMessage;
   final String? actionErrorMessage;
 
@@ -29,6 +41,9 @@ class OpportunitiesState extends Equatable {
     bool? isLoading,
     bool? hasLoaded,
     bool? isSubmitting,
+    bool? isLoadingMore,
+    bool? hasMore,
+    int? nextPage,
     ValueGetter<String?>? loadErrorMessage,
     ValueGetter<String?>? actionErrorMessage,
   }) {
@@ -38,6 +53,9 @@ class OpportunitiesState extends Equatable {
       isLoading: isLoading ?? this.isLoading,
       hasLoaded: hasLoaded ?? this.hasLoaded,
       isSubmitting: isSubmitting ?? this.isSubmitting,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      hasMore: hasMore ?? this.hasMore,
+      nextPage: nextPage ?? this.nextPage,
       loadErrorMessage:
           loadErrorMessage != null ? loadErrorMessage() : this.loadErrorMessage,
       actionErrorMessage: actionErrorMessage != null
@@ -53,6 +71,9 @@ class OpportunitiesState extends Equatable {
         isLoading,
         hasLoaded,
         isSubmitting,
+        isLoadingMore,
+        hasMore,
+        nextPage,
         loadErrorMessage,
         actionErrorMessage,
       ];

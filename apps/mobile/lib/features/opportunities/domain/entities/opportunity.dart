@@ -1,5 +1,28 @@
 import 'package:equatable/equatable.dart';
 
+/// `OpportunityType` on the API: a try-out (`TRYOUT`, aimed at athletes) or a
+/// job opening (`JOB`, aimed at professionals). The API treats a missing type
+/// as [tryout], so does [fromApi].
+enum OpportunityType {
+  tryout('TRYOUT', 'Peneiras'),
+  job('JOB', 'Vagas');
+
+  const OpportunityType(this.apiValue, this.label);
+
+  /// Value sent to and received from the API.
+  final String apiValue;
+
+  /// Plural label used by the tabs of the Opportunities screen.
+  final String label;
+
+  static OpportunityType fromApi(String? value) {
+    return OpportunityType.values.firstWhere(
+      (type) => type.apiValue == value?.trim().toUpperCase(),
+      orElse: () => OpportunityType.tryout,
+    );
+  }
+}
+
 class Opportunity extends Equatable {
   const Opportunity({
     required this.id,
@@ -17,6 +40,7 @@ class Opportunity extends Equatable {
     this.updatedAt,
     this.isSaved = false,
     this.isSubscribed = false,
+    this.type = OpportunityType.tryout,
   });
 
   final int id;
@@ -32,6 +56,9 @@ class Opportunity extends Equatable {
   final String? companyUsername;
   final String? companyAvatar;
   final String? location;
+
+  /// Try-out or job opening; a missing value from the API means a try-out.
+  final OpportunityType type;
   final DateTime dateEnd;
   final List<String> skills;
   final int subscribersCount;
@@ -62,6 +89,7 @@ class Opportunity extends Equatable {
       companyName: companyName,
       companyAvatar: companyAvatar,
       location: location,
+      type: type,
       dateEnd: dateEnd,
       skills: skills,
       createdAt: createdAt,
@@ -82,6 +110,7 @@ class Opportunity extends Equatable {
         companyUsername,
         companyAvatar,
         location,
+        type,
         dateEnd,
         skills,
         subscribersCount,

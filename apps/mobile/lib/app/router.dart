@@ -179,6 +179,11 @@ GoRouter buildRouter({
                 ),
               ),
               BlocProvider(
+                create: (context) => JobOpportunitiesCubit(
+                  context.read<OpportunityRepository>(),
+                ),
+              ),
+              BlocProvider(
                 create: (context) => ChatCubit(
                   context.read<ChatRepository>(),
                   currentUserId: user.id,

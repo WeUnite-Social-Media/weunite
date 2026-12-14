@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../domain/entities/opportunity.dart';
 import '../cubit/opportunities_cubit.dart';
 
 /// Opens [CreateOpportunitySheet], re-providing the cubit the modal route
@@ -88,6 +89,8 @@ class _CreateOpportunitySheetState extends State<CreateOpportunitySheet> {
     final isSubmitting = context.select<OpportunitiesCubit, bool>(
       (cubit) => cubit.state.isSubmitting,
     );
+    final isJob =
+        context.read<OpportunitiesCubit>().type == OpportunityType.job;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -104,7 +107,7 @@ class _CreateOpportunitySheetState extends State<CreateOpportunitySheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Criar oportunidade',
+                isJob ? 'Publicar vaga' : 'Criar oportunidade',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
@@ -134,9 +137,11 @@ class _CreateOpportunitySheetState extends State<CreateOpportunitySheet> {
               TextFormField(
                 controller: _skillsController,
                 enabled: !isSubmitting,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Habilidades',
-                  hintText: 'Velocidade, Passe, Marketing',
+                  hintText: isJob
+                      ? 'Analise de desempenho, Marketing, Fisioterapia'
+                      : 'Velocidade, Passe, Marketing',
                 ),
                 validator: _required,
               ),
@@ -158,7 +163,7 @@ class _CreateOpportunitySheetState extends State<CreateOpportunitySheet> {
                         dimension: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Publicar oportunidade'),
+                    : Text(isJob ? 'Publicar vaga' : 'Publicar oportunidade'),
               ),
             ],
           ),
