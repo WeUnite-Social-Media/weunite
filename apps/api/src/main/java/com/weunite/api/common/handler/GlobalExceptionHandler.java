@@ -2,6 +2,7 @@ package com.weunite.api.common.handler;
 
 import com.weunite.api.common.exception.BusinessRuleException;
 import com.weunite.api.common.exception.DuplicateResourceException;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.exception.NotFoundResourceException;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.common.mail.exception.EmailSendingException;
@@ -80,6 +81,13 @@ public class GlobalExceptionHandler {
               errors.put(fieldName, errorMessage);
             });
     return new ResponseEntity<>(errors, HttpStatus.BAD_REQUEST);
+  }
+
+  @ExceptionHandler(ForbiddenException.class)
+  public ResponseEntity<ErrorResponse> handleForbiddenException(ForbiddenException ex) {
+    logger.warn(ex.getMessage());
+    ErrorResponse response = new ErrorResponse(ex.getMessage(), ex.getError());
+    return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
   }
 
   @ExceptionHandler(UnauthorizedException.class)

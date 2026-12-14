@@ -6,6 +6,7 @@ import com.weunite.api.follow.dto.FollowDTO;
 import com.weunite.api.follow.dto.MutualFollowersDTO;
 import com.weunite.api.follow.exception.FollowNotFoundException;
 import com.weunite.api.follow.service.FollowService;
+import com.weunite.api.follow.service.PrivateAccountGuard;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,9 +20,13 @@ public class FollowController {
 
   private final FollowService followService;
   private final AuthenticatedUserService authenticatedUserService;
+  private final PrivateAccountGuard privateAccountGuard;
 
   public FollowController(
-      FollowService followService, AuthenticatedUserService authenticatedUserService) {
+      FollowService followService,
+      AuthenticatedUserService authenticatedUserService,
+      PrivateAccountGuard privateAccountGuard) {
+    this.privateAccountGuard = privateAccountGuard;
     this.followService = followService;
     this.authenticatedUserService = authenticatedUserService;
   }
@@ -50,18 +55,22 @@ public class FollowController {
 
   @GetMapping("/followers/{userId}")
   public ResponseEntity<ResponseDTO<List<FollowDTO>>> getFollowers(
+      @AuthenticationPrincipal Jwt jwt,
       @PathVariable Long userId,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "10") int size) {
+    privateAccountGuard.requireAccess(authenticatedUserService.getUserIdOrNull(jwt), userId);
     ResponseDTO<List<FollowDTO>> result = followService.getFollowers(userId, page, size);
     return ResponseEntity.status(HttpStatus.OK).body(result);
   }
 
   @GetMapping("/following/{userId}")
   public ResponseEntity<ResponseDTO<List<FollowDTO>>> getFollowing(
+      @AuthenticationPrincipal Jwt jwt,
       @PathVariable Long userId,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "10") int size) {
+    privateAccountGuard.requireAccess(authenticatedUserService.getUserIdOrNull(jwt), userId);
     ResponseDTO<List<FollowDTO>> result = followService.getFollowing(userId, page, size);
     return ResponseEntity.status(HttpStatus.OK).body(result);
   }

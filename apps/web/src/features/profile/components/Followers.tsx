@@ -76,10 +76,11 @@ export default function Followers({
     }
 
     const pages = followersData?.pages ?? [];
-    const hasFailedPage = pages.some((page) => !page.success);
+    const failedPage = pages.find((page) => !page.success);
 
-    if (hasFailedPage) {
-      return <p>Erro ao buscar seguidores.</p>;
+    if (failedPage) {
+      // 403: private account the viewer does not follow (message from the API).
+      return <p>{failedPage.error || "Erro ao buscar seguidores."}</p>;
     }
 
     const followers = pages.flatMap((page) => page.data?.data ?? []);
