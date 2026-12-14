@@ -146,7 +146,8 @@ export function CreateOpportunity({
                     : "text-muted-foreground",
                 )}
               >
-                {descriptionLength}/{OPPORTUNITY_DESCRIPTION_MAX_LENGTH} caracteres
+                {descriptionLength}/{OPPORTUNITY_DESCRIPTION_MAX_LENGTH}{" "}
+                caracteres
                 {descriptionLength < OPPORTUNITY_DESCRIPTION_MIN_LENGTH
                   ? ` (mínimo ${OPPORTUNITY_DESCRIPTION_MIN_LENGTH})`
                   : ""}
@@ -215,7 +216,10 @@ export function CreateOpportunity({
           </div>
 
           <div className="grid gap-1">
-            <Label htmlFor="opportunity-dateEnd" className="text-xs font-medium">
+            <Label
+              htmlFor="opportunity-dateEnd"
+              className="text-xs font-medium"
+            >
               Data limite <span className="text-destructive">*</span>
             </Label>
             <Controller
@@ -226,6 +230,8 @@ export function CreateOpportunity({
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
+                        id="opportunity-dateEnd"
+                        type="button"
                         variant="outline"
                         className={cn(
                           "h-8 w-full justify-between text-left text-sm font-normal",
@@ -288,7 +294,9 @@ export function CreateOpportunity({
                       skills={field.value}
                       showRemove={true}
                       onRemoveSkill={(skill) => {
-                        const nextSkills = field.value.filter((item) => item !== skill);
+                        const nextSkills = field.value.filter(
+                          (item) => item !== skill,
+                        );
                         field.onChange(nextSkills);
                       }}
                       className="mt-2"
@@ -307,7 +315,7 @@ export function CreateOpportunity({
 
           <DialogFooter className="mt-4 flex-col-reverse gap-2 sm:flex-row">
             <DialogClose asChild>
-              <Button variant="outline" className="h-8 text-sm">
+              <Button type="button" variant="outline" className="h-8 text-sm">
                 Cancelar
               </Button>
             </DialogClose>

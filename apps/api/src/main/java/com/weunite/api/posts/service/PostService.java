@@ -159,6 +159,7 @@ public class PostService {
         String.valueOf(projection.getPostId()),
         projection.getText(),
         projection.getImageUrl(),
+        toMediaType(projection.getMediaType()),
         valueOrZero(projection.getLikesCount()),
         valueOrZero(projection.getCommentsCount()),
         Boolean.TRUE.equals(projection.getLikedByViewer()),
@@ -183,6 +184,21 @@ public class PostService {
         projection.getRepostedByName(),
         projection.getRepostedByUsername(),
         projection.getRepostedByProfileImg());
+  }
+
+  /**
+   * The stored media type, or null for text-only posts and for a value this enum doesn't know:
+   * clients then fall back to guessing from the URL, so one odd row doesn't break the whole feed.
+   */
+  private PostMediaType toMediaType(String value) {
+    if (value == null) {
+      return null;
+    }
+    try {
+      return PostMediaType.valueOf(value);
+    } catch (IllegalArgumentException e) {
+      return null;
+    }
   }
 
   private long valueOrZero(Long value) {

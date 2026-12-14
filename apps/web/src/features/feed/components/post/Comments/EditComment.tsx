@@ -95,7 +95,11 @@ export function EditComment({ open, onOpenChange, comment }: EditCommentProps) {
           </div>
           <DialogFooter className="mt-4">
             <DialogClose asChild>
-              <Button variant="outline" className="hover:cursor-pointer">
+              <Button
+                type="button"
+                variant="outline"
+                className="hover:cursor-pointer"
+              >
                 Cancelar
               </Button>
             </DialogClose>

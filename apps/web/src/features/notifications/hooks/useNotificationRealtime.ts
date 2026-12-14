@@ -1,12 +1,9 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAppWebSocket } from "@/app/providers/useAppWebSocket";
+import { applyRealtimeNotification } from "@/features/notifications/lib/applyRealtimeNotification";
 import { notificationKeys } from "@/features/notifications/state/useNotifications";
-import type {
-  Notification,
-  NotificationCount,
-  NotificationResponse,
-} from "@/features/notifications/types/notification.types";
+import type { Notification } from "@/features/notifications/types/notification.types";
 
 export const useNotificationRealtime = (userId?: number) => {
   const queryClient = useQueryClient();
@@ -21,49 +18,15 @@ export const useNotificationRealtime = (userId?: number) => {
       try {
         const notification = JSON.parse(messageBody) as Notification;
 
-        queryClient.setQueryData<NotificationResponse<Notification[]>>(
-          notificationKeys.list(userId),
-          (currentData) => {
-            const currentNotifications =
-              currentData?.success && currentData.data ? currentData.data : [];
-
-            if (
-              currentNotifications.some(
-                (currentNotification) => currentNotification.id === notification.id,
-              )
-            ) {
-              return currentData;
-            }
-
-            return {
-              success: true,
-              data: [notification, ...currentNotifications],
-              message: currentData?.message ?? null,
-              error: null,
-            };
-          },
+        const inserted = applyRealtimeNotification(
+          queryClient,
+          userId,
+          notification,
         );
 
-        queryClient.setQueryData<NotificationResponse<NotificationCount>>(
-          notificationKeys.unreadCount(userId),
-          (currentData) => {
-            const currentUnreadCount =
-              currentData?.success && currentData.data
-                ? currentData.data.unreadCount
-                : 0;
-
-            return {
-              success: true,
-              data: {
-                unreadCount: notification.isRead
-                  ? currentUnreadCount
-                  : currentUnreadCount + 1,
-              },
-              message: currentData?.message ?? null,
-              error: null,
-            };
-          },
-        );
+        if (!inserted) {
+          return;
+        }
 
         queryClient.invalidateQueries({
           queryKey: notificationKeys.list(userId),

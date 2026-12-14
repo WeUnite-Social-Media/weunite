@@ -26,7 +26,7 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { useBreakpoints } from "@/shared/hooks/useBreakpoints";
-import { useTheme } from "@/shared/providers/ThemeProvider";
+import { useTheme } from "@/shared/providers/theme-context";
 import { getInitials } from "@/shared/utils/getInitials";
 
 interface HeaderProfileProps {
@@ -288,11 +288,13 @@ export default function HeaderProfile({ profileUsername }: HeaderProfileProps) {
             {isOwnProfile && (
               <>
                 <ImageUp
-                  className="absolute top-31 right-6 z-10 text-primary transition-transform hover:scale-110 hover:cursor-pointer"
-                  onClick={handleBannerEdit}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-31 right-6 z-10 text-primary transition-transform hover:scale-110"
                 />
 
-                <div
+                <button
+                  type="button"
+                  aria-label="Alterar foto de capa"
                   className="absolute inset-0 cursor-pointer"
                   onClick={handleBannerEdit}
                 />
@@ -316,9 +318,20 @@ export default function HeaderProfile({ profileUsername }: HeaderProfileProps) {
                     {initials}
                   </AvatarFallback>
                   {isOwnProfile && (
-                    <div className="absolute right-0 bottom-2 rounded-full border border-primary bg-background p-1 shadow-sm">
-                      <Pencil className="h-4 w-4 rotate-90 cursor-pointer text-primary" />
-                    </div>
+                    <button
+                      type="button"
+                      aria-label="Editar perfil"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleEditProfileOpen();
+                      }}
+                      className="absolute right-0 bottom-2 rounded-full border border-primary bg-background p-1 shadow-sm"
+                    >
+                      <Pencil
+                        className="h-4 w-4 rotate-90 cursor-pointer text-primary"
+                        aria-hidden="true"
+                      />
+                    </button>
                   )}
                 </Avatar>
               </div>
@@ -334,21 +347,23 @@ export default function HeaderProfile({ profileUsername }: HeaderProfileProps) {
             </div>
 
             <div className="mt-1 flex w-full flex-row gap-3 pl-5 text-sm text-primary">
-              <div
-                className="flex flex-row items-center gap-1"
+              <button
+                type="button"
+                className="flex flex-row items-center gap-1 hover:cursor-pointer"
                 onClick={handleFollowingOpen}
               >
-                <span className="hover:cursor-pointer">{followingCount}</span>
-                <span className="hover:cursor-pointer">Seguindo</span>
-              </div>
+                <span>{followingCount}</span>
+                <span>Seguindo</span>
+              </button>
 
-              <div
-                className="flex flex-row items-center gap-1"
+              <button
+                type="button"
+                className="flex flex-row items-center gap-1 hover:cursor-pointer"
                 onClick={handleFollowersOpen}
               >
-                <span className="hover:cursor-pointer">{followersCount}</span>
-                <span className="hover:cursor-pointer">Seguidores</span>
-              </div>
+                <span>{followersCount}</span>
+                <span>Seguidores</span>
+              </button>
             </div>
 
             {!isOwnProfile && <MutualFollowers targetUserId={displayUserId} />}
@@ -395,11 +410,13 @@ export default function HeaderProfile({ profileUsername }: HeaderProfileProps) {
           {isOwnProfile && (
             <>
               <ImageUp
-                className="absolute top-28 right-6 z-10 text-primary transition-transform hover:scale-110 hover:cursor-pointer"
-                onClick={handleBannerEdit}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-28 right-6 z-10 text-primary transition-transform hover:scale-110"
               />
 
-              <div
+              <button
+                type="button"
+                aria-label="Alterar foto de capa"
                 className="absolute inset-0 cursor-pointer"
                 onClick={handleBannerEdit}
               />
@@ -424,9 +441,20 @@ export default function HeaderProfile({ profileUsername }: HeaderProfileProps) {
                 </AvatarFallback>
 
                 {isOwnProfile && (
-                  <div className="absolute right-0 bottom-2 rounded-full border border-primary bg-background p-1 shadow-sm">
-                    <Pencil className="h-4 w-4 rotate-90 cursor-pointer text-primary" />
-                  </div>
+                  <button
+                    type="button"
+                    aria-label="Editar perfil"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleEditProfileOpen();
+                    }}
+                    className="absolute right-0 bottom-2 rounded-full border border-primary bg-background p-1 shadow-sm"
+                  >
+                    <Pencil
+                      className="h-4 w-4 rotate-90 cursor-pointer text-primary"
+                      aria-hidden="true"
+                    />
+                  </button>
                 )}
               </Avatar>
             </div>
@@ -442,21 +470,23 @@ export default function HeaderProfile({ profileUsername }: HeaderProfileProps) {
           </div>
 
           <div className="mt-1 flex w-full flex-row gap-3 pl-5 text-sm text-primary">
-            <div
-              className="flex flex-row items-center gap-1"
+            <button
+              type="button"
+              className="flex flex-row items-center gap-1 hover:cursor-pointer"
               onClick={handleFollowingOpen}
             >
-              <span className="hover:cursor-pointer">{followingCount}</span>
-              <span className="hover:cursor-pointer">Seguindo</span>
-            </div>
+              <span>{followingCount}</span>
+              <span>Seguindo</span>
+            </button>
 
-            <div
-              className="flex flex-row items-center gap-1"
+            <button
+              type="button"
+              className="flex flex-row items-center gap-1 hover:cursor-pointer"
               onClick={handleFollowersOpen}
             >
-              <span className="hover:cursor-pointer">{followersCount}</span>
-              <span className="hover:cursor-pointer">Seguidores</span>
-            </div>
+              <span>{followersCount}</span>
+              <span>Seguidores</span>
+            </button>
           </div>
 
           {!isOwnProfile && <MutualFollowers targetUserId={displayUserId} />}

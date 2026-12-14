@@ -152,8 +152,13 @@ export const ChatHeader = ({
   );
 
   const InfoButton = (
-    <Button variant="ghost" size="icon" onClick={() => setIsProfileOpen(true)}>
-      <Info size={18} />
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={() => setIsProfileOpen(true)}
+      aria-label="Informações do usuário"
+    >
+      <Info size={18} aria-hidden="true" />
     </Button>
   );
 
@@ -161,8 +166,14 @@ export const ChatHeader = ({
     <div className="h-16 border-b border-border px-4 md:px-6 flex items-center justify-between bg-card">
       <div className="flex items-center min-w-0">
         {isMobile && onBack && (
-          <Button variant="ghost" size="icon" onClick={onBack} className="mr-2">
-            <ArrowLeft size={20} />
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onBack}
+            className="mr-2"
+            aria-label="Voltar para conversas"
+          >
+            <ArrowLeft size={20} aria-hidden="true" />
           </Button>
         )}
         <button
@@ -212,7 +223,11 @@ export const ChatHeader = ({
         {isMobile ? (
           <Sheet open={isProfileOpen} onOpenChange={setIsProfileOpen}>
             <SheetTrigger asChild>{InfoButton}</SheetTrigger>
-            <SheetContent side="bottom" className="h-[85vh]">
+            <SheetContent
+              side="bottom"
+              className="h-[85vh]"
+              aria-describedby={undefined}
+            >
               <SheetHeader>
                 <SheetTitle>Informações do Usuário</SheetTitle>
               </SheetHeader>
@@ -224,7 +239,7 @@ export const ChatHeader = ({
         ) : (
           <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
             <DialogTrigger asChild>{InfoButton}</DialogTrigger>
-            <DialogContent className="max-w-lg">
+            <DialogContent className="max-w-lg" aria-describedby={undefined}>
               <DialogHeader>
                 <DialogTitle>Informações do Usuário</DialogTitle>
               </DialogHeader>

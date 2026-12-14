@@ -4,7 +4,10 @@ import {
   useCheckIsSubscribed,
   useToggleSubscriber,
 } from "@/features/opportunities/state/useOpportunities";
-import { isOpportunityExpired } from "@/features/opportunities/utils/opportunityDates";
+import {
+  isOpportunityExpired,
+  parseOpportunityDate,
+} from "@/features/opportunities/utils/opportunityDates";
 import {
   Avatar,
   AvatarFallback,
@@ -91,7 +94,7 @@ export default function OpportunityDetailModal({
   };
 
   const opportunityDate = format(
-    new Date(opportunity.dateEnd),
+    parseOpportunityDate(opportunity.dateEnd),
     "dd 'de' MMMM 'de' yyyy",
     {
       locale: ptBR,

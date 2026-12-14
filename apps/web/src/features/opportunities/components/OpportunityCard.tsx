@@ -9,7 +9,10 @@ import {
   useToggleSavedOpportunity,
   useToggleSubscriber,
 } from "@/features/opportunities/state/useOpportunities";
-import { isOpportunityExpired } from "@/features/opportunities/utils/opportunityDates";
+import {
+  formatOpportunityDeadline,
+  isOpportunityExpired,
+} from "@/features/opportunities/utils/opportunityDates";
 import { OpportunityDescription } from "./DescriptionOpportunity";
 import { EditOpportunity } from "./EditOpportunity";
 import {
@@ -83,14 +86,7 @@ export default function OpportunityCard({ opportunity }: OpportunityCardProps) {
   const updatedTimeAgo = opportunity.updatedAt
     ? getTimeAgo(opportunity.updatedAt)
     : null;
-  const deadlineDate = new Date(opportunity.dateEnd).toLocaleDateString(
-    "pt-BR",
-    {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    },
-  );
+  const deadlineDate = formatOpportunityDeadline(opportunity.dateEnd);
 
   const isOwner = opportunity.company?.id === user?.id;
   const isAthlete = user?.role === "athlete";
@@ -233,7 +229,13 @@ export default function OpportunityCard({ opportunity }: OpportunityCardProps) {
             <div onClick={handleDropdownClick}>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <EllipsisVertical className="h-5 w-5 cursor-pointer text-muted-foreground transition-colors hover:text-primary" />
+                  <button
+                    type="button"
+                    aria-label="Mais opções da oportunidade"
+                    className="cursor-pointer text-muted-foreground transition-colors hover:text-primary"
+                  >
+                    <EllipsisVertical className="h-5 w-5" aria-hidden="true" />
+                  </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
                   {isOwner ? (
@@ -408,15 +410,26 @@ export default function OpportunityCard({ opportunity }: OpportunityCardProps) {
 
             <CardAction className="flex items-center gap-2">
               {isAthlete ? (
-                <div onClick={handleBookmark} className="cursor-pointer">
+                <button
+                  type="button"
+                  onClick={handleBookmark}
+                  aria-label={
+                    isSaved
+                      ? "Remover oportunidade dos salvos"
+                      : "Salvar oportunidade"
+                  }
+                  aria-pressed={isSaved}
+                  className="cursor-pointer"
+                >
                   <Bookmark
+                    aria-hidden="true"
                     className={`h-5 w-5 transition-colors ${
                       isSaved
                         ? "fill-third text-third"
                         : "text-muted-foreground hover:text-third"
                     }`}
                   />
-                </div>
+                </button>
               ) : null}
             </CardAction>
           </div>
