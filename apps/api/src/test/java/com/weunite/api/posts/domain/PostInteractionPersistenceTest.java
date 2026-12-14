@@ -208,6 +208,32 @@ class PostInteractionPersistenceTest {
   }
 
   @Test
+  @DisplayName("Should expose the post media type in every feed summary query")
+  void exposeMediaTypeInFeedSummaries() {
+    User author =
+        userRepository.save(new User("Video Author", "videoauthor", "video@example.com", "p"));
+    postRepository.saveAndFlush(
+        new Post(author, "Treino em video", "https://cdn.example.com/clip", PostMediaType.VIDEO));
+    entityManager.clear();
+
+    List<FeedPostSummaryProjection> summaries =
+        List.of(
+            postRepository.findFeedSummaries(null, PageRequest.of(0, 10)).getContent().get(0),
+            postRepository
+                .findFeedSummariesByUserId(null, author.getId(), PageRequest.of(0, 10))
+                .getContent()
+                .get(0),
+            postRepository
+                .searchFeedSummaries(null, "treino", PageRequest.of(0, 10))
+                .getContent()
+                .get(0));
+
+    for (FeedPostSummaryProjection summary : summaries) {
+      assertEquals("VIDEO", summary.getMediaType());
+    }
+  }
+
+  @Test
   @DisplayName("Should search posts by text, ignoring case and deleted posts")
   void searchPostsByText() {
     User author =
