@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.Set;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 @Getter
 @NoArgsConstructor
@@ -27,6 +28,7 @@ public class Athlete extends User {
   private AthleteProfile profile;
 
   @ManyToMany
+  @BatchSize(size = 50)
   @JoinTable(
       name = "user_skills",
       joinColumns = @JoinColumn(name = "user_id"),

@@ -33,17 +33,8 @@ public interface SubscribersRepository extends JpaRepository<Subscriber, Long> {
       })
   List<Subscriber> findReadModelsByOpportunityId(Long opportunityId);
 
-  @EntityGraph(
-      attributePaths = {
-        "athlete",
-        "athlete.role",
-        "athlete.skills",
-        "opportunity",
-        "opportunity.company",
-        "opportunity.company.role",
-        "opportunity.skills",
-        "opportunity.subscribers"
-      })
+  // To-one only: collections are batch-loaded (a collection fetch would page in memory).
+  @EntityGraph(attributePaths = {"athlete", "opportunity", "opportunity.company"})
   Page<Subscriber> findReadModelsByOpportunityId(Long opportunityId, Pageable pageable);
 
   @EntityGraph(
@@ -59,17 +50,8 @@ public interface SubscribersRepository extends JpaRepository<Subscriber, Long> {
       })
   List<Subscriber> findReadModelsByAthleteIdAndOpportunityDeletedFalse(Long athleteId);
 
-  @EntityGraph(
-      attributePaths = {
-        "athlete",
-        "athlete.role",
-        "athlete.skills",
-        "opportunity",
-        "opportunity.company",
-        "opportunity.company.role",
-        "opportunity.skills",
-        "opportunity.subscribers"
-      })
+  // To-one only: collections are batch-loaded (a collection fetch would page in memory).
+  @EntityGraph(attributePaths = {"athlete", "opportunity", "opportunity.company"})
   Page<Subscriber> findReadModelsByAthleteIdAndOpportunityDeletedFalse(
       Long athleteId, Pageable pageable);
 }

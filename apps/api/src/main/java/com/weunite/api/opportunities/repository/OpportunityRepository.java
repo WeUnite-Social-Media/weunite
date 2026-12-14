@@ -22,7 +22,9 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, Long> 
       "SELECT o FROM Opportunity o WHERE o.deleted = false ORDER BY COALESCE(o.updatedAt, o.createdAt) DESC")
   List<Opportunity> findAllActiveForReadModelOrderedByCreationDate();
 
-  @EntityGraph(attributePaths = {"company", "company.role", "skills", "subscribers"})
+  // To-one only: collections (skills, subscribers, roles) are batch-loaded, because a
+  // collection fetch would force Hibernate to page in memory (HHH90003004).
+  @EntityGraph(attributePaths = {"company"})
   @Query(
       "SELECT o FROM Opportunity o WHERE o.deleted = false ORDER BY COALESCE(o.updatedAt, o.createdAt) DESC")
   Page<Opportunity> findAllActiveForReadModelOrderedByCreationDate(Pageable pageable);
@@ -36,7 +38,9 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, Long> 
       "SELECT o FROM Opportunity o WHERE o.company.id = :companyId AND o.deleted = false ORDER BY COALESCE(o.updatedAt, o.createdAt) DESC")
   List<Opportunity> findActiveReadModelsByCompanyId(@Param("companyId") Long companyId);
 
-  @EntityGraph(attributePaths = {"company", "company.role", "skills", "subscribers"})
+  // To-one only: collections (skills, subscribers, roles) are batch-loaded, because a
+  // collection fetch would force Hibernate to page in memory (HHH90003004).
+  @EntityGraph(attributePaths = {"company"})
   @Query(
       "SELECT o FROM Opportunity o WHERE o.company.id = :companyId AND o.deleted = false ORDER BY COALESCE(o.updatedAt, o.createdAt) DESC")
   Page<Opportunity> findActiveReadModelsByCompanyId(
