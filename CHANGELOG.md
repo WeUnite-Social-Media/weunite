@@ -12,6 +12,23 @@ elas foram feitas e como foram verificadas. O app desktop (`.exe`) leva a versã
 
 ---
 
+## 1.0.10 — 2026-12-13
+
+**Mobile: HTTP local liberado só no build de debug** · branch `feat/mobile-debug-cleartext`
+
+Para testar o app Flutter no celular ou no emulador contra a API local, que fala HTTP.
+O Android 9+ bloqueia tráfego HTTP puro por padrão, então o login falharia mesmo com a
+URL certa.
+
+- `apps/mobile/android/app/src/debug/AndroidManifest.xml`: `usesCleartextTraffic="true"`
+  apenas no manifest de debug. O build release não muda e o `AppConfig` continua
+  exigindo HTTPS/WSS fora do modo debug.
+- Sem mudança no desktop, na API ou na web; a versão do `.exe` segue 1.0.9.
+- Verificação: nada compilado aqui (Flutter não instala neste ambiente); precisa ser
+  conferido com `flutter build apk --debug` na máquina do projeto.
+
+---
+
 ## 1.0.9 — 2026-12-13
 
 **Mídias em disco quando o Cloudinary não está configurado** · branch

@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Só no build de debug: permite HTTP puro para falar com a API local (emulador em
+         10.0.2.2 ou PC na rede local). O build release continua sem isso e o AppConfig
+         ainda exige HTTPS/WSS nele. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>
