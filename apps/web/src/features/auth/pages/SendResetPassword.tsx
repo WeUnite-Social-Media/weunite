@@ -1,3 +1,4 @@
+import { savePendingEmail } from "@/features/auth/lib/pendingEmailSession";
 import { Button } from "@/shared/components/ui/button";
 import {
   Card,
@@ -41,7 +42,8 @@ export function SendResetPassword() {
   async function onSubmit(value: z.infer<typeof sendResetPasswordSchema>) {
     const result = await sendResetPassword(value);
     if (result.success) {
-      navigate(`/auth/verify-reset-token/${value.email}`);
+      savePendingEmail("verify-reset-token", value.email);
+      navigate("/auth/verify-reset-token", { state: { email: value.email } });
     }
     startTimer();
   }

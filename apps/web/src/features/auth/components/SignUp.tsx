@@ -1,3 +1,4 @@
+import { savePendingEmail } from "@/features/auth/lib/pendingEmailSession";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import {
@@ -61,7 +62,8 @@ export function SignUp({
   async function onSubmit(values: z.infer<typeof signUpSchema>) {
     const result = await signup(values);
     if (result.success) {
-      navigate(`/auth/verify-email/${values.email}`);
+      savePendingEmail("verify-email", values.email);
+      navigate("/auth/verify-email", { state: { email: values.email } });
     }
   }
 
