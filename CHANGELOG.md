@@ -12,6 +12,20 @@ elas foram feitas e como foram verificadas. O app desktop (`.exe`) leva a versã
 
 ---
 
+## 1.0.15 — 2026-12-13
+
+**Mobile: aviso de vídeo com mais contraste** · branch `fix/mobile-video-placeholder-contrast`
+
+Visto no emulador depois do 1.0.14: o aviso "Vídeo — assista no app web" ainda saía fraco
+(`#737373` sobre `#F5F5F5`, ~4,2:1, em fonte fina). Agora ícone e texto usam `#525252`, o
+fundo `#EDEDED` e a borda `#CFCFCF` (~6,5:1). Os tokens `AppColors` não foram alterados.
+- Só o widget `_VideoPlaceholder` mudou; sem mudança no desktop, na API ou na web; a
+  versão do `.exe` segue 1.0.9.
+- Verificação: não compilado aqui; conferir no emulador depois de
+  `flutter build apk --debug`.
+
+---
+
 ## 1.0.14 — 2026-12-13
 
 **Mobile: contraste do aviso de vídeo** · branch `fix/mobile-video-placeholder`

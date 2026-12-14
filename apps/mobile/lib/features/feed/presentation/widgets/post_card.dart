@@ -209,13 +209,16 @@ class _VideoPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const color = AppColors.mutedForeground;
+    // Tons locais, mais escuros que os tokens `muted*` do tema: sobre o cartão
+    // branco, `mutedForeground` (#737373) em fonte de 14sp ficava fraco demais
+    // no emulador. #525252 sobre #EDEDED dá ~6,5:1.
+    const color = Color(0xFF525252);
     return Container(
       height: 120,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.muted,
-        border: Border.all(color: AppColors.border),
+        color: const Color(0xFFEDEDED),
+        border: Border.all(color: const Color(0xFFCFCFCF)),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
