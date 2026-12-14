@@ -8,6 +8,10 @@ import 'package:weunite_mobile/features/feed/feed_constants.dart';
 import 'package:weunite_mobile/features/feed/presentation/cubit/feed_cubit.dart';
 
 class _FakeFeedRepository implements FeedRepository {
+  @override
+  Future<Post> getPost({required int postId}) =>
+      throw UnimplementedError();
+
   _FakeFeedRepository({
     this.toggleLikeThrows = false,
     this.nextPagePosts = const [],

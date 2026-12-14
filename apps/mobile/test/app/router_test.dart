@@ -98,6 +98,10 @@ class _FakeAuthRepository implements AuthRepository {
 
 class _EmptyFeedRepository implements FeedRepository {
   @override
+  Future<Post> getPost({required int postId}) =>
+      throw UnimplementedError();
+
+  @override
   Future<List<Post>> getTimeline({int page = 0}) async => const [];
 
   @override

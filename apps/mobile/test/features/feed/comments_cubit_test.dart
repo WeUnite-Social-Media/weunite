@@ -7,6 +7,10 @@ import 'package:weunite_mobile/features/feed/domain/repositories/feed_repository
 import 'package:weunite_mobile/features/feed/presentation/cubit/comments_cubit.dart';
 
 class _FakeFeedRepository implements FeedRepository {
+  @override
+  Future<Post> getPost({required int postId}) =>
+      throw UnimplementedError();
+
   _FakeFeedRepository({this.createCommentThrows = false});
 
   final bool createCommentThrows;

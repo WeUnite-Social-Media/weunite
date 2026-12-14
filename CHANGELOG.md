@@ -12,6 +12,25 @@ elas foram feitas e como foram verificadas. O app desktop (`.exe`) leva a versã
 
 ---
 
+## 1.0.13 — 2026-12-13
+
+**Mobile: testes que não compilavam e um teste preso a uma data** · branch `fix/mobile-tests`
+
+Achados no primeiro `flutter test` do app Flutter (341 passaram, 8 falharam). Tudo anterior
+a este patch; nenhuma mudança no código do app.
+
+- O commit `f1942c5` (tela de detalhes da publicação) acrescentou `getPost` a
+  `FeedRepository`, mas os 7 fakes dos testes não foram atualizados, então 7 arquivos de
+  teste nem compilavam: `router_test`, `session_scoped_state_test`, `comments_cubit_test`,
+  `create_post_cubit_test`, `feed_cubit_test`, `profile_posts_cubit_test` e
+  `search_cubit_test`. Cada fake ganhou um `getPost` que lança `UnimplementedError`.
+- `my_applications_cubit_test` usava `DateTime(2026, 12, 1)` como "prazo futuro". A data
+  passou (hoje é 13/12/2026), as duas candidaturas viraram expiradas e a ordem esperada
+  mudou. O prazo agora é `DateTime.now()` + 365 dias.
+- Verificação: não rodado aqui. Rodar `flutter test` na máquina do projeto.
+
+---
+
 ## 1.0.12 — 2026-12-13
 
 **Mobile: mídia do disco local, vídeo e overflow do carrossel** · branch `fix/mobile-media-urls`

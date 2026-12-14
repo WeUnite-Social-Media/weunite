@@ -89,6 +89,10 @@ class _FakeProfileRepository implements ProfileRepository {
 }
 
 class _FakeFeedRepository implements FeedRepository {
+  @override
+  Future<Post> getPost({required int postId}) =>
+      throw UnimplementedError();
+
   List<Post> results = [_post(1, 'Peneira amanha')];
   final queries = <String>[];
 

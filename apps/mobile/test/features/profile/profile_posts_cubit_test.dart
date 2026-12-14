@@ -22,6 +22,10 @@ Post _post(int id, {int likes = 0, int comments = 0, bool liked = false}) {
 }
 
 class _FakeFeedRepository implements FeedRepository {
+  @override
+  Future<Post> getPost({required int postId}) =>
+      throw UnimplementedError();
+
   List<Post> myPosts = [_post(1)];
   List<Post> timeline = [_post(1)];
   int getMyPostsCalls = 0;

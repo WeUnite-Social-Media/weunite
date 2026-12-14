@@ -104,6 +104,10 @@ class _FakeAuthRepository implements AuthRepository {
 }
 
 class _FakeFeedRepository implements FeedRepository {
+  @override
+  Future<Post> getPost({required int postId}) =>
+      throw UnimplementedError();
+
   _FakeFeedRepository(this._auth);
 
   final _FakeAuthRepository _auth;
