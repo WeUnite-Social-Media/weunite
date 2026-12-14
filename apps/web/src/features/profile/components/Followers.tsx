@@ -113,14 +113,26 @@ export default function Followers({
   if (!isDesktop && isTablet) {
     return (
       <Drawer open={isOpen} onOpenChange={onOpenChange}>
-        <DrawerContent className="h-[100vh] data-[vaul-drawer-direction=bottom]:max-h-[100vh] mt-0">
+        <DrawerContent
+          className="h-[100vh] data-[vaul-drawer-direction=bottom]:max-h-[100vh] mt-0"
+          aria-describedby={undefined}
+        >
           <DrawerHeader className="pt-8 px-6 relative">
-            <DrawerClose className="absolute rounded-sm transition-opacity right-4">
-              <CloseIcon className="h-5 w-5 hover:cursor-pointer" />
+            <DrawerClose
+              aria-label="Fechar seguidores"
+              className="absolute rounded-sm transition-opacity right-4"
+            >
+              <CloseIcon
+                className="h-5 w-5 hover:cursor-pointer"
+                aria-hidden="true"
+              />
             </DrawerClose>
             <DrawerTitle className="mb-4">Seguidores</DrawerTitle>
             <div className="relative">
-              <Input placeholder="Pesquisar..." />
+              <Input
+                placeholder="Pesquisar..."
+                aria-label="Pesquisar seguidores"
+              />
             </div>
           </DrawerHeader>
           <div
@@ -153,7 +165,10 @@ export default function Followers({
           <DialogTitle>Seguidores</DialogTitle>
           <DialogClose />
           <div className="relative">
-            <Input placeholder="Pesquisar..." />
+            <Input
+              placeholder="Pesquisar..."
+              aria-label="Pesquisar seguidores"
+            />
           </div>
         </DialogHeader>
         <div

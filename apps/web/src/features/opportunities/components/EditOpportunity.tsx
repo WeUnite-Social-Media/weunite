@@ -7,6 +7,7 @@ import {
 } from "@/features/opportunities/schemas/opportunity/opportunityFieldConstraints";
 import { updateOpportunitySchema } from "@/features/opportunities/schemas/opportunity/updateOpportunity.schema";
 import { useUpdateOpportunity } from "@/features/opportunities/state/useOpportunities";
+import { parseOpportunityDate } from "@/features/opportunities/utils/opportunityDates";
 import { Calendar } from "@/shared/components/ui/calendar";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -75,7 +76,9 @@ export function EditOpportunity({
       title: opportunity.title || "",
       description: opportunity.description || "",
       location: opportunity.location || "",
-      dateEnd: opportunity.dateEnd ? new Date(opportunity.dateEnd) : undefined,
+      dateEnd: opportunity.dateEnd
+        ? parseOpportunityDate(opportunity.dateEnd)
+        : undefined,
       skills: opportunity.skills?.map((skill) => skill.name) || [],
     });
   }, [form, open, opportunity]);
@@ -170,7 +173,8 @@ export function EditOpportunity({
                     : "text-muted-foreground",
                 )}
               >
-                {descriptionLength}/{OPPORTUNITY_DESCRIPTION_MAX_LENGTH} caracteres
+                {descriptionLength}/{OPPORTUNITY_DESCRIPTION_MAX_LENGTH}{" "}
+                caracteres
                 {descriptionLength < OPPORTUNITY_DESCRIPTION_MIN_LENGTH
                   ? ` (mínimo ${OPPORTUNITY_DESCRIPTION_MIN_LENGTH})`
                   : ""}
@@ -239,7 +243,10 @@ export function EditOpportunity({
           </div>
 
           <div className="grid gap-1">
-            <Label htmlFor="opportunity-dateEnd" className="text-xs font-medium">
+            <Label
+              htmlFor="opportunity-dateEnd"
+              className="text-xs font-medium"
+            >
               Data limite <span className="text-destructive">*</span>
             </Label>
             <Controller
@@ -253,6 +260,8 @@ export function EditOpportunity({
                   >
                     <DropdownMenuTrigger asChild>
                       <Button
+                        id="opportunity-dateEnd"
+                        type="button"
                         variant="outline"
                         className={cn(
                           "h-8 w-full justify-between text-left text-sm font-normal",
@@ -338,7 +347,7 @@ export function EditOpportunity({
 
           <DialogFooter className="mt-4 flex-col-reverse gap-2 sm:flex-row">
             <DialogClose asChild>
-              <Button variant="outline" className="h-8 text-sm">
+              <Button type="button" variant="outline" className="h-8 text-sm">
                 Cancelar
               </Button>
             </DialogClose>

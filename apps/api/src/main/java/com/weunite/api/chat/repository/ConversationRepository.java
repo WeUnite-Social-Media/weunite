@@ -27,6 +27,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
   Optional<Conversation> findConversationBetweenTwoUsers(
       @Param("userId1") Long userId1, @Param("userId2") Long userId2);
 
+  boolean existsByIdAndParticipantsId(Long conversationId, Long userId);
+
   @Query("SELECT c FROM Conversation c JOIN FETCH c.participants WHERE c.id = :conversationId")
   Optional<Conversation> findByIdWithParticipants(@Param("conversationId") Long conversationId);
 }

@@ -30,8 +30,8 @@ export const createCommentRequest = async (
   try {
     const response = await axios.post(
       `/comment/create?userId=${userId}&postId=${postId}`,
+      { text: data.text },
       {
-        text: data.text,
         headers: {
           "Content-Type": "application/json",
         },
@@ -50,8 +50,8 @@ export const createCommentRequest = async (
     return {
       success: false,
       data: null,
-      message: error.response?.data.message || "Erro ao criar comentário",
-      error,
+      message: null,
+      error: error.response?.data?.message || "Erro ao criar comentário",
     };
   }
 };

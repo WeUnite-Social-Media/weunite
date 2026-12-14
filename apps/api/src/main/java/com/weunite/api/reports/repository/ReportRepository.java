@@ -31,6 +31,12 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
   List<Report> findByTargetAndStatusIn(
       @Param("target") ReportTarget target, @Param("statuses") List<Report.ReportStatus> statuses);
 
+  @Query(
+      "SELECT COUNT(r) > 0 FROM Report r "
+          + "WHERE r.reporter.id = :reporterId AND r.target = :target")
+  boolean existsByReporterIdAndTarget(
+      @Param("reporterId") Long reporterId, @Param("target") ReportTarget target);
+
   @Query("SELECT r FROM Report r WHERE r.target = :target")
   List<Report> findByTarget(@Param("target") ReportTarget target);
 

@@ -205,10 +205,19 @@ export default function Comments({
   if (!commentDesktop) {
     return (
       <Drawer open={isOpen} onOpenChange={onOpenChange}>
-        <DrawerContent className="mt-0 flex h-[100vh] flex-col data-[vaul-drawer-direction=bottom]:max-h-[100vh]">
+        <DrawerContent
+          className="mt-0 flex h-[100vh] flex-col data-[vaul-drawer-direction=bottom]:max-h-[100vh]"
+          aria-describedby={undefined}
+        >
           <DrawerHeader className="flex-shrink-0 px-6 pt-4">
-            <DrawerClose className="absolute right-4 rounded-sm transition-opacity">
-              <CloseIcon className="h-5 w-5 hover:cursor-pointer" />
+            <DrawerClose
+              aria-label="Fechar comentários"
+              className="absolute right-4 rounded-sm transition-opacity"
+            >
+              <CloseIcon
+                className="h-5 w-5 hover:cursor-pointer"
+                aria-hidden="true"
+              />
             </DrawerClose>
             <DrawerTitle>Comentários</DrawerTitle>
           </DrawerHeader>
@@ -222,7 +231,14 @@ export default function Comments({
 
             <div className="flex w-full max-w-[45em] gap-4 border-y border-foreground/30 px-4 py-3">
               <Avatar>
-                <AvatarImage src={user?.profileImg} />
+                <AvatarImage
+                  src={user?.profileImg}
+                  alt={
+                    user?.username
+                      ? `Foto de perfil de ${user.username}`
+                      : "Sua foto de perfil"
+                  }
+                />
                 <AvatarFallback>{currentUserInitials}</AvatarFallback>
               </Avatar>
 
@@ -239,6 +255,7 @@ export default function Comments({
                 </p>
 
                 <Textarea
+                  aria-label="Escrever comentário"
                   placeholder="Postar sua resposta"
                   className="max-h-[30vh] min-h-[6em] w-full resize-none border-none p-0 text-sm shadow-none focus-visible:ring-0"
                   value={commentText}
@@ -284,8 +301,14 @@ export default function Comments({
       >
         <DialogTitle className="sr-only">Comentários da publicação</DialogTitle>
 
-        <DrawerClose className="absolute right-4 top-4 z-10 rounded-sm transition-opacity">
-          <CloseIcon className="h-5 w-5 hover:cursor-pointer" />
+        <DrawerClose
+          aria-label="Fechar comentários"
+          className="absolute right-4 top-4 z-10 rounded-sm transition-opacity"
+        >
+          <CloseIcon
+            className="h-5 w-5 hover:cursor-pointer"
+            aria-hidden="true"
+          />
         </DrawerClose>
 
         <div className="flex h-full w-full">
@@ -307,7 +330,10 @@ export default function Comments({
                 className="hover:cursor-pointer"
                 onClick={handlePostAuthorClick}
               >
-                <AvatarImage src={post.user.profileImg ?? undefined} />
+                <AvatarImage
+                  src={post.user.profileImg ?? undefined}
+                  alt={`Foto de perfil de ${post.user.username}`}
+                />
                 <AvatarFallback>{postAuthorInitials}</AvatarFallback>
               </Avatar>
 
@@ -338,12 +364,20 @@ export default function Comments({
 
             <div className="flex gap-4 border-t bg-card p-4">
               <Avatar>
-                <AvatarImage src={user?.profileImg} />
+                <AvatarImage
+                  src={user?.profileImg}
+                  alt={
+                    user?.username
+                      ? `Foto de perfil de ${user.username}`
+                      : "Sua foto de perfil"
+                  }
+                />
                 <AvatarFallback>{currentUserInitials}</AvatarFallback>
               </Avatar>
 
               <div className="flex-1">
                 <Textarea
+                  aria-label="Escrever comentário"
                   placeholder="Postar sua resposta"
                   className="max-h-[20vh] min-h-[4em] w-full resize-none border-none p-0 text-sm shadow-none focus-visible:ring-0"
                   value={commentText}

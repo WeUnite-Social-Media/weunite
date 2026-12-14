@@ -114,7 +114,11 @@ export function EditPost({ open, onOpenChange, post }: EditPostProps) {
           </div>
           <DialogFooter className="mt-4">
             <DialogClose asChild>
-              <Button variant="outline" className="hover:cursor-pointer">
+              <Button
+                type="button"
+                variant="outline"
+                className="hover:cursor-pointer"
+              >
                 Cancelar
               </Button>
             </DialogClose>
