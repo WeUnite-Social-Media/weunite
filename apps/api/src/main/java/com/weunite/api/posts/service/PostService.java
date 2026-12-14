@@ -1,6 +1,6 @@
 package com.weunite.api.posts.service;
 
-import com.weunite.api.common.exception.UnauthorizedException;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.storage.service.CloudinaryService;
 import com.weunite.api.posts.domain.Post;
@@ -67,7 +67,7 @@ public class PostService {
         postRepository.findByIdAndDeletedFalse(postId).orElseThrow(PostNotFoundException::new);
 
     if (!userId.equals(existingPost.getUser().getId())) {
-      throw new UnauthorizedException("Você precisa estar logado para atualizar esta publicação");
+      throw new ForbiddenException("Você não tem permissão para atualizar esta publicação");
     }
 
     String imageUrl = existingPost.getImageUrl();
@@ -146,7 +146,7 @@ public class PostService {
         postRepository.findByIdAndDeletedFalse(postId).orElseThrow(PostNotFoundException::new);
 
     if (!userId.equals(post.getUser().getId())) {
-      throw new UnauthorizedException("Você precisa estar logado para deletar essa publicação!");
+      throw new ForbiddenException("Você não tem permissão para deletar essa publicação!");
     }
 
     post.setDeleted(true);

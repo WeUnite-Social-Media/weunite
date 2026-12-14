@@ -1,7 +1,7 @@
 package com.weunite.api.opportunities.service;
 
 import com.weunite.api.common.exception.BusinessRuleException;
-import com.weunite.api.common.exception.UnauthorizedException;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.time.BusinessDate;
 import com.weunite.api.opportunities.domain.Opportunity;
@@ -92,8 +92,7 @@ public class OpportunityService {
             .orElseThrow(OpportunityNotFoundException::new);
 
     if (!userId.equals(existingOpportunity.getCompany().getId())) {
-      throw new UnauthorizedException(
-          "Voce nao possui autorizacao para atualizar esta oportunidade.");
+      throw new ForbiddenException("Voce nao possui autorizacao para atualizar esta oportunidade.");
     }
 
     existingOpportunity.setTitle(updatedOpportunityDTO.title());
@@ -129,8 +128,7 @@ public class OpportunityService {
             .orElseThrow(OpportunityNotFoundException::new);
 
     if (!userId.equals(existingOpportunity.getCompany().getId())) {
-      throw new UnauthorizedException(
-          "Voce nao possui autorizacao para deletar esta oportunidade.");
+      throw new ForbiddenException("Voce nao possui autorizacao para deletar esta oportunidade.");
     }
 
     savedOpportunityRepository.deleteByOpportunityId(opportunityId);

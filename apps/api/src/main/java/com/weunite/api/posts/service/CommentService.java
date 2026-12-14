@@ -1,6 +1,6 @@
 package com.weunite.api.posts.service;
 
-import com.weunite.api.common.exception.UnauthorizedException;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.notifications.domain.NotificationType;
 import com.weunite.api.notifications.service.NotificationService;
@@ -126,7 +126,7 @@ public class CommentService {
             .orElseThrow(CommentNotFoundException::new);
 
     if (!userId.equals(existingComment.getUser().getId())) {
-      throw new UnauthorizedException("Você precisa estar logado para atualizar este comentário");
+      throw new ForbiddenException("Você não tem permissão para atualizar este comentário");
     }
 
     existingComment.setText(updatedComment.text());
@@ -144,7 +144,7 @@ public class CommentService {
             .orElseThrow(CommentNotFoundException::new);
 
     if (!userId.equals(comment.getUser().getId())) {
-      throw new UnauthorizedException("Você precisa estar logado para deletar esse comentário!");
+      throw new ForbiddenException("Você não tem permissão para deletar esse comentário!");
     }
 
     comment.setDeleted(true);

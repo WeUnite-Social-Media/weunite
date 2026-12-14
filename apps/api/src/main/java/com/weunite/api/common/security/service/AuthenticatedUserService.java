@@ -1,5 +1,6 @@
 package com.weunite.api.common.security.service;
 
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.exception.UnauthorizedException;
 import com.weunite.api.users.domain.Role;
 import com.weunite.api.users.domain.User;
@@ -21,7 +22,7 @@ public class AuthenticatedUserService {
     Long authenticatedUserId = requireUserId(jwt);
 
     if (!authenticatedUserId.equals(requestedUserId)) {
-      throw new UnauthorizedException("Acao nao permitida para outro usuario");
+      throw new ForbiddenException("Acao nao permitida para outro usuario");
     }
 
     return authenticatedUserId;
@@ -35,7 +36,7 @@ public class AuthenticatedUserService {
             .orElseThrow(() -> new UnauthorizedException("Usuario autenticado nao encontrado"));
 
     if (!authenticatedUser.getUsername().equalsIgnoreCase(requestedUsername)) {
-      throw new UnauthorizedException("Acao nao permitida para outro usuario");
+      throw new ForbiddenException("Acao nao permitida para outro usuario");
     }
 
     return authenticatedUser.getUsername();
@@ -116,7 +117,7 @@ public class AuthenticatedUserService {
         user.getRole().stream().map(Role::getName).anyMatch("ADMIN"::equalsIgnoreCase);
 
     if (!isAdmin) {
-      throw new UnauthorizedException("Acao restrita a administradores");
+      throw new ForbiddenException("Acao restrita a administradores");
     }
 
     return authenticatedUserId;

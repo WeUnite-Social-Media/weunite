@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.weunite.api.common.exception.UnauthorizedException;
+import com.weunite.api.common.exception.ForbiddenException;
 import com.weunite.api.common.response.ResponseDTO;
 import com.weunite.api.common.storage.service.CloudinaryService;
 import com.weunite.api.posts.domain.Post;
@@ -300,7 +300,7 @@ public class PostServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw UnauthorizedException when user is not the owner during update")
+  @DisplayName("Should throw ForbiddenException when user is not the owner during update")
   void updatePostWithUnauthorizedUser() {
     Long userId = 1L;
     Long ownerId = 2L;
@@ -317,13 +317,12 @@ public class PostServiceTest {
 
     when(postRepository.findByIdAndDeletedFalse(postId)).thenReturn(Optional.of(existingPost));
 
-    UnauthorizedException exception =
+    ForbiddenException exception =
         assertThrows(
-            UnauthorizedException.class,
+            ForbiddenException.class,
             () -> postService.updatePost(userId, postId, updatedPostRequest, null));
 
-    assertEquals(
-        "Você precisa estar logado para atualizar esta publicação", exception.getMessage());
+    assertEquals("Você não tem permissão para atualizar esta publicação", exception.getMessage());
     verify(postRepository).findByIdAndDeletedFalse(postId);
     verifyNoInteractions(postMapper, cloudinaryService);
   }
@@ -412,7 +411,7 @@ public class PostServiceTest {
   }
 
   @Test
-  @DisplayName("Should throw UnauthorizedException when user is not the owner during deletion")
+  @DisplayName("Should throw ForbiddenException when user is not the owner during deletion")
   void deletePostWithUnauthorizedUser() {
     Long userId = 1L;
     Long ownerId = 2L;
@@ -428,10 +427,10 @@ public class PostServiceTest {
 
     when(postRepository.findByIdAndDeletedFalse(postId)).thenReturn(Optional.of(existingPost));
 
-    UnauthorizedException exception =
-        assertThrows(UnauthorizedException.class, () -> postService.deletePost(userId, postId));
+    ForbiddenException exception =
+        assertThrows(ForbiddenException.class, () -> postService.deletePost(userId, postId));
 
-    assertEquals("Você precisa estar logado para deletar essa publicação!", exception.getMessage());
+    assertEquals("Você não tem permissão para deletar essa publicação!", exception.getMessage());
     verify(postRepository).findByIdAndDeletedFalse(postId);
     verify(postRepository, never()).delete(any());
     verifyNoInteractions(postMapper);
