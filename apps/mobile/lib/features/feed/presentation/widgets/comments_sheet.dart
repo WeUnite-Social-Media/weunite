@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/network/media_url.dart';
 import '../../../profile/presentation/navigation/open_user_profile.dart';
 import '../../domain/entities/comment.dart';
 import '../../domain/post_events.dart';
@@ -197,7 +198,7 @@ class _CommentTile extends StatelessWidget {
             radius: 18,
             backgroundImage: comment.authorAvatar == null
                 ? null
-                : NetworkImage(comment.authorAvatar!),
+                : NetworkImage(resolveMediaUrl(comment.authorAvatar!)),
             child: comment.authorAvatar == null
                 ? Text(_initials(comment.authorName))
                 : null,

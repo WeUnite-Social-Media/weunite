@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/network/media_url.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/time_ago.dart';
 import '../../../../core/widgets/weunite_card.dart';
@@ -141,7 +142,7 @@ class _OpportunityHeader extends StatelessWidget {
           child: CircleAvatar(
             backgroundImage: opportunity.companyAvatar == null
                 ? null
-                : NetworkImage(opportunity.companyAvatar!),
+                : NetworkImage(resolveMediaUrl(opportunity.companyAvatar!)),
             child: opportunity.companyAvatar == null
                 ? Text(_initial(opportunity.companyName))
                 : null,
@@ -501,7 +502,7 @@ class OpportunityDetailSheet extends StatelessWidget {
           leading: CircleAvatar(
             backgroundImage: opportunity.companyAvatar == null
                 ? null
-                : NetworkImage(opportunity.companyAvatar!),
+                : NetworkImage(resolveMediaUrl(opportunity.companyAvatar!)),
             child: opportunity.companyAvatar == null
                 ? Text(
                     opportunity.companyName.trim().isEmpty

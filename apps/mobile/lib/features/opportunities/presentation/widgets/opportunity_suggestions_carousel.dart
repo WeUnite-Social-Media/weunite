@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/network/media_url.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/opportunity.dart';
 
@@ -33,7 +34,7 @@ class OpportunitySuggestionsCarousel extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 168,
+            height: 208,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: opportunities.length,
@@ -81,7 +82,7 @@ class _OpportunitySuggestionCard extends StatelessWidget {
                       radius: 14,
                       backgroundImage: opportunity.companyAvatar == null
                           ? null
-                          : NetworkImage(opportunity.companyAvatar!),
+                          : NetworkImage(resolveMediaUrl(opportunity.companyAvatar!)),
                       child: opportunity.companyAvatar == null
                           ? Text(
                               _initial(opportunity.companyName),

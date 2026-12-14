@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/network/media_url.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/profile.dart';
 
@@ -29,7 +30,10 @@ class ProfileHeader extends StatelessWidget {
                 color: AppColors.primary,
                 child: profile.bannerImg == null
                     ? null
-                    : Image.network(profile.bannerImg!, fit: BoxFit.cover),
+                    : Image.network(
+                        resolveMediaUrl(profile.bannerImg!),
+                        fit: BoxFit.cover,
+                      ),
               ),
               Positioned(
                 left: 20,
@@ -41,7 +45,7 @@ class ProfileHeader extends StatelessWidget {
                     radius: 44,
                     backgroundImage: profile.profileImg == null
                         ? null
-                        : NetworkImage(profile.profileImg!),
+                        : NetworkImage(resolveMediaUrl(profile.profileImg!)),
                     child: profile.profileImg == null
                         ? Text(
                             _initial(profile.name),

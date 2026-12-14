@@ -12,6 +12,35 @@ elas foram feitas e como foram verificadas. O app desktop (`.exe`) leva a versã
 
 ---
 
+## 1.0.12 — 2026-12-13
+
+**Mobile: mídia do disco local, vídeo e overflow do carrossel** · branch `fix/mobile-media-urls`
+
+Achados no teste do app Flutter no emulador do Android Studio, contra a API do `.exe` 1.0.9
+(`10.0.2.2:18080`). Login, feed, chat, perfil e oportunidades funcionam; estes três não:
+
+- **Imagens do disco local não carregavam.** Com a API gravando em disco (1.0.9), o anexo
+  de chat volta como caminho relativo (`/uploads/chat/...`) e posts, avatares e banners
+  voltam absolutos com o host de quem enviou (`http://127.0.0.1:18080/...`), que no celular
+  ou emulador é o próprio aparelho. Novo `resolveMediaUrl`
+  (`lib/core/network/media_url.dart`) completa o caminho relativo e troca host de loopback
+  pela origem da API configurada, só para caminhos `/uploads/`. URLs `https` (Cloudinary) e
+  hosts não locais passam sem mudança. Aplicado nos 17 pontos de `Image.network`,
+  `NetworkImage` e `AudioMessagePlayer` (feed, comentários, chat, busca, notificações,
+  oportunidades e perfil). Equivale ao `resolveMediaBaseUrl` do web.
+- **Post com vídeo aparecia como bloco vazio.** O mobile só desenha imagem. Agora mostra
+  um aviso "Vídeo — assista no app web" para `.mp4`, `.webm` e `.mov`. Player de vídeo
+  fica como pendência (exige um pacote novo).
+- **`BOTTOM OVERFLOWED BY 34 PIXELS` no carrossel de sugestões** de Oportunidades: a altura
+  fixa do cartão passou de 168 para 208.
+- Testes novos em `test/core/network/media_url_test.dart` (8 casos).
+- Sem mudança no desktop, na API ou na web; a versão do `.exe` segue 1.0.9.
+- Verificação: contagem de parênteses, colchetes e chaves conferida nos 12 arquivos
+  alterados. Não compilado nem testado aqui; precisa de `flutter test` e de
+  `flutter build apk --debug` na máquina do projeto.
+
+---
+
 ## 1.0.11 — 2026-12-13
 
 **Mobile: erro de sintaxe no `post_card.dart`** · branch `fix/mobile-post-card-syntax`

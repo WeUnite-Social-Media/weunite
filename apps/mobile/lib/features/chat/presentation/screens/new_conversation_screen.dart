@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/network/media_url.dart';
 import '../../../../core/session/current_user_provider.dart';
 import '../../../profile/domain/entities/profile.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
@@ -132,7 +133,7 @@ class _NewConversationViewState extends State<_NewConversationView> {
                 leading: CircleAvatar(
                   backgroundImage: profile.profileImg == null
                       ? null
-                      : NetworkImage(profile.profileImg!),
+                      : NetworkImage(resolveMediaUrl(profile.profileImg!)),
                   child: profile.profileImg == null
                       ? Text(_initials(profile.name))
                       : null,

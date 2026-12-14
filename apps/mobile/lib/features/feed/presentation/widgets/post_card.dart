@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/network/media_url.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/weunite_card.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
@@ -58,7 +59,7 @@ class PostCard extends StatelessWidget {
             leading: CircleAvatar(
               backgroundImage: post.authorAvatar == null
                   ? null
-                  : NetworkImage(post.authorAvatar!),
+                  : NetworkImage(resolveMediaUrl(post.authorAvatar!)),
               child: post.authorAvatar == null
                   ? Text(_initials(post.authorName))
                   : null,
@@ -105,14 +106,17 @@ class PostCard extends StatelessWidget {
             ),
           ),
           if (post.content?.isNotEmpty ?? false) Text(post.content!),
-          if (post.mediaUrl != null) ...[
+          if (post.mediaUrl != null && isVideoMediaUrl(post.mediaUrl!)) ...[
+            const SizedBox(height: 12),
+            const _VideoPlaceholder(),
+          ] else if (post.mediaUrl != null) ...[
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 420),
                 child: Image.network(
-                  post.mediaUrl!,
+                  resolveMediaUrl(post.mediaUrl!),
                   width: double.infinity,
                   fit: BoxFit.cover,
                   loadingBuilder: (context, child, progress) {
@@ -196,3 +200,34 @@ class PostCard extends StatelessWidget {
 }
 
 enum _PostMenuAction { report }
+
+/// Shown in place of a video post's media: this client only draws images and
+/// has no video player, so a video file would otherwise render as an empty
+/// block (the image decoder cannot read it).
+class _VideoPlaceholder extends StatelessWidget {
+  const _VideoPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).disabledColor;
+    return Container(
+      height: 120,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.videocam_outlined, size: 32, color: color),
+          const SizedBox(height: 8),
+          Text(
+            'Vídeo — assista no app web',
+            style: TextStyle(color: color),
+          ),
+        ],
+      ),
+    );
+  }
+}

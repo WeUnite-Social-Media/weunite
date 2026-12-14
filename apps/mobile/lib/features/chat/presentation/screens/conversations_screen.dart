@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/network/media_url.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../domain/entities/conversation.dart';
@@ -182,7 +183,7 @@ class _ConversationTile extends StatelessWidget {
                 radius: 24,
                 backgroundImage: conversation.peerAvatar == null
                     ? null
-                    : NetworkImage(conversation.peerAvatar!),
+                    : NetworkImage(resolveMediaUrl(conversation.peerAvatar!)),
                 child: conversation.peerAvatar == null
                     ? Text(_initials(conversation.peerName ?? '?'))
                     : null,

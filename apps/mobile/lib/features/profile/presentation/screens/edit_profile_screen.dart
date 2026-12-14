@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/network/media_url.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/profile.dart';
 import '../../domain/repositories/profile_repository.dart';
@@ -368,7 +369,10 @@ class _BannerPicker extends StatelessWidget {
             child: picked != null
                 ? Image.file(File(picked), fit: BoxFit.cover)
                 : showCurrent
-                    ? Image.network(profile.bannerImg!, fit: BoxFit.cover)
+                    ? Image.network(
+                        resolveMediaUrl(profile.bannerImg!),
+                        fit: BoxFit.cover,
+                      )
                     : Container(color: AppColors.muted),
           ),
         ),
@@ -415,7 +419,7 @@ class _AvatarPicker extends StatelessWidget {
           backgroundImage: picked != null
               ? FileImage(File(picked)) as ImageProvider<Object>
               : profile.profileImg != null
-                  ? NetworkImage(profile.profileImg!)
+                  ? NetworkImage(resolveMediaUrl(profile.profileImg!))
                   : null,
           child: picked == null && profile.profileImg == null
               ? Text(profile.name.isEmpty ? '?' : profile.name[0].toUpperCase())

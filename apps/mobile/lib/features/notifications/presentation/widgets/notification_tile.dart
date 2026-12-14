@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/network/media_url.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/app_notification.dart';
 import '../../domain/notification_grouping.dart';
@@ -35,7 +36,7 @@ class NotificationTile extends StatelessWidget {
                 radius: 22,
                 backgroundImage: notification.actorProfileImg == null
                     ? null
-                    : NetworkImage(notification.actorProfileImg!),
+                    : NetworkImage(resolveMediaUrl(notification.actorProfileImg!)),
                 child: notification.actorProfileImg == null
                     ? Text(_initials(notification.actorName))
                     : null,

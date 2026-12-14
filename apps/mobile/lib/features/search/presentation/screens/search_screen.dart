@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/network/media_url.dart';
 import '../../../feed/domain/repositories/feed_repository.dart';
 import '../../../feed/presentation/widgets/comments_sheet.dart';
 import '../../../feed/presentation/widgets/post_card.dart';
@@ -161,7 +162,7 @@ class _UserTile extends StatelessWidget {
       leading: CircleAvatar(
         backgroundImage: profile.profileImg == null
             ? null
-            : NetworkImage(profile.profileImg!),
+            : NetworkImage(resolveMediaUrl(profile.profileImg!)),
         child:
             profile.profileImg == null ? Text(_initials(profile.name)) : null,
       ),

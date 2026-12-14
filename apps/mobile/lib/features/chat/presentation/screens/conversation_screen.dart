@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/network/media_url.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
@@ -149,7 +150,7 @@ class _MessageBubble extends StatelessWidget {
                     maxWidth: 240,
                   ),
                   child: Image.network(
-                    message.content,
+                    resolveMediaUrl(message.content),
                     fit: BoxFit.cover,
                     loadingBuilder: (context, child, progress) => progress ==
                             null
@@ -175,7 +176,7 @@ class _MessageBubble extends StatelessWidget {
               // domain/message_media.dart), so this is detected from the
               // content URL itself, never from `message.type` — mirrors
               // `apps/web`'s `Message.tsx`.
-              AudioMessagePlayer(url: message.content)
+              AudioMessagePlayer(url: resolveMediaUrl(message.content))
             else
               Text(
                 message.deleted
