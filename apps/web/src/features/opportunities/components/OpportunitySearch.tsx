@@ -13,8 +13,12 @@ export default function OpportunitySearch({
   return (
     <div className="w-[96vw] max-w-[45em] ml-2 md:ml-0">
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Search
+          className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+          aria-hidden="true"
+        />
         <Input
+          aria-label="Buscar oportunidades"
           placeholder="Buscar oportunidades..."
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}

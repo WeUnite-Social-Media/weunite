@@ -55,7 +55,15 @@ import { getTimeAgo } from "@/shared/hooks/useGetTimeAgo";
 import type { Comment } from "@/shared/types/comment.types";
 import { getInitials } from "@/shared/utils/getInitials";
 
-const actions = [{ icon: Heart }, { icon: MessageCircle }, { icon: Repeat2 }];
+const actions = [
+  {
+    icon: Heart,
+    label: "Curtir comentário",
+    activeLabel: "Descurtir comentário",
+  },
+  { icon: MessageCircle, label: "Responder comentário" },
+  { icon: Repeat2, label: "Repostar comentário" },
+];
 
 const sameId = (
   left?: string | number | null,
@@ -173,7 +181,10 @@ export default function Comment({ comment }: { comment: Comment }) {
             className="h-[2.8em] w-[2.8em] hover:cursor-pointer"
             onClick={handleProfileClick}
           >
-            <AvatarImage src={comment.user.profileImg} alt="profile image" />
+            <AvatarImage
+              src={comment.user.profileImg}
+              alt={`Foto de perfil de ${comment.user.username}`}
+            />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
 
@@ -192,7 +203,13 @@ export default function Comment({ comment }: { comment: Comment }) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <EllipsisVertical className="ml-auto h-5 w-5 cursor-pointer text-muted-foreground transition-colors hover:text-primary" />
+              <button
+                type="button"
+                aria-label="Mais opções do comentário"
+                className="ml-auto cursor-pointer text-muted-foreground transition-colors hover:text-primary"
+              >
+                <EllipsisVertical className="h-5 w-5" aria-hidden="true" />
+              </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               {isOwner ? (
@@ -287,8 +304,16 @@ export default function Comment({ comment }: { comment: Comment }) {
           <div className="flex w-full justify-between">
             <CardAction className="flex items-center gap-3 hover:cursor-pointer">
               {actions.map((action, index) => (
-                <div
-                  key={index}
+                <button
+                  key={action.label}
+                  type="button"
+                  aria-label={
+                    index === 0 && isLikedState && action.activeLabel
+                      ? action.activeLabel
+                      : action.label
+                  }
+                  aria-pressed={index === 0 ? isLikedState : undefined}
+                  className="hover:cursor-pointer"
                   onClick={(event) => {
                     event.preventDefault();
 
@@ -298,20 +323,28 @@ export default function Comment({ comment }: { comment: Comment }) {
                   }}
                 >
                   <action.icon
+                    aria-hidden="true"
                     className={`h-5 w-5 transition-colors ${
                       index === 0 && isLikedState
                         ? "fill-red-500 text-red-500"
                         : "text-muted-foreground"
                     }`}
                   />
-                </div>
+                </button>
               ))}
             </CardAction>
 
             <CardAction className="flex items-right gap-2 hover:cursor-pointer">
-              <div>
-                <Bookmark className="varient-ghost h-5 w-5 text-muted-foreground" />
-              </div>
+              <button
+                type="button"
+                aria-label="Salvar comentário"
+                className="hover:cursor-pointer"
+              >
+                <Bookmark
+                  aria-hidden="true"
+                  className="varient-ghost h-5 w-5 text-muted-foreground"
+                />
+              </button>
             </CardAction>
           </div>
         </CardFooter>

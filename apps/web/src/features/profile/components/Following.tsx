@@ -76,10 +76,11 @@ export default function Following({
     }
 
     const pages = followingData?.pages ?? [];
-    const hasFailedPage = pages.some((page) => !page.success);
+    const failedPage = pages.find((page) => !page.success);
 
-    if (hasFailedPage) {
-      return <p>Erro ao buscar usuarios seguidos.</p>;
+    if (failedPage) {
+      // 403: private account the viewer does not follow (message from the API).
+      return <p>{failedPage.error || "Erro ao buscar usuarios seguidos."}</p>;
     }
 
     const following = pages.flatMap((page) => page.data?.data ?? []);
@@ -112,14 +113,26 @@ export default function Following({
   if (!isDesktop && isTablet) {
     return (
       <Drawer open={isOpen} onOpenChange={onOpenChange}>
-        <DrawerContent className="h-[100vh] data-[vaul-drawer-direction=bottom]:max-h-[100vh] mt-0">
+        <DrawerContent
+          className="h-[100vh] data-[vaul-drawer-direction=bottom]:max-h-[100vh] mt-0"
+          aria-describedby={undefined}
+        >
           <DrawerHeader className="pt-8 px-6 relative">
-            <DrawerClose className="absolute rounded-sm transition-opacity right-4">
-              <CloseIcon className="h-5 w-5 hover:cursor-pointer" />
+            <DrawerClose
+              aria-label="Fechar seguindo"
+              className="absolute rounded-sm transition-opacity right-4"
+            >
+              <CloseIcon
+                className="h-5 w-5 hover:cursor-pointer"
+                aria-hidden="true"
+              />
             </DrawerClose>
             <DrawerTitle className="mb-4">Seguindo</DrawerTitle>
             <div className="relative">
-              <Input placeholder="Pesquisar..." />
+              <Input
+                placeholder="Pesquisar..."
+                aria-label="Pesquisar seguindo"
+              />
             </div>
           </DrawerHeader>
           <div
@@ -153,7 +166,7 @@ export default function Following({
           <DialogTitle>Seguindo</DialogTitle>
           <DialogClose />
           <div className="relative">
-            <Input placeholder="Pesquisar..." />
+            <Input placeholder="Pesquisar..." aria-label="Pesquisar seguindo" />
           </div>
         </DialogHeader>
         <div

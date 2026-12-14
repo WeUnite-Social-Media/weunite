@@ -232,12 +232,14 @@ export const MessageInput = ({
               </div>
 
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 className="h-6 w-6"
+                aria-label={`Remover arquivo ${filePreview.file.name}`}
                 onClick={() => handleRemoveFile(index)}
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           ))}
@@ -251,10 +253,12 @@ export const MessageInput = ({
             type="button"
             variant="ghost"
             size="icon"
+            aria-label="Abrir seletor de emojis"
+            aria-expanded={showEmojiPicker}
             onClick={() => setShowEmojiPicker(!showEmojiPicker)}
             className={showEmojiPicker ? "bg-accent" : ""}
           >
-            <Smile size={20} />
+            <Smile size={20} aria-hidden="true" />
           </Button>
 
           {showEmojiPicker && (
@@ -281,11 +285,12 @@ export const MessageInput = ({
           type="button"
           variant="ghost"
           size="icon"
+          aria-label="Anexar arquivo"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploadMutation.isPending}
           className="shrink-0"
         >
-          <Paperclip size={20} />
+          <Paperclip size={20} aria-hidden="true" />
         </Button>
 
         <input
@@ -293,6 +298,7 @@ export const MessageInput = ({
           type="file"
           multiple
           accept="image/*,.pdf,.doc,.docx,.txt"
+          aria-label="Selecionar arquivos"
           onChange={handleFileSelect}
           className="hidden"
         />
@@ -302,6 +308,7 @@ export const MessageInput = ({
           value={message}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
+          aria-label="Digite sua mensagem"
           className="flex-1 min-w-0 min-h-[40px] max-h-[120px] resize-none border-0 bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring"
           placeholder="Digite sua mensagem..."
           rows={1}
@@ -310,11 +317,12 @@ export const MessageInput = ({
           <Button
             type="button"
             size="icon"
+            aria-label="Enviar mensagem"
             onClick={handleSend}
             disabled={uploadMutation.isPending}
             className="shrink-0"
           >
-            <Send size={18} />
+            <Send size={18} aria-hidden="true" />
           </Button>
         ) : (
           <AudioRecorder onSendAudio={handleSendAudio} />

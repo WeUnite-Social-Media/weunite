@@ -38,13 +38,17 @@ export function SelectedSkills({
         >
           {skill}
           {showRemove && onRemoveSkill && (
-            <X
-              className="h-3 w-3 cursor-pointer hover:bg-secondary/60 rounded-full"
+            <button
+              type="button"
+              aria-label={`Remover habilidade ${skill}`}
+              className="cursor-pointer rounded-full hover:bg-secondary/60"
               onClick={(e) => {
                 e.stopPropagation();
                 onRemoveSkill(skill);
               }}
-            />
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
           )}
         </Badge>
       ))}

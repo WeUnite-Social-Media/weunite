@@ -40,11 +40,15 @@ export const ImageModal = ({ imageUrl, onClose }: ImageModalProps) => {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Visualização da imagem"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div className="absolute top-4 right-4 flex gap-2 z-10">
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             handleDownload();
@@ -52,14 +56,15 @@ export const ImageModal = ({ imageUrl, onClose }: ImageModalProps) => {
           className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors backdrop-blur-sm"
           aria-label="Baixar imagem"
         >
-          <Download size={24} />
+          <Download size={24} aria-hidden="true" />
         </button>
         <button
+          type="button"
           onClick={onClose}
           className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors backdrop-blur-sm"
           aria-label="Fechar"
         >
-          <X size={24} />
+          <X size={24} aria-hidden="true" />
         </button>
       </div>
 

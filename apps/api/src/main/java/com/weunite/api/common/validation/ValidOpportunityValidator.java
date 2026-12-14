@@ -1,9 +1,9 @@
 package com.weunite.api.common.validation;
 
+import com.weunite.api.common.time.BusinessDate;
 import com.weunite.api.opportunities.dto.OpportunityRequestDTO;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-import java.time.LocalDate;
 
 public class ValidOpportunityValidator
     implements ConstraintValidator<ValidOpportunity, OpportunityRequestDTO> {
@@ -40,7 +40,7 @@ public class ValidOpportunityValidator
     if (dto.dateEnd() == null) {
       addViolation(context, "dateEnd", "A data de término é obrigatória");
       valid = false;
-    } else if (dto.dateEnd().isBefore(LocalDate.now())) {
+    } else if (dto.dateEnd().isBefore(BusinessDate.today())) {
       addViolation(context, "dateEnd", "A data de término não pode estar no passado");
       valid = false;
     }
