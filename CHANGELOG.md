@@ -12,6 +12,24 @@ elas foram feitas e como foram verificadas. O app desktop (`.exe`) leva a versã
 
 ---
 
+## 1.0.11 — 2026-12-13
+
+**Mobile: erro de sintaxe no `post_card.dart`** · branch `fix/mobile-post-card-syntax`
+
+Achado ao gerar o primeiro APK debug (`flutter build apk`): o app Flutter não compilava.
+O commit `f1942c5` (tela de detalhes da publicação) envolveu o conteúdo do card num
+`InkWell`, mas deixou um `)` sobrando no menu de três pontos e não fechou o `InkWell`.
+O compilador acusava `Can't find ']' to match '['` na linha 84 e erros em cascata.
+
+- `apps/mobile/lib/features/feed/presentation/widgets/post_card.dart`: removido o `)`
+  sobrando e fechado o `InkWell`. Nenhuma mudança de comportamento.
+- A indentação do bloco interno ficou como estava; `dart format` no arquivo ajusta.
+- Sem mudança no desktop, na API ou na web; a versão do `.exe` segue 1.0.9.
+- Verificação: contagem de `()`, `[]` e `{}` do arquivo balanceada (76/76, 7/7, 12/12).
+  Não compilado aqui; falta rodar `flutter build apk --debug` na máquina do projeto.
+
+---
+
 ## 1.0.10 — 2026-12-13
 
 **Mobile: HTTP local liberado só no build de debug** · branch `feat/mobile-debug-cleartext`

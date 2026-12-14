@@ -97,7 +97,6 @@ class PostCard extends StatelessWidget {
                               style: TextStyle(color: AppColors.destructive),
                             ),
                           ],
-                          ),
                         ),
                       ),
                     ],
@@ -160,6 +159,7 @@ class PostCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
       ),
     );
   }
