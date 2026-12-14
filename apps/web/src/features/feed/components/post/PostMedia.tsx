@@ -35,7 +35,7 @@ export default function PostMedia({
   return (
     <img
       src={mediaUrl}
-      alt="Post media"
+      alt="Mídia da publicação"
       className={cn(
         "mb-2 max-h-[500px] max-w-full rounded-sm object-contain",
         className,
