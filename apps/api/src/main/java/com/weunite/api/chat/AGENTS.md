@@ -23,6 +23,7 @@ This module owns chat conversations, messages, and user chat presence in `com.we
 - `service/MessageService.java`
 - `service/ConversationService.java`
 - `service/UserStatusService.java`
+- `service/ChatSubscriptionAuthorizer.java`: who may subscribe to which STOMP topic.
 
 ## Core use cases
 
@@ -47,6 +48,12 @@ This module owns chat conversations, messages, and user chat presence in `com.we
   before delegating to services.
 - Derive websocket presence user ids from the authenticated websocket session instead of trusting
   client-supplied payload ids.
+- STOMP payloads that carry a user id (`/app/chat.sendMessage` `senderId`, `/app/chat.markAsRead`
+  `userId`) must match the session user (`AuthenticatedUserService.requireMatchingSessionUserId`).
+- Every topic a client may SUBSCRIBE to is allow-listed in `service/ChatSubscriptionAuthorizer`:
+  conversation topics need a participant, notification topics only their owner, status topics are
+  open to signed-in users, anything else is refused. Publishing to a new topic means adding its
+  rule there.
 
 ## Validation
 

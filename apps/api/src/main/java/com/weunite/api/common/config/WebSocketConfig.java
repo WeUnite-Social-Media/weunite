@@ -1,5 +1,6 @@
 package com.weunite.api.common.config;
 
+import com.weunite.api.chat.service.ChatSubscriptionAuthorizer;
 import java.util.Collections;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
@@ -24,6 +25,8 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
   @Autowired private JwtDecoder jwtDecoder;
+
+  @Autowired private ChatSubscriptionAuthorizer chatSubscriptionAuthorizer;
 
   @Override
   public void configureMessageBroker(MessageBrokerRegistry config) {
@@ -79,6 +82,15 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
               } else {
                 throw new IllegalArgumentException("Token não fornecido");
               }
+            }
+
+            if (accessor != null && StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
+              Object userId =
+                  accessor.getSessionAttributes() != null
+                      ? accessor.getSessionAttributes().get("userId")
+                      : null;
+              chatSubscriptionAuthorizer.authorize(
+                  accessor.getDestination(), userId instanceof Long id ? id : null);
             }
 
             return message;
