@@ -38,7 +38,7 @@ export const triggerHapticFeedback = (
         flutterBridge.callHandler("haptic", type);
       }
     } catch {
-      console.log("Haptic feedback not available");
+      // Fora do app Flutter o bridge não existe; vibrar é opcional.
     }
   }
 };
