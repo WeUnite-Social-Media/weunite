@@ -49,6 +49,66 @@ void main() {
       await subscription.cancel();
     });
 
+    test(
+        'a token Spring Security rejects (empty body, WWW-Authenticate) '
+        'ends the session', () async {
+      await tokenStorage.saveTokens(accessToken: 'expired-token');
+      apiClient.dio.httpClientAdapter = _FakeAdapter(
+        401,
+        body: null,
+        headers: {
+          'www-authenticate': [
+            'Bearer error="invalid_token", error_description="Jwt expired"',
+          ],
+        },
+      );
+      final expiredEvents = <void>[];
+      final subscription = sessionEvents.onExpired.listen(expiredEvents.add);
+
+      await expectLater(
+        apiClient.dio.get<dynamic>('/posts/get'),
+        throwsA(isA<DioException>()),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(await tokenStorage.readAccessToken(), isNull);
+      expect(expiredEvents, hasLength(1));
+      await subscription.cancel();
+    });
+
+    test(
+        'a business 401 (UnauthorizedException, e.g. not a participant of '
+        'the conversation) keeps the session and surfaces the message',
+        () async {
+      await tokenStorage.saveTokens(accessToken: 'valid-token');
+      apiClient.dio.httpClientAdapter = _FakeAdapter(
+        401,
+        body: {
+          'message': 'User is not a participant of this conversation',
+          'error': 'UNAUTHORIZED_EXCEPTION',
+          'timestamp': '2026-12-13T03:00:00Z',
+        },
+      );
+      final expiredEvents = <void>[];
+      final subscription = sessionEvents.onExpired.listen(expiredEvents.add);
+
+      Object? failure;
+      try {
+        await apiClient.dio.get<dynamic>('/conversations/30/messages/7');
+      } catch (error) {
+        failure = error;
+      }
+      await Future<void>.delayed(Duration.zero);
+
+      expect(await tokenStorage.readAccessToken(), 'valid-token');
+      expect(expiredEvents, isEmpty);
+      expect(
+        mapDioError(failure!).message,
+        'User is not a participant of this conversation',
+      );
+      await subscription.cancel();
+    });
+
     test('401 on /auth/login does not clear tokens nor emit onExpired',
         () async {
       await tokenStorage.saveTokens(accessToken: 'stale-token');
@@ -75,9 +135,15 @@ void main() {
 }
 
 class _FakeAdapter implements HttpClientAdapter {
-  _FakeAdapter(this.statusCode);
+  _FakeAdapter(
+    this.statusCode, {
+    this.body = const {'message': 'unauthorized'},
+    this.headers = const {},
+  });
 
   final int statusCode;
+  final Object? body;
+  final Map<String, List<String>> headers;
 
   @override
   Future<ResponseBody> fetch(
@@ -86,10 +152,11 @@ class _FakeAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     return ResponseBody.fromString(
-      jsonEncode({'message': 'unauthorized'}),
+      body == null ? '' : jsonEncode(body),
       statusCode,
       headers: {
-        Headers.contentTypeHeader: [Headers.jsonContentType],
+        if (body != null) Headers.contentTypeHeader: [Headers.jsonContentType],
+        ...headers,
       },
     );
   }

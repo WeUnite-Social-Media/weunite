@@ -40,7 +40,9 @@ class ApiClient {
         onError: (error, handler) async {
           final statusCode = error.response?.statusCode;
           final isLoginRequest = error.requestOptions.path == _loginPath;
-          if (statusCode == 401 && !isLoginRequest) {
+          if (statusCode == 401 &&
+              !isLoginRequest &&
+              !isBusinessUnauthorized(error.response?.data)) {
             // TODO(api): implementar refresh quando /auth/refresh existir.
             // Quando existir, usar `options.extra['retried']` para evitar
             // loop de retry e compartilhar um unico Future de refresh entre
@@ -57,6 +59,24 @@ class ApiClient {
   final Dio dio;
   final TokenStorage _tokenStorage;
   final SessionEvents _sessionEvents;
+}
+
+/// `errorCode` the API's `GlobalExceptionHandler` puts in the body of a 401
+/// raised by an `UnauthorizedException`.
+const _businessUnauthorizedError = 'UNAUTHORIZED_EXCEPTION';
+
+/// Whether a 401 body is the API's `ErrorResponse` for a business refusal,
+/// such as "User is not a participant of this conversation" or "no
+/// permission to edit this message", sent with a perfectly valid token.
+/// Those are shown as errors and must not end the session.
+///
+/// A missing, expired or invalid token is rejected earlier by Spring
+/// Security's `BearerTokenAuthenticationEntryPoint` with an empty body (and
+/// `WWW-Authenticate`), so anything that isn't this exact shape still
+/// counts as an expired session.
+@visibleForTesting
+bool isBusinessUnauthorized(Object? body) {
+  return body is Map && body['error'] == _businessUnauthorizedError;
 }
 
 AppException mapDioError(Object error, [StackTrace? stackTrace]) {
