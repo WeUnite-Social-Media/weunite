@@ -92,26 +92,34 @@ class OpportunitiesCubit extends Cubit<OpportunitiesState> {
     if (state.pendingIds.contains(opportunityId)) {
       return;
     }
-    final previous = state.opportunities;
-    if (!previous.any((opportunity) => opportunity.id == opportunityId)) {
+    final original = state.opportunities
+        .where((opportunity) => opportunity.id == opportunityId)
+        .firstOrNull;
+    if (original == null) {
       return;
     }
+    final optimisticCard = optimistic(original);
 
     emit(
       state.copyWith(
-        opportunities: _map(previous, opportunityId, optimistic),
+        opportunities: _map(state.opportunities, opportunityId, (_) {
+          return optimisticCard;
+        }),
         pendingIds: {...state.pendingIds, opportunityId},
         actionErrorMessage: () => null,
       ),
     );
+    // The answer is applied to the list as it is *now*, not to a snapshot
+    // taken before the request: another card may have been toggled, or the
+    // list reloaded, while this one was in flight.
     try {
       final result = await call();
       emit(
         state.copyWith(
           opportunities: _map(
-            previous,
+            state.opportunities,
             opportunityId,
-            (opportunity) => applyResult(opportunity, result),
+            (current) => applyResult(current, result),
           ),
           pendingIds: {...state.pendingIds}..remove(opportunityId),
         ),
@@ -119,7 +127,14 @@ class OpportunitiesCubit extends Cubit<OpportunitiesState> {
     } on AppException catch (error) {
       emit(
         state.copyWith(
-          opportunities: previous,
+          // Undo only our own optimistic change; a card a reload replaced
+          // meanwhile already shows what the server has.
+          opportunities: _map(
+            state.opportunities,
+            opportunityId,
+            (current) =>
+                identical(current, optimisticCard) ? original : current,
+          ),
           pendingIds: {...state.pendingIds}..remove(opportunityId),
           actionErrorMessage: () => error.message,
         ),
