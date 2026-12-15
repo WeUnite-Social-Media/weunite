@@ -80,6 +80,9 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   }
 
   /// Marks one notification as read: optimistic, reverted on failure.
+  ///
+  /// Reverting only undoes this one: a notification pushed or another one
+  /// marked while the request was in flight stays as it is.
   Future<void> markAsRead(int notificationId) async {
     final target = state.notifications
         .where((notification) => notification.id == notificationId)
@@ -87,27 +90,33 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     if (target == null || target.isRead) {
       return;
     }
-    final previousNotifications = state.notifications;
-    final previousUnreadCount = state.unreadCount;
 
     emit(
       state.copyWith(
         notifications: _replace(
-          previousNotifications,
+          state.notifications,
           notificationId,
           (notification) => notification.copyWith(isRead: true),
         ),
-        unreadCount: _decrement(previousUnreadCount),
+        unreadCount: _decrement(state.unreadCount),
         actionErrorMessage: () => null,
       ),
     );
     try {
       await _repository.markAsRead(notificationId);
     } on AppException catch (error) {
+      final stillMarked = state.notifications.any(
+        (notification) =>
+            notification.id == notificationId && notification.isRead,
+      );
       emit(
         state.copyWith(
-          notifications: previousNotifications,
-          unreadCount: previousUnreadCount,
+          notifications: _replace(
+            state.notifications,
+            notificationId,
+            (notification) => notification.copyWith(isRead: false),
+          ),
+          unreadCount: stillMarked ? state.unreadCount + 1 : state.unreadCount,
           actionErrorMessage: () => error.message,
         ),
       );
@@ -115,17 +124,23 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   }
 
   /// Marks every notification as read: optimistic, reverted on failure.
+  ///
+  /// Reverting only undoes what this call changed: the ones that were unread
+  /// go back to unread, and a notification pushed meanwhile stays.
   Future<void> markAllAsRead() async {
     if (!state.hasUnread) {
       return;
     }
-    final previousNotifications = state.notifications;
+    final wereUnread = {
+      for (final notification in state.notifications)
+        if (!notification.isRead) notification.id,
+    };
     final previousUnreadCount = state.unreadCount;
 
     emit(
       state.copyWith(
         notifications: [
-          for (final notification in previousNotifications)
+          for (final notification in state.notifications)
             notification.copyWith(isRead: true),
         ],
         unreadCount: 0,
@@ -137,8 +152,15 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     } on AppException catch (error) {
       emit(
         state.copyWith(
-          notifications: previousNotifications,
-          unreadCount: previousUnreadCount,
+          notifications: [
+            for (final notification in state.notifications)
+              if (wereUnread.contains(notification.id))
+                notification.copyWith(isRead: false)
+              else
+                notification,
+          ],
+          // Pushes counted since then stay on top of what was unread before.
+          unreadCount: state.unreadCount + previousUnreadCount,
           actionErrorMessage: () => error.message,
         ),
       );
@@ -146,35 +168,52 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   }
 
   /// Removes a notification: optimistic, reverted on failure.
+  ///
+  /// Reverting puts it back where it was (before the item that followed it)
+  /// and keeps anything pushed while the request was in flight.
   Future<void> delete(int notificationId) async {
-    final previousNotifications = state.notifications;
-    final target = previousNotifications
-        .where((notification) => notification.id == notificationId)
-        .firstOrNull;
-    if (target == null) {
+    final before = state.notifications;
+    final index = before.indexWhere(
+      (notification) => notification.id == notificationId,
+    );
+    if (index < 0) {
       return;
     }
-    final previousUnreadCount = state.unreadCount;
+    final target = before[index];
+    final followingIds = [
+      for (final notification in before.skip(index + 1)) notification.id,
+    ];
 
     emit(
       state.copyWith(
         notifications: [
-          for (final notification in previousNotifications)
+          for (final notification in before)
             if (notification.id != notificationId) notification,
         ],
-        unreadCount: target.isRead
-            ? previousUnreadCount
-            : _decrement(previousUnreadCount),
+        unreadCount:
+            target.isRead ? state.unreadCount : _decrement(state.unreadCount),
         actionErrorMessage: () => null,
       ),
     );
     try {
       await _repository.delete(notificationId);
     } on AppException catch (error) {
+      final current = state.notifications;
+      if (current.any((notification) => notification.id == notificationId)) {
+        emit(state.copyWith(actionErrorMessage: () => error.message));
+        return;
+      }
+      final nextId = followingIds
+          .where((id) => current.any((notification) => notification.id == id))
+          .firstOrNull;
+      final insertAt = nextId == null
+          ? current.length
+          : current.indexWhere((notification) => notification.id == nextId);
       emit(
         state.copyWith(
-          notifications: previousNotifications,
-          unreadCount: previousUnreadCount,
+          notifications: [...current]..insert(insertAt, target),
+          unreadCount:
+              target.isRead ? state.unreadCount : state.unreadCount + 1,
           actionErrorMessage: () => error.message,
         ),
       );
