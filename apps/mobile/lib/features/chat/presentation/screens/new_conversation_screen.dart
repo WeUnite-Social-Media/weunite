@@ -1,3 +1,4 @@
+import '../../../../core/images/optimized_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -132,7 +133,11 @@ class _NewConversationViewState extends State<_NewConversationView> {
                 leading: CircleAvatar(
                   backgroundImage: profile.profileImg == null
                       ? null
-                      : NetworkImage(profile.profileImg!),
+                      : resizedNetworkImage(
+                          context,
+                          profile.profileImg!,
+                          logicalWidth: 40,
+                        ),
                   child: profile.profileImg == null
                       ? Text(_initials(profile.name))
                       : null,

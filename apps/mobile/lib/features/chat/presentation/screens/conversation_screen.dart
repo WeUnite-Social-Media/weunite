@@ -264,8 +264,12 @@ class _MessageBubble extends StatelessWidget {
                     maxHeight: 260,
                     maxWidth: 240,
                   ),
-                  child: Image.network(
-                    message.content,
+                  child: Image(
+                    image: resizedNetworkImage(
+                      context,
+                      message.content,
+                      logicalWidth: 240,
+                    ),
                     fit: BoxFit.cover,
                     loadingBuilder: (context, child, progress) => progress ==
                             null

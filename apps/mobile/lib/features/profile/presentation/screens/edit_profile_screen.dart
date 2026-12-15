@@ -1,3 +1,4 @@
+import '../../../../core/images/optimized_image.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -368,7 +369,14 @@ class _BannerPicker extends StatelessWidget {
             child: picked != null
                 ? Image.file(File(picked), fit: BoxFit.cover)
                 : showCurrent
-                    ? Image.network(profile.bannerImg!, fit: BoxFit.cover)
+                    ? Image(
+                        image: resizedNetworkImage(
+                          context,
+                          profile.bannerImg!,
+                          logicalWidth: MediaQuery.sizeOf(context).width,
+                        ),
+                        fit: BoxFit.cover,
+                      )
                     : Container(color: AppColors.muted),
           ),
         ),
@@ -415,7 +423,11 @@ class _AvatarPicker extends StatelessWidget {
           backgroundImage: picked != null
               ? FileImage(File(picked)) as ImageProvider<Object>
               : profile.profileImg != null
-                  ? NetworkImage(profile.profileImg!)
+                  ? resizedNetworkImage(
+                      context,
+                      profile.profileImg!,
+                      logicalWidth: 72,
+                    )
                   : null,
           child: picked == null && profile.profileImg == null
               ? Text(profile.name.isEmpty ? '?' : profile.name[0].toUpperCase())
