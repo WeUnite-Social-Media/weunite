@@ -139,9 +139,12 @@ void main() {
   });
 
   group('PresenceAnnouncer', () {
-    test(
+    // testWidgets runs on a fake clock: `tester.pump(duration)` fires the
+    // heartbeat timer deterministically, with the production 45s interval,
+    // instead of racing real 30ms timers on a loaded machine.
+    testWidgets(
         'announces ONLINE on connect and on every heartbeat, OFFLINE when '
-        'backgrounded, and ONLINE again when back', () async {
+        'backgrounded, and ONLINE again when back', (tester) async {
       final factory = _StompFactory();
       final client = RealtimeClient(
         config: const AppConfig(
@@ -152,17 +155,15 @@ void main() {
         clientFactory: factory.call,
         log: (_) {},
       );
-      final announcer = PresenceAnnouncer(
-        client,
-        heartbeat: const Duration(milliseconds: 30),
-      );
+      final announcer = PresenceAnnouncer(client);
+      const heartbeat = Duration(seconds: 45);
 
       // The socket only opens for a subscription; the announcer never opens
       // it by itself.
       final sub = client.subscribe<String>('/topic/x', (body) => body).listen(
             (_) {},
           );
-      await pumpEventQueue();
+      await tester.pump();
       final stomp = factory.clients.single;
       stomp.connected = true;
       stomp.config.onConnect(StompFrame(command: 'CONNECTED'));
@@ -175,22 +176,31 @@ void main() {
 
       expect(statuses(), ['ONLINE']);
 
-      await Future<void>.delayed(const Duration(milliseconds: 75));
-      expect(statuses().length, greaterThanOrEqualTo(3));
-      expect(statuses().toSet(), {'ONLINE'});
+      await tester.pump(heartbeat - const Duration(seconds: 1));
+      expect(statuses(), ['ONLINE'], reason: 'not before the interval');
+      await tester.pump(const Duration(seconds: 1));
+      expect(statuses(), ['ONLINE', 'ONLINE']);
+      await tester.pump(heartbeat);
+      expect(statuses(), ['ONLINE', 'ONLINE', 'ONLINE']);
 
       announcer.setForeground(false);
       final afterBackground = statuses().length;
       expect(statuses().last, 'OFFLINE');
-      await Future<void>.delayed(const Duration(milliseconds: 75));
+      await tester.pump(heartbeat * 3);
       expect(statuses().length, afterBackground, reason: 'no heartbeat');
 
       announcer.setForeground(true);
       expect(statuses().last, 'ONLINE');
+      await tester.pump(heartbeat);
+      expect(statuses().length, afterBackground + 2, reason: 'heartbeat back');
 
-      await announcer.dispose();
-      await sub.cancel();
-      await client.disconnect();
+      // disconnect() never completes inside the fake-async zone (it awaits
+      // stream closes), so the teardown runs with real async.
+      await tester.runAsync(() async {
+        await announcer.dispose();
+        await sub.cancel();
+        await client.disconnect();
+      });
     });
   });
 }
