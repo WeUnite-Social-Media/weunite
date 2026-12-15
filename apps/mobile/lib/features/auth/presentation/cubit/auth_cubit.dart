@@ -142,12 +142,14 @@ class AuthCubit extends Cubit<AuthState> {
   /// Step 3: stores the new password. No session comes back, so the user goes
   /// to the login screen afterwards — the same as the web.
   Future<void> resetPassword({
-    required String verificationToken,
+    required String email,
+    required String code,
     required String newPassword,
   }) {
     return _runUnauthenticatedAction(
       () => _repository.resetPassword(
-        verificationToken: verificationToken,
+        email: email,
+        code: code,
         newPassword: newPassword,
       ),
       fallbackMessage: 'Senha redefinida!',

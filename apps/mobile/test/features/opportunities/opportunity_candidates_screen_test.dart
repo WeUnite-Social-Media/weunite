@@ -74,7 +74,8 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   Future<String?> resetPassword({
-    required String verificationToken,
+    required String email,
+    required String code,
     required String newPassword,
   }) async =>
       null;

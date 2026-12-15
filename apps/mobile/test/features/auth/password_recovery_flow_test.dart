@@ -61,9 +61,10 @@ void main() {
           ),
         ),
         GoRoute(
-          path: '/reset-password/:verificationToken',
+          path: '/reset-password/:email/:code',
           builder: (context, state) => ResetPasswordScreen(
-            verificationToken: state.pathParameters['verificationToken']!,
+            email: state.pathParameters['email']!,
+            code: state.pathParameters['code']!,
           ),
         ),
       ],
@@ -117,7 +118,10 @@ void main() {
     await tester.tap(find.text('Redefinir'));
     await tester.pumpAndSettle();
 
-    expect(repository.resetWith, [('123456', 'Nova@2026y')]);
+    // The e-mail typed in step 1 goes with the code of step 2.
+    expect(repository.resetWith, [
+      ('joao@provedor.com', '123456', 'Nova@2026y'),
+    ]);
     // The whole point: one navigation, to the login screen — not a second push
     // from a screen further down the stack, which used to end on "Page Not
     // Found" with the password already changed.
@@ -211,7 +215,7 @@ void main() {
 class _FakeAuthRepository implements AuthRepository {
   final sentTo = <String>[];
   final verifiedCodes = <String>[];
-  final resetWith = <(String, String)>[];
+  final resetWith = <(String, String, String)>[];
   AppException? failure;
 
   void _maybeFail() {
@@ -279,11 +283,12 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   Future<String?> resetPassword({
-    required String verificationToken,
+    required String email,
+    required String code,
     required String newPassword,
   }) async {
     _maybeFail();
-    resetWith.add((verificationToken, newPassword));
+    resetWith.add((email, code, newPassword));
     return 'Senha redefinida!';
   }
 

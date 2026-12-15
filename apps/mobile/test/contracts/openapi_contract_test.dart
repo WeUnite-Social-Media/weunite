@@ -15,6 +15,13 @@ void main() {
   group('OpenAPI contract', () {
     test('UserDTO', () => expectMatchesSchema(userJson, 'UserDTO'));
     test(
+      'ResetPasswordWithCodeRequestDTO (body the app sends)',
+      () => expectMatchesSchema(
+        {'email': 'joao@provedor.com', 'code': '123456', 'newPassword': 'x'},
+        'ResetPasswordWithCodeRequestDTO',
+      ),
+    );
+    test(
       'UserSummaryDTO',
       () => expectMatchesSchema(userSummaryJson, 'UserSummaryDTO'),
     );
@@ -116,6 +123,7 @@ void main() {
         '/api/conversations/messages/search/{userId}': 'get',
         '/api/users/{userId}/status': 'get',
         '/api/messages/upload': 'post',
+        '/api/auth/reset-password': 'post',
       };
 
       for (final entry in usedPaths.entries) {

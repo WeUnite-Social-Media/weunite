@@ -77,6 +77,12 @@ AppException mapDioError(Object error, [StackTrace? stackTrace]) {
     return const AppException('Resposta do servidor em formato inesperado.');
   }
   if (error is DioException) {
+    if (error.response?.statusCode == 429) {
+      return AppException(
+        tooManyAttemptsMessage(error.response?.headers.value('retry-after')),
+        statusCode: 429,
+      );
+    }
     final message = _extractApiErrorMessage(error.response?.data);
 
     final status = error.response?.statusCode;
@@ -102,6 +108,25 @@ AppException mapDioError(Object error, [StackTrace? stackTrace]) {
   }
 
   return const AppException('Nao foi possivel processar os dados recebidos.');
+}
+
+/// Message for a 429 from the auth rate limiter (login, sign-up, codes,
+/// password reset). Uses `Retry-After` (seconds) when the API sends it, so
+/// the person knows how long to wait; the API's own message only says "alguns
+/// minutos".
+@visibleForTesting
+String tooManyAttemptsMessage(String? retryAfter) {
+  final seconds = int.tryParse(retryAfter?.trim() ?? '');
+  if (seconds == null || seconds <= 0) {
+    return 'Muitas tentativas. Tente novamente em alguns minutos.';
+  }
+  if (seconds < 60) {
+    return 'Muitas tentativas. Tente novamente em '
+        '$seconds ${seconds == 1 ? 'segundo' : 'segundos'}.';
+  }
+  final minutes = (seconds / 60).ceil();
+  return 'Muitas tentativas. Tente novamente em '
+      '$minutes ${minutes == 1 ? 'minuto' : 'minutos'}.';
 }
 
 String? _extractApiErrorMessage(Object? data) {

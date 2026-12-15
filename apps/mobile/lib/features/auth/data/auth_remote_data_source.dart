@@ -114,17 +114,20 @@ class AuthRemoteDataSource {
     }
   }
 
-  /// `POST /auth/reset-password/{verificationToken}`. Sets the new password and
-  /// clears the token; it does not return a session, so the user logs in again
-  /// afterwards — same as the web, which sends you back to `/auth`.
+  /// `POST /auth/reset-password` with `{email, code, newPassword}`: the code
+  /// only counts for the user of that e-mail (single use, 10 minutes). 400
+  /// "Token invalido"/"Token expirado", 429 after too many attempts. It does
+  /// not return a session, so the user logs in again afterwards — same as the
+  /// web, which sends you back to `/auth`.
   Future<String?> resetPassword({
-    required String verificationToken,
+    required String email,
+    required String code,
     required String newPassword,
   }) async {
     try {
       final response = await _dio.post<Object?>(
-        '/auth/reset-password/${Uri.encodeComponent(verificationToken)}',
-        data: {'newPassword': newPassword},
+        '/auth/reset-password',
+        data: {'email': email, 'code': code, 'newPassword': newPassword},
       );
       return decodeResponseMessage(response.data);
     } catch (error, stackTrace) {
