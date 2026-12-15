@@ -97,16 +97,17 @@ class AuthRemoteDataSource {
     }
   }
 
-  /// `POST /auth/verify-reset-token/{email}` — checks the code without
-  /// consuming it; the code itself is then the path segment of the reset call.
+  /// `POST /auth/verify-reset-token` with `{email, code}` — checks the code
+  /// without consuming it (the reset call consumes it). 400 "Token invalido" /
+  /// "Token expirado", 429 after too many attempts for that e-mail.
   Future<String?> verifyResetToken({
     required String email,
     required String verificationToken,
   }) async {
     try {
       final response = await _dio.post<Object?>(
-        '/auth/verify-reset-token/${Uri.encodeComponent(email)}',
-        data: {'verificationToken': verificationToken},
+        '/auth/verify-reset-token',
+        data: {'email': email, 'code': verificationToken},
       );
       return decodeResponseMessage(response.data);
     } catch (error, stackTrace) {
@@ -143,10 +144,11 @@ class AuthRemoteDataSource {
     required String verificationToken,
   }) async {
     try {
-      final encodedEmail = Uri.encodeComponent(email);
+      // `POST /auth/verify-email` with `{email, code}`: consumes the code and
+      // marks the e-mail as verified (no e-mail in the URL any more).
       final response = await _dio.post<Object?>(
-        '/auth/verify-email/$encodedEmail',
-        data: {'verificationToken': verificationToken},
+        '/auth/verify-email',
+        data: {'email': email, 'code': verificationToken},
       );
       return decodeResponseData<AuthDto>(
         response.data,
