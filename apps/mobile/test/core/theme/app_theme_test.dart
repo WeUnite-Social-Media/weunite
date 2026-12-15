@@ -4,7 +4,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:weunite_mobile/core/theme/app_colors.dart';
 import 'package:weunite_mobile/core/theme/app_theme.dart';
 
+/// WCAG contrast ratio between two opaque colors.
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 void main() {
+  test(
+      'secondary text (mutedForeground) reaches WCAG AA 4.5:1 on every '
+      'surface it is drawn on', () {
+    for (final surface in [
+      AppColors.background,
+      AppColors.card,
+      AppColors.muted,
+    ]) {
+      expect(
+        _contrast(AppColors.mutedForeground, surface),
+        greaterThanOrEqualTo(4.5),
+        reason: 'on $surface',
+      );
+    }
+  });
+
   testWidgets('chip labels are dark green on a light green surface',
       (tester) async {
     await tester.pumpWidget(

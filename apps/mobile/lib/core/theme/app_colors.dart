@@ -7,7 +7,9 @@ class AppColors {
   static const foreground = Color(0xFF0A0A0A);
   static const card = Color(0xFFFFFFFF);
   static const muted = Color(0xFFF5F5F5);
-  static const mutedForeground = Color(0xFF737373);
+  // #6B6B6B (was #737373, as in the web): 4.6:1 on `background`. WCAG AA
+  // asks 4.5:1 for body text, and #737373 on #EEEEEE gave 4.09:1.
+  static const mutedForeground = Color(0xFF6B6B6B);
   static const primary = Color(0xFF171717);
   static const primaryForeground = Color(0xFFFAFAFA);
   static const accentGreen = Color(0xFF22C55E);
