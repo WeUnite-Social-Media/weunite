@@ -187,18 +187,28 @@ class PostCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              IconButton(
-                onPressed: onLike,
-                icon: Icon(
-                  post.likedByViewer ? Icons.favorite : Icons.favorite_border,
+              // One node for screen readers: "Curtir", button, on/off.
+              MergeSemantics(
+                child: Semantics(
+                  toggled: post.likedByViewer,
+                  child: IconButton(
+                    tooltip: 'Curtir',
+                    onPressed: onLike,
+                    icon: Icon(
+                      post.likedByViewer
+                          ? Icons.favorite
+                          : Icons.favorite_border,
+                    ),
+                    color: post.likedByViewer
+                        ? Theme.of(context).colorScheme.error
+                        : null,
+                  ),
                 ),
-                color: post.likedByViewer
-                    ? Theme.of(context).colorScheme.error
-                    : null,
               ),
               Text('${post.likesCount}'),
               const SizedBox(width: 16),
               IconButton(
+                tooltip: 'Comentarios',
                 onPressed: onComments,
                 icon: const Icon(Icons.mode_comment_outlined),
               ),
