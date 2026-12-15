@@ -13,6 +13,11 @@ part 'auth_state.dart';
 class AuthCubit extends Cubit<AuthState> {
   AuthCubit(this._repository, this._sessionEvents) : super(const AuthState()) {
     _sessionExpiredSubscription = _sessionEvents.onExpired.listen((_) {
+      // The API already refused the token; also forget the cached user, so
+      // `CurrentUserProvider` stops handing out the old id (and
+      // `requireUserId` fails) until someone signs in again. Best-effort:
+      // the stored token is already gone.
+      unawaited(_repository.logout().catchError((Object _) {}));
       emit(
         const AuthState(
           status: AuthStatus.unauthenticated,
