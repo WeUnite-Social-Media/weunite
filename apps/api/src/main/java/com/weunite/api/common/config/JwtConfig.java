@@ -6,6 +6,7 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import com.weunite.api.common.security.service.AccountStatusValidator;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.NoSuchAlgorithmException;
@@ -18,9 +19,11 @@ import java.util.Base64;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -88,11 +91,19 @@ public class JwtConfig {
   }
 
   @Bean
-  public JwtDecoder jwtDecoder(RSAPublicKey publicKey)
+  public JwtDecoder jwtDecoder(
+      RSAPublicKey publicKey, AccountStatusValidator accountStatusValidator)
       throws NoSuchAlgorithmException, InvalidKeySpecException {
-    return NimbusJwtDecoder.withPublicKey(publicKey)
-        .signatureAlgorithm(SignatureAlgorithm.RS256)
-        .build();
+    NimbusJwtDecoder decoder =
+        NimbusJwtDecoder.withPublicKey(publicKey)
+            .signatureAlgorithm(SignatureAlgorithm.RS256)
+            .build();
+    // Signature + expiry + issuer (what JwtService issues), then the user must not be banned,
+    // suspended or deleted.
+    decoder.setJwtValidator(
+        new DelegatingOAuth2TokenValidator<>(
+            JwtValidators.createDefaultWithIssuer("weunite"), accountStatusValidator));
+    return decoder;
   }
 
   @Bean

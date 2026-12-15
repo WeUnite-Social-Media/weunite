@@ -13,6 +13,20 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
+  /** Ban/suspension flags only (no entity graph), for the per-token account status check. */
+  interface AccountStatusProjection {
+    Boolean getIsBanned();
+
+    Boolean getIsSuspended();
+
+    Instant getSuspendedUntil();
+  }
+
+  @Query(
+      "SELECT u.isBanned AS isBanned, u.isSuspended AS isSuspended, "
+          + "u.suspendedUntil AS suspendedUntil FROM User u WHERE u.id = :userId")
+  Optional<AccountStatusProjection> findAccountStatusById(@Param("userId") Long userId);
+
   Optional<User> findByUsername(String username);
 
   @Query(
