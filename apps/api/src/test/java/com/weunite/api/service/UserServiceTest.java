@@ -1,6 +1,11 @@
 package com.weunite.api.service;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -68,5 +73,27 @@ class UserServiceTest {
     assertSame(company, createdUser);
     verify(companyProfileService).applyRegistrationDetails(company, "12345678000199");
     verify(userRepository).save(company);
+  }
+
+  @Test
+  @DisplayName("Should draw another 6-digit code while the one drawn already belongs to a user")
+  void generateAndSetTokenAvoidsCodesInUse() {
+    // reset-password finds the user by the code alone, so two users must never share one.
+    when(userRepository.existsByVerificationToken(anyString())).thenReturn(true, true, false);
+    User user = new User();
+
+    userService.generateAndSetToken(user);
+
+    verify(userRepository, times(3)).existsByVerificationToken(anyString());
+    assertTrue(user.getVerificationToken().matches("[1-9][0-9]{5}"));
+    assertNotNull(user.getVerificationTokenExpires());
+  }
+
+  @Test
+  @DisplayName("Should give up instead of looping forever when every drawn code is taken")
+  void generateAndSetTokenGivesUp() {
+    when(userRepository.existsByVerificationToken(anyString())).thenReturn(true);
+
+    assertThrows(IllegalStateException.class, () -> userService.generateAndSetToken(new User()));
   }
 }
