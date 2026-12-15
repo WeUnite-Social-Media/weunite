@@ -119,24 +119,16 @@ class CommentsCubit extends Cubit<CommentsState> {
     if (state.pendingLikes.contains(commentId)) {
       return;
     }
-    final previous = state.comments;
-    if (!previous.any((comment) => comment.id == commentId)) {
+    final liked = state.comments
+        .where((comment) => comment.id == commentId)
+        .firstOrNull
+        ?.likedByViewer;
+    if (liked == null) {
       return;
     }
     emit(
       state.copyWith(
-        comments: [
-          for (final comment in previous)
-            if (comment.id == commentId)
-              comment.copyWith(
-                likedByViewer: !comment.likedByViewer,
-                likesCount: comment.likedByViewer
-                    ? (comment.likesCount > 0 ? comment.likesCount - 1 : 0)
-                    : comment.likesCount + 1,
-              )
-            else
-              comment,
-        ],
+        comments: _withLike(state.comments, commentId, liked: !liked),
         pendingLikes: {...state.pendingLikes, commentId},
         actionErrorMessage: () => null,
       ),
@@ -146,20 +138,37 @@ class CommentsCubit extends Cubit<CommentsState> {
       final pendingLikes = {...state.pendingLikes}..remove(commentId);
       emit(state.copyWith(pendingLikes: pendingLikes));
     } on AppException catch (error) {
+      // Undo only the like, on the comment as it is now: an edit saved or a
+      // reload that landed while the request was in flight must stay.
       emit(
         state.copyWith(
-          comments: [
-            for (final comment in state.comments)
-              if (comment.id == commentId)
-                previous.firstWhere((c) => c.id == commentId)
-              else
-                comment,
-          ],
+          comments: _withLike(state.comments, commentId, liked: liked),
           pendingLikes: {...state.pendingLikes}..remove(commentId),
           actionErrorMessage: () => error.message,
         ),
       );
     }
+  }
+
+  /// Sets the viewer's like on [commentId], moving the counter by one. A
+  /// comment already in that state (e.g. fresh from a reload) is left alone.
+  List<Comment> _withLike(
+    List<Comment> comments,
+    int commentId, {
+    required bool liked,
+  }) {
+    return [
+      for (final comment in comments)
+        if (comment.id != commentId || comment.likedByViewer == liked)
+          comment
+        else
+          comment.copyWith(
+            likedByViewer: liked,
+            likesCount: liked
+                ? comment.likesCount + 1
+                : (comment.likesCount > 0 ? comment.likesCount - 1 : 0),
+          ),
+    ];
   }
 
   /// Author-only edit. Returns whether it succeeded, so the dialog can stay
