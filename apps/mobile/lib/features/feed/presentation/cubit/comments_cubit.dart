@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_exception.dart';
+import '../../../../core/utils/paging.dart';
 import '../../domain/entities/comment.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../../feed_constants.dart';
@@ -72,7 +73,11 @@ class CommentsCubit extends Cubit<CommentsState> {
       emit(
         state.copyWith(
           isLoadingMore: false,
-          comments: [...state.comments, ...comments],
+          comments: appendNewById(
+            state.comments,
+            comments,
+            (comment) => comment.id,
+          ),
           page: nextPage,
           hasMore: comments.length >= kFeedPageSize,
         ),
