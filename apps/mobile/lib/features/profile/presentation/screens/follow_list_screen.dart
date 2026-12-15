@@ -54,6 +54,12 @@ class _FollowListView extends StatelessWidget {
           if (state.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
+          if (state.isPrivate) {
+            return _Message(
+              icon: Icons.lock_outline,
+              text: state.loadErrorMessage ?? kPrivateAccountMessage,
+            );
+          }
           if (state.loadErrorMessage != null) {
             return _Message(
               text: state.loadErrorMessage!,
@@ -112,9 +118,10 @@ class _FollowListView extends StatelessWidget {
 }
 
 class _Message extends StatelessWidget {
-  const _Message({required this.text, this.onRetry});
+  const _Message({required this.text, this.icon, this.onRetry});
 
   final String text;
+  final IconData? icon;
   final VoidCallback? onRetry;
 
   @override
@@ -125,6 +132,14 @@ class _Message extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 48,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 12),
+            ],
             Text(text, textAlign: TextAlign.center),
             if (onRetry != null) ...[
               const SizedBox(height: 12),
