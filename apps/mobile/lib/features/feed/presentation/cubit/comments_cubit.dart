@@ -20,12 +20,18 @@ class CommentsCubit extends Cubit<CommentsState> {
   final int _postId;
   final FeedRepository _repository;
 
+  /// Bumped by every first-page load, so a next page that answers after a
+  /// refresh is dropped instead of appended to the fresh first page.
+  int _generation = 0;
+
   Future<void> loadComments() async {
+    final generation = ++_generation;
     final hadComments = state.comments.isNotEmpty;
     emit(
       state.copyWith(
         isLoading: !hadComments,
         page: 0,
+        isLoadingMore: false,
         hasMore: true,
         loadErrorMessage: () => null,
         actionErrorMessage: () => null,
@@ -36,6 +42,9 @@ class CommentsCubit extends Cubit<CommentsState> {
         postId: _postId,
         page: 0,
       );
+      if (isClosed || generation != _generation) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoading: false,
@@ -46,6 +55,9 @@ class CommentsCubit extends Cubit<CommentsState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed || generation != _generation) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoading: false,
@@ -63,12 +75,16 @@ class CommentsCubit extends Cubit<CommentsState> {
     }
 
     final nextPage = state.page + 1;
+    final generation = _generation;
     emit(state.copyWith(isLoadingMore: true, actionErrorMessage: () => null));
     try {
       final comments = await _repository.getComments(
         postId: _postId,
         page: nextPage,
       );
+      if (isClosed || generation != _generation) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoadingMore: false,
@@ -78,6 +94,9 @@ class CommentsCubit extends Cubit<CommentsState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed || generation != _generation) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoadingMore: false,

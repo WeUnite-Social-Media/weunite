@@ -18,6 +18,10 @@ class ProfileCommentsCubit extends Cubit<ProfileCommentsState> {
 
   final FeedRepository _repository;
 
+  /// Bumped by every first-page load, so a next page that answers after a
+  /// refresh is dropped instead of appended to the fresh first page.
+  int _generation = 0;
+
   /// Author whose comments are listed; `null` means the signed-in user.
   final int? userId;
 
@@ -29,15 +33,20 @@ class ProfileCommentsCubit extends Cubit<ProfileCommentsState> {
   }
 
   Future<void> load() async {
+    final generation = ++_generation;
     emit(
       state.copyWith(
         isLoading: true,
         page: 0,
+        isLoadingMore: false,
         loadErrorMessage: () => null,
       ),
     );
     try {
       final comments = await _fetch(0);
+      if (isClosed || generation != _generation) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoading: false,
@@ -47,6 +56,9 @@ class ProfileCommentsCubit extends Cubit<ProfileCommentsState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed || generation != _generation) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoading: false,
@@ -62,9 +74,13 @@ class ProfileCommentsCubit extends Cubit<ProfileCommentsState> {
       return;
     }
     final nextPage = state.page + 1;
+    final generation = _generation;
     emit(state.copyWith(isLoadingMore: true, actionErrorMessage: () => null));
     try {
       final comments = await _fetch(nextPage);
+      if (isClosed || generation != _generation) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoadingMore: false,
@@ -74,6 +90,9 @@ class ProfileCommentsCubit extends Cubit<ProfileCommentsState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed || generation != _generation) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoadingMore: false,
