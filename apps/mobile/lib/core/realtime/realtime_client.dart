@@ -30,12 +30,31 @@ class _Subscription {
 
   final StreamController<Object?> controller = StreamController<Object?>();
   StompUnsubscribe? unsubscribe;
+
+  /// Whether the server is known to accept this subscription: it delivered a
+  /// frame, or a session stayed up for the probation window after the
+  /// SUBSCRIBE without an ERROR. Only unproven subscriptions can be blamed
+  /// for an ERROR frame.
+  bool proven = false;
+  Timer? probation;
 }
 
 /// Generic STOMP-over-SockJS client: single connection per instance, lazy
 /// connect on first subscription, exponential-backoff reconnection, and
 /// destination-scoped subscriptions that resubscribe automatically after a
 /// reconnect.
+///
+/// A SUBSCRIBE the API refuses (a topic that isn't the user's) comes back as
+/// a STOMP ERROR frame without a `receipt-id`, and the server then closes the
+/// socket. Resubscribing everything would hit the same ERROR on every
+/// reconnect, so the client works out which subscription was refused and
+/// drops it (closing its stream), while the others are resubscribed:
+/// - if only one unproven subscription was live, it is the one;
+/// - if several were, the next session subscribes the proven ones at once and
+///   the unproven ones one at a time, each after the previous one's probation
+///   window, so the next ERROR names exactly one.
+/// A session that ended in an ERROR also doesn't reset the reconnect backoff,
+/// so an ERROR the client can't pin on a subscription can't spin a 1s loop.
 ///
 /// Extracted from `features/chat/data/chat_realtime_client.dart`, which is
 /// now a thin, chat-typed wrapper over this class. Behavior is unchanged.
@@ -46,12 +65,14 @@ class RealtimeClient {
     StompClientFactory? clientFactory,
     Duration initialReconnectDelay = const Duration(seconds: 1),
     Duration maxReconnectDelay = const Duration(seconds: 30),
+    Duration subscribeProbation = const Duration(seconds: 5),
     void Function(String message)? log,
   })  : _config = config,
         _tokenStorage = tokenStorage,
         _clientFactory = clientFactory ?? ((c) => StompClient(config: c)),
         _initialReconnectDelay = initialReconnectDelay,
         _maxReconnectDelay = maxReconnectDelay,
+        _subscribeProbation = subscribeProbation,
         _log = log ?? _defaultLog;
 
   final AppConfig _config;
@@ -59,6 +80,7 @@ class RealtimeClient {
   final StompClientFactory _clientFactory;
   final Duration _initialReconnectDelay;
   final Duration _maxReconnectDelay;
+  final Duration _subscribeProbation;
   final void Function(String message) _log;
 
   StompClient? _client;
@@ -68,6 +90,14 @@ class RealtimeClient {
   Timer? _reconnectTimer;
   int _reconnectAttempt = 0;
   bool _hasConnectedBefore = false;
+  bool _sessionConnected = false;
+  bool _sessionHadError = false;
+
+  /// Set when an ERROR couldn't be pinned on one subscription: unproven
+  /// subscriptions are then attached one at a time from [_probeQueue].
+  bool _isolating = false;
+  final List<_Subscription> _probeQueue = [];
+  _Subscription? _probing;
   final Set<_Subscription> _subscriptions = {};
   final _connectionChanges = StreamController<bool>.broadcast(sync: true);
 
@@ -117,7 +147,7 @@ class RealtimeClient {
         reconnectDelay: Duration.zero,
         stompConnectHeaders: {'Authorization': 'Bearer $token'},
         onConnect: (_) => _handleConnected(client),
-        onStompError: (_) => _log('[WS] STOMP error frame received'),
+        onStompError: (_) => _handleStompError(client),
         onWebSocketError: (error) {
           _log('[WS] socket error type=${error.runtimeType}');
           _handleConnectionLost(client);
@@ -127,6 +157,8 @@ class RealtimeClient {
     );
 
     _client = client;
+    _sessionConnected = false;
+    _sessionHadError = false;
     client.activate();
   }
 
@@ -137,11 +169,17 @@ class RealtimeClient {
     _log('[WS] connected');
     final isReconnect = _hasConnectedBefore;
     _hasConnectedBefore = true;
-    _reconnectAttempt = 0;
+    _sessionConnected = true;
     _connectionChanges.add(true);
 
-    for (final sub in _subscriptions) {
-      _attach(sub);
+    _probeQueue.clear();
+    _probing = null;
+    for (final sub in _subscriptions.toList()) {
+      if (_isolating && !sub.proven) {
+        _probeQueue.add(sub);
+      } else {
+        _attach(sub);
+      }
       if (isReconnect) {
         final event = sub.onReconnect?.call();
         if (event != null) {
@@ -149,6 +187,69 @@ class RealtimeClient {
         }
       }
     }
+    if (_isolating) {
+      _probeNext();
+    }
+  }
+
+  /// Attaches the next queued unproven subscription, or leaves isolation
+  /// mode once every one of them has been proven or dropped.
+  void _probeNext() {
+    _probing = null;
+    while (_probeQueue.isNotEmpty) {
+      final next = _probeQueue.removeAt(0);
+      if (!_subscriptions.contains(next) || next.proven) {
+        if (next.proven) {
+          _attach(next);
+        }
+        continue;
+      }
+      _probing = next;
+      _attach(next);
+      return;
+    }
+    _isolating = false;
+  }
+
+  void _markProven(_Subscription sub) {
+    if (sub.proven) {
+      return;
+    }
+    sub.proven = true;
+    sub.probation?.cancel();
+    sub.probation = null;
+    if (identical(sub, _probing)) {
+      _probeNext();
+    }
+  }
+
+  void _handleStompError(StompClient client) {
+    if (!identical(client, _client)) {
+      return;
+    }
+    _log('[WS] STOMP error frame received');
+    _sessionHadError = true;
+    final suspects = [
+      for (final sub in _subscriptions)
+        if (sub.unsubscribe != null && !sub.proven) sub,
+    ];
+    if (suspects.length == 1) {
+      _reject(suspects.single);
+    } else if (suspects.length > 1) {
+      _isolating = true;
+    }
+  }
+
+  /// Drops a subscription the server refused: it is not resubscribed after
+  /// the reconnect, and its stream closes (listeners get `onDone`).
+  void _reject(_Subscription sub) {
+    _log('[WS] subscription refused by the server, dropping it');
+    _subscriptions.remove(sub);
+    _probeQueue.remove(sub);
+    sub.probation?.cancel();
+    sub.probation = null;
+    sub.unsubscribe = null;
+    unawaited(sub.controller.close());
   }
 
   void _attach(_Subscription sub) {
@@ -160,6 +261,7 @@ class RealtimeClient {
       sub.unsubscribe = _client!.subscribe(
         destination: sub.destination,
         callback: (frame) {
+          _markProven(sub);
           final body = frame.body;
           if (body == null) {
             return;
@@ -172,6 +274,13 @@ class RealtimeClient {
           sub.controller.add(event);
         },
       );
+      if (!sub.proven) {
+        sub.probation?.cancel();
+        sub.probation = Timer(_subscribeProbation, () {
+          sub.probation = null;
+          _markProven(sub);
+        });
+      }
     } on StompBadStateException {
       // Connection dropped between the connected callback and the
       // subscribe call; the next reconnect will retry.
@@ -188,6 +297,16 @@ class RealtimeClient {
 
     for (final sub in _subscriptions) {
       sub.unsubscribe = null;
+      sub.probation?.cancel();
+      sub.probation = null;
+    }
+    _probeQueue.clear();
+    _probing = null;
+
+    // A session that worked resets the backoff; one the server closed after
+    // an ERROR doesn't, so repeated ERRORs back off up to the maximum.
+    if (_sessionConnected && !_sessionHadError) {
+      _reconnectAttempt = 0;
     }
 
     if (_shouldConnect) {
@@ -205,7 +324,7 @@ class RealtimeClient {
     );
     final delay = Duration(milliseconds: delayMs);
     _reconnectAttempt++;
-    _log('[WS] reconnecting in ${delay.inSeconds}s');
+    _log('[WS] reconnecting in ${delay.inMilliseconds}ms');
     _reconnectTimer = Timer(delay, () {
       _reconnectTimer = null;
       if (_shouldConnect) {
@@ -233,13 +352,26 @@ class RealtimeClient {
     );
     sub.controller.onListen = () {
       _subscriptions.add(sub);
-      _attach(sub);
+      if (_isolating) {
+        _probeQueue.add(sub);
+        if (_probing == null && isConnected) {
+          _probeNext();
+        }
+      } else {
+        _attach(sub);
+      }
       unawaited(connect());
     };
     sub.controller.onCancel = () {
       _subscriptions.remove(sub);
+      _probeQueue.remove(sub);
+      sub.probation?.cancel();
+      sub.probation = null;
       sub.unsubscribe?.call();
       sub.unsubscribe = null;
+      if (identical(sub, _probing)) {
+        _probeNext();
+      }
     };
     return sub.controller.stream.cast<T>();
   }
@@ -271,6 +403,9 @@ class RealtimeClient {
     _reconnectTimer = null;
     _reconnectAttempt = 0;
     _hasConnectedBefore = false;
+    _isolating = false;
+    _probeQueue.clear();
+    _probing = null;
 
     final client = _client;
     _client = null;
@@ -283,6 +418,8 @@ class RealtimeClient {
     _subscriptions.clear();
     for (final sub in subs) {
       sub.unsubscribe = null;
+      sub.probation?.cancel();
+      sub.probation = null;
       await sub.controller.close();
     }
     _log('[WS] disconnected');
